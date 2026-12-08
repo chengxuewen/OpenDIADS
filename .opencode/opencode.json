@@ -1,0 +1,148 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "new-api/max",
+  "compaction": {
+    "auto": true,
+    "keep": {
+      "tokens": 15000
+    },
+    "buffer": "15%"
+  },
+  "instructions": [
+    "AGENTS.md",
+    ".agents/memorys/status.md",
+    ".agents/memorys/conventions.md",
+    ".agents/rules/common/constraints.md",
+    ".agents/rules/common/security.md",
+    ".agents/rules/common/coding-style.md",
+    ".agents/rules/common/agents.md",
+    ".agents/rules/common/code-review.md",
+    ".agents/rules/common/edit-safety.md",
+    ".agents/rules/common/tool-routing.md",
+    ".agents/rules/common/lesson-memory.md",
+    ".agents/rules/rust/coding-style.md",
+    ".agents/rules/rust/hooks.md"
+  ],
+  "mcp": {
+    "local-codegraph": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "bash",
+        "scripts/agents/mcp-launch.sh",
+        "local-codegraph"
+      ]
+    },
+    "local-playwright": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "bash",
+        "scripts/agents/mcp-launch.sh",
+        "local-playwright"
+      ]
+    },
+    "local-serena": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "bash",
+        "scripts/agents/mcp-launch.sh",
+        "local-serena"
+      ]
+    },
+    "websearch": {
+      "type": "remote",
+      "url": "https://websearch.opencode.ai",
+      "enabled": false
+    }
+  },
+  "plugins": [
+    "@dietrichgebert/ponytail@5.3.3",
+    "context-mode@2.2.4"
+  ],
+  "policies": [
+    {
+      "action": "provider.use",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "new-api",
+      "effect": "allow"
+    },
+    {
+      "action": "skill.use",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "mcp.use",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "plugin.use",
+      "resource": "*",
+      "effect": "allow"
+    }
+  ],
+  "watcher": {
+    "ignore": [
+      "**/__pycache__/**",
+      "**/node_modules/**",
+      "**/target/**",
+      "**/.pixi/**",
+      "**/.git/**",
+      "**/skills/**/tests/fixtures/**",
+      "**/skills/**/scripts/tests/**"
+    ]
+  },
+  "permissions": [
+    {
+      "action": "subagent",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "ask"
+    }
+  ],
+  "default_agent": "build",
+  "skills": [
+    ".agents/skills"
+  ],
+  "references": {
+    "memorys": {
+      "path": "../.agents/memorys",
+      "description": "Project memory (status/conventions/decisions/pitfalls/backlog) - read on demand"
+    },
+    "rules": {
+      "path": "../.agents/rules",
+      "description": "Product rules; includes the on-demand edit-safety case archive"
+    }
+  },
+  "commands": {
+    "audit": {
+      "description": "Run the repo-audit sweep across all domains",
+      "template": "Run /repo-audit. Report the per-domain verdict table and any findings with file:line evidence.",
+      "agent": "agent-infra",
+      "subagent": true
+    },
+    "review": {
+      "description": "Five-axis review of the current change",
+      "template": "Review the current change using /code-review-and-quality.",
+      "agent": "code-reviewer",
+      "subagent": true
+    },
+    "lesson": {
+      "description": "Extract lessons from the current session",
+      "template": "Run /lesson-review on this session. Bank durable lessons, list what stays unrecorded.",
+      "agent": "agent-infra",
+      "subagent": true
+    }
+  }
+}

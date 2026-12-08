@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Check / repair the skill activation layer + TRIGGERS ownership.
+
+Single source: <repo>/.agents/skills/<name>/SKILL.md  (the only editable copy).
+Validation:
+  - each skill dir has SKILL.md with `name:` frontmatter equal to the dir name;
+  - each skill dir has a non-empty `description:`;
+  - TRIGGERS.md names every mounted skill exactly once as an owner, and names no
+    skill that is absent (one owning skill per intent row).
+
+Delivery (`skills_delivery` per target): `native` = host reads `.agents/skills` itself
+(opencode); no symlink layer is generated.
+
+Exit codes: 0 clean, 1 findings, 2 guard.
+"""
+
+import os
+import re
+import sys
+
+try:
+    import agent_common as ac
+except ModuleNotFoundError:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import agent_common as ac
+
+PREFIX = "GATE-SKILLS"
+
+
+def _skills_root(cfg):
+    return ac.repo_path(cfg["skills_root"])
+
+
+def _skill_names(root):
+    if not os.path.isdir(root):
+        return []
+    return sorted(
+        d for d in os.listdir(root)
+        if os.path.isdir(os.path.join(root, d)) and os.path.exists(os.path.join(root, d, "SKILL.md"))
+    )
+
+
+def _frontmatter(path):
+    try:
+        text = ac.read_text(path)
+    except OSError:
+        return {}
+    m = re.match(r"^---\s*\n(.*?)\n---", text, re.S)
+    if not m:
+        return {}
+    fm = {}
+    for line in m.group(1).splitlines():
+        km = re.match(r"^([a-zA-Z_]+):\s*(.+)$", line)
+        if km:
+            val = km.group(2).strip().strip('"').strip("'")
+            fm[km.group(1)] = val
+    return fm
+
+
+def _triggers_owners(text):
+    """Extract the owning skill of each TRIGGERS table row (the backticked cell before the hand-off)."""
+    owners = []
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 3:
+            continue
+        # owning skill is the 3rd cell (Intent | Trigger phrases | Owning skill | Hand-off)
+        m = re.search(r"`([a-z0-9-]+)`", cells[2])
+        if m:
+            owners.append(m.group(1))
+    return owners
+
+
+def _check(cfg):
+    root = _skills_root(cfg)
+    names = _skill_names(root)
+    findings = 0
+    for name in names:
+        fm = _frontmatter(os.path.join(root, name, "SKILL.md"))
+        if not fm.get("name"):
+            print("%s: %s/SKILL.md missing `name:`" % (PREFIX, name)); findings += 1
+        elif fm["name"] != name:
+            print("%s: %s/SKILL.md name mismatch (%s)" % (PREFIX, name, fm["name"])); findings += 1
+        if not fm.get("description"):
+            print("%s: %s/SKILL.md missing `description:`" % (PREFIX, name)); findings += 1
+
+    trig = os.path.join(root, "TRIGGERS.md")
+    if os.path.exists(trig):
+        owners = _triggers_owners(ac.read_text(trig))
+        for owner in owners:
+            if owner not in names:
+                print("%s: TRIGGERS.md names absent skill `%s`" % (PREFIX, owner)); findings += 1
+        for name in names:
+            if owners.count(name) == 0:
+                print("%s: skill `%s` has no TRIGGERS.md row (unrouted)" % (PREFIX, name)); findings += 1
+            elif owners.count(name) > 1:
+                print("%s: skill `%s` owns %d rows (one intent per row)" % (PREFIX, name, owners.count(name)))
+                findings += 1
+    elif names:
+        print("%s: skills present but TRIGGERS.md missing" % PREFIX); findings += 1
+
+    if findings == 0:
+        print("%s: %d skill(s), 0 finding(s)" % (PREFIX, len(names)))
+        return 0
+    print("%s: %d finding(s)" % (PREFIX, findings))
+    return 1
+
+
+def main(argv):
+    cfg = ac.load_targets()
+    cmd = argv[1] if len(argv) > 1 else "check"
+    if cmd in ("check", "sync", "status"):
+        rc = _check(cfg)
+        return 0 if cmd == "status" else rc
+    print("usage: skills-links.py check|sync|status")
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

@@ -1,0 +1,32 @@
+# Read-only reference checkouts (donors); never edited or `git add`-ed as project content.
+.refinfo/
+
+# Generated host layers (rebuilt by `agents sync`)
+/.mcp.json
+/.opencode/agents/
+
+# Build / tool artifacts
+/target
+/out
+/build
+.pixi/
+.pixi-cache/
+node_modules/
+__pycache__/
+*.pyc
+
+# Reference / code intelligence caches
+.codegraph/
+.serena/
+
+# Local MCP overlay and secrets
+.agents/mcp.local.json
+scripts/agents/.npm-prefix/
+.env
+.env.*
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/settings.example.json

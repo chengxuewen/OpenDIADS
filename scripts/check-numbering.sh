@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# check-numbering.sh -- memory numbering discipline.
+# Derives the max D{n}/PIT-{n}/C{n} and asserts no duplicate ids within each file.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 2
+
+mem=".agents/memorys"
+rc=0
+
+check_dups() {
+  local file="$1" pattern="$2" label="$3"
+  [ -f "$file" ] || return 0
+  local dups
+  dups="$(grep -oE "$pattern" "$file" | sort | uniq -d)"
+  if [ -n "$dups" ]; then
+    echo "numbering: FAIL duplicate $label in $file: $dups"
+    rc=1
+  fi
+}
+
+check_dups "$mem/decisions.md"   '^## D[0-9]+'  'D-id'
+check_dups "$mem/pitfalls.md"    'PIT-[0-9]+' 'PIT-id'
+check_dups "$mem/conventions.md" '^## C[0-9]+' 'C-id'
+
+maxd="$(grep -oE '^## D[0-9]+' "$mem/decisions.md" 2>/dev/null | grep -oE '[0-9]+' | sort -n | tail -1)"
+[ -n "$maxd" ] && echo "numbering: max decision = D$maxd"
+[ "$rc" -eq 0 ] && echo "numbering: PASS" || echo "numbering: FAIL"
+exit "$rc"

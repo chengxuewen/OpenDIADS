@@ -1,0 +1,56 @@
+# OpenDIADS — Status
+
+> Loaded into `instructions[]` on every turn. Keep it short (hard cap < 8000 bytes); detail belongs in `decisions.md` / `pitfalls.md` / `history-archive.md`.
+
+## Project
+
+| Field | Value |
+|---|---|
+| Name | **OpenDIADS** — Open Distributed Industrial Automation Development System |
+| Chinese | 开源分布式工业自动化开发系统 <!-- c1:allow:trigger --> |
+| Tagline | *One program. Simulator and steel.* |
+| This repo | Main repo: Rust toolchain + host extensions (8 compilers, dap-adapter, agent, runtime-client, amw-zenoh, modbus, hart) |
+| Sibling | `OpenDIADS-RTE` — independent C89 runtime core repo (GJB 5369 + MISRA C:2004) |
+| Stack | Rust core; pixi + cargo primary, native + npm fallback |
+| Git | master; history via `git log` (volatile counts not recorded here) |
+
+## Phase
+
+Agent-governance port: **P1 skeleton + P2 core landed** (product code not started).
+Plan of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 adjudication R0–R11).
+Decision D1 minted in `.agents/memorys/decisions.md`.
+
+## Modules
+
+| Module | What |
+|---|---|
+| agent layer | `.agents/` single source -> generated host layers; 12 skills, 9 roles (2 deferred), 3 teams |
+| product | not started; Rust workspace crates land after the governance layer stable |
+
+## Verification
+
+| Check | Command | Result |
+|---|---|---|
+| instructions parse | `python3 -m json.tool .opencode/opencode.json > /dev/null` | pass (2026-12-08) |
+| agents sync idempotent | `python3 scripts/agents/agents-cli.py sync` x2 | pass (2nd run: no change) (2026-12-08) |
+| full local gate | `bash scripts/check.sh` | pass ok=8 skip=4 fail=0 (2026-12-08) |
+| cargo leg skip | `bash scripts/check.sh cargo-check` | skip (no crates) (2026-12-08) |
+| cargo leg lock | `OPENDIADS_TOOLCHAIN=pixi bash scripts/check.sh cargo-check` (crate present) | fail red observed, then skip (2026-12-08) |
+| pixi provisioned | `./bootstrap.sh` (auto) | pixi 0.78.0 installed, env resolved (2026-12-08) |
+| mcp setup live | `./opendiads.sh mcp setup` | exit 0, installed to local prefix (2026-12-08) |
+| mcp index live | `./opendiads.sh mcp index` | exit 0, 124 nodes / 222 edges (2026-12-08) |
+| mcp setup idempotent | `./opendiads.sh mcp setup` x2 | 2nd run skip (1.5s→0.024s); pin drift re-installs (2026-12-08) |
+| MCP handshake | initialize to codegraph/Playwright/Serena | all 3 respond with serverInfo (2026-12-08) |
+| serena env | `pixi install -e serena` | installed (python 3.13 + serena-agent 2.1.0) (2026-12-08) |
+| MCP flat-shape key | `mcp{}` uses `enabled` (not `disabled`) | all 4 uniform; websearch `enabled:false` (2026-12-08) |
+| generator tests | `python3 scripts/agents/test_agents.py` | 4 tests pass; sabotage -> 2 red (2026-12-08) |
+| skill set | `python3 scripts/agents/skills-links.py check` | 29 skills, 0 finding (2026-12-08) |
+| entry contract | `bash scripts/check-entry.sh` | pass; bad-mode + native-forward + pixi-required negatives observed red (2026-12-08) |
+| manifest discipline | `python3 scripts/agents/check-manifest.py` | pass, red observed on pixi drift + per-crate version (2026-12-08) |
+| skill-lint | `python3 scripts/agents/skills-links.py check` | 12 skills, 0 finding (2026-12-08) |
+| agent-lint | `python3 scripts/agents/agent-lint.py` | 9 roles, teams ok, 0 finding (2026-12-08) |
+| MCP full-rewrite negative | ghost server inject -> check red -> sync -> green | pass (2026-12-08) |
+
+## Open items
+
+- See plan section 7 / whitepaper section 11. R9/R10 ruled; MISRA/GJB licensing (R8) pending in the RTE repo track.

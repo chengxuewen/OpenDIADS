@@ -1,0 +1,100 @@
+# AGENTS.md — OpenDIADS Project Knowledge Hub
+
+**Project**: OpenDIADS — Open Distributed Industrial Automation Development System
+**Tagline**: *One program. Simulator and steel.*
+**Repo role**: main repo = Rust toolchain + host extensions (8 compilers, dap-adapter, agent,
+runtime-client, amw-zenoh, modbus, hart). The C89 runtime core is the independent `OpenDIADS-RTE` repo.
+
+## STRUCTURE
+
+```text
+OpenDIADS/
+├── .agents/            # agent governance single source (rules / skills / memorys / mcp)
+├── .opencode/          # OpenCode config (instructions[], mcp{}, plugins)
+├── 3rdparty/           # family submodules (ModuKit / OmniLet / MediaServo / RTE-lineage) - manual wiring
+├── crates/             # Rust workspace (product; not started yet)
+├── docs/              # architecture / plans / reference
+├── scripts/
+│   ├── agents/         # generator: agents-cli, mcp-links, skills-links, gate-mcp, mcp-launch
+│   ├── hooks/          # pre-commit, commit-msg
+│   └── check.sh        # local gate registry (--list)
+└── .github/workflows/  # CI mirrors scripts/check.sh (single gate source)
+```
+
+## WHERE TO LOOK
+
+| Task | Location |
+|---|---|
+| Current status / phase | `.agents/memorys/status.md` (loaded every turn) |
+| Conventions + executable checks | `.agents/memorys/conventions.md` |
+| Architecture decisions | `.agents/memorys/decisions.md` |
+| Pitfalls | `.agents/memorys/pitfalls.md` |
+| Agent-system backlog | `.agents/memorys/backlog.md` |
+| Plan of record (this port) | `docs/plans/agent-governance-port/PLAN.md` |
+| Positioning whitepaper | `.refinfo/OpenDIADS-whitepaper.md` (read-only) |
+| Governance subtree | `.agents/AGENTS.md` |
+| Tool routing (grep vs LSP vs codegraph) | `.agents/rules/common/tool-routing.md` |
+
+## CONVENTIONS
+
+- **C1**: all artifacts English; only agent chat may be Chinese.
+- **C0**: every constraint carries a runnable check, observed red once before trusted.
+- **C2**: land on `master`; `3rdparty/*` submodules pin exact commits (manual integration).
+- **C4**: never hand-edit a generated layer; edit `.agents/`, then `agents sync`.
+- Memory ids: `C{n}` / `D{n}` / `PIT-{n}`; fresh for OpenDIADS (donors stay under `.refinfo/`).
+
+## ANTI-PATTERNS
+
+- Editing or `git add`-ing `.refinfo/**` (read-only donor reference).
+- Treating `3rdparty/*` as auto-integrated (manual by maintainer, R10).
+- Hand-editing `AGENTS.md` generated regions, `CONSTRAINTS.md`, `SKILL.md`, `.mcp.json`, `mcp{}`.
+- Workspace-wide `cargo fmt`; `pgrep -f`/`pkill -f` on your own command line.
+
+<!-- BEGIN:agents-skills -->
+## SKILL DIRECTORY (29 skills; triggers in .agents/skills/TRIGGERS.md)
+
+| Skill | Purpose |
+|---|---|
+| `adjudication-walkthrough` | One-at-a-time adjudication: present exactly one decision, its options, and a recommendatio |
+| `api-interface-design` | Contract-first design: define traits, protocol messages, and API boundaries BEFORE impleme |
+| `code-review-and-quality` | Five-axis review of a change (correctness, safety, clarity, tests, gate health); label fin |
+| `code-simplification` | Reduce complexity without changing behaviour: Chesterton's Fence (understand before deleti |
+| `context-engineering` | Feed agents the right context for a polyglot Rust+contract workspace: what to mount, what  |
+| `debugging-and-error-recovery` | Systematic debugging: reproduce, capture evidence, localize the layer, narrow with bisect  |
+| `deprecation-and-migration` | Deprecate and migrate a surface safely: mark the old, publish a migration path, keep an al |
+| `doc-audit` | Document and architecture audit: parallel checks of self-consistency, completeness, gaps,  |
+| `documentation-and-adrs` | Record decisions and keep docs consistent: D-series entries, architecture/module updates,  |
+| `expert-panel-review` | Multi-role expert panel reviewing ONE artifact (a plan, a decision, a conclusion, a design |
+| `incremental-implementation` | Thin vertical slices: implement -> test -> verify -> commit per slice, each leaving the wo |
+| `lesson-review` | Batch session review: systematically extract lessons learned and write them to project mem |
+| `mechanism-porting` | Execute a user-ruled adoption of an external mechanism: verify the source, extract the mec |
+| `observability-and-instrumentation` | Instrument with useful logs, metrics, and traces: structured fields, RED metrics, spans ac |
+| `parallel-subagent-delivery` | Dispatch a multi-task plan to subagents: one fresh implementer per task, a spec-and-qualit |
+| `plan-brief` | Compress one plan document into a browsable brief: status card, condensed ruling ledger, A |
+| `repo-audit` | Whole-repo engineering audit across domains (skills, rules, MCP, scripts, docs, tests, str |
+| `repo-triage` | Triage an ambiguous task into the right layer and files before editing: Rust crates, agent |
+| `reuse-first` | Borrow before build: prove the existing supplier face (a script verb, crate, helper, confi |
+| `rust-engineering` | Rust workspace workflow: fmt/clippy/test gates, unsafe and C ABI review, MSRV/edition awar |
+| `rust-patterns` | Idiomatic Rust: ownership/borrowing, error handling (thiserror/anyhow), traits vs enums, c |
+| `rust-testing` | Rust testing patterns: unit/integration tests, async testing, property-based testing, mock |
+| `security-hardening` | Security audit and hardening: OWASP top 10, hardcoded secrets/ports/URLs, auth flow, unsaf |
+| `shipping-and-launch` | Release checklist: full gates green, version/tag policy, changelog decision, artifact and  |
+| `skill-authoring` | Add, revise, or retire a project skill in .agents/skills: SKILL.md frontmatter, TRIGGERS.m |
+| `skill-router` | Analyze user intent and recommend a skill list. Auto-activates when intent is ambiguous or |
+| `source-driven-development` | Ground every external dependency decision in official docs/source/examples before using it |
+| `test-driven-development` | Red-green-refactor: write the failing test first, make it pass minimally, then refactor un |
+| `think-before-act` | Meta-constraint: investigate before acting, list options for user approval, never brute-fo |
+<!-- END:agents-skills -->
+
+<!-- BEGIN:agents-memory -->
+## MEMORY DIGEST (titles only; full text in .agents/memorys/)
+
+### decisions (last)
+- D1: Agent governance port — ruling set (N1–N13a + addenda A/B/C) (2026-12-08)
+
+### conventions (live)
+- C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers
+
+### status (last)
+- 2026-12-08: repository inception + P1 governance skeleton landed (gate green)
+<!-- END:agents-memory -->

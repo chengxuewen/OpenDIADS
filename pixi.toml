@@ -1,0 +1,59 @@
+# pixi.toml -- the single environment/toolchain manifest (R2 primary track).
+#
+# Concurrently, the native lane (system cargo/node) stays a first-class fallback:
+# nothing here is required to run the agent layer (`./opendiads.sh agents ...` is
+# pure python). This manifest is consumed by `pixi` when present; `./bootstrap.sh`
+# degrades to native mode when pixi is absent.
+#
+# natives/agent toolchain pinned here; product build deps are added as crates land.
+
+[workspace]
+name = "opendiads"
+channels = ["conda-forge"]
+platforms = ["linux-64", "linux-aarch64", "osx-64", "osx-arm64", "win-64"]
+version = "0.1.0"
+
+# The project toolchain lives in the `base` feature so isolated environments
+# (serena) can opt out of it. The default env pulls base; serena pulls only serena.
+[feature.base.dependencies]
+python = "3.12.*"
+nodejs = ">=22,<25"     # MCP launcher + LSP wraps
+rust = ">=1.85,<2"      # Rust toolchain (product + gates)
+ripgrep = ">=14,<15"    # the tool-routing exact-search path
+ruff = ">=0.8,<1"       # scripts/agents lint (optional)
+
+[tasks]
+# Agent layer (pure python; also runnable natively via ./opendiads.sh)
+agents = "python3 scripts/agents/agents-cli.py"
+gate-agents = "python3 scripts/agents/agents-cli.py check"
+gate-mcp = "python3 scripts/agents/gate-mcp.py"
+mcp = "python3 scripts/agents/mcp_cli.py"
+hooks-install = "bash scripts/install-hooks.sh"
+
+# Gates (single source: scripts/check.sh; `ci` mirrors the same script)
+ci = "bash scripts/check.sh"
+
+# Build lanes (cargo once product crates land)
+check = "cargo check --workspace"
+test = "cargo test --workspace"
+lint = "cargo clippy --workspace --all-targets -- -D warnings"
+format = "cargo fmt --all -- --check"
+
+# Serena MCP (LSP): its own Python 3.13 environment, no `base` feature, so it does
+# not inherit the 3.12 project stack. Provisioned on demand (pixi install -e serena).
+[feature.serena.dependencies]
+python = "3.13.*"
+
+[feature.serena.pypi-dependencies]
+serena-agent = "==2.1.0"
+
+[feature.serena.tasks]
+mcp-serena = "bash scripts/agents/serena-launch.sh"
+
+[environments]
+default = { features = ["base"] }
+serena = { features = ["serena"], no-default-feature = true }
+
+# Activation: keep PATH additions explicit; no implicit env leakage.
+[activation]
+env = { PATH = "$CONDA_PREFIX/bin:$PATH" }

@@ -1,0 +1,30 @@
+# OpenDIADS CI -- standby until a remote builds it. Every step mirrors `bash scripts/check.sh`
+# (the single local gate); this workflow is the mirror, not a second gate definition.
+# Pin both actions to a commit SHA before enabling for real (tags can move).
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: install python + node (native fallback)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: regenerate host layers
+        run: python3 scripts/agents/agents-cli.py sync
+
+      - name: local gate (single source)
+        run: bash scripts/check.sh

@@ -1,0 +1,19 @@
+# Cargo.toml -- OpenDIADS Rust workspace root (virtual manifest).
+#
+# Product code has not started; members are added as crates land under crates/.
+# Version is a SINGLE SOURCE in [workspace.package]; crates inherit it with
+# `version.workspace = true` (C-per-crate-version rule: a crate carrying its own
+# literal breaks the bump). Edition 2024; MSRV tracks the toolchain pixi pins.
+
+[workspace]
+resolver = "2"
+members = []
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+rust-version = "1.85"
+
+[workspace.dependencies]
+# Shared deps land here as crates start using them (thiserror, anyhow, ...).
