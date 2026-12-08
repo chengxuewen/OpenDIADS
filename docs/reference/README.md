@@ -1,0 +1,118 @@
+# docs/reference — reference corpus (English)
+
+> Peer-product reference material in two kinds, both English only so `gate-i18n` covers this
+> directory with no exemption (C1):
+> 1. **Translated prose** — the donor docs tree translated from Chinese (section "Translated
+>    corpus").
+> 2. **Source analysis** — our own architectural reading of third-party source code
+>    (section "Source analysis").
+
+## Why this exists
+
+These are **research inputs, not product claims.** Each file records what another project
+does, and what (if anything) OpenDIADS takes from it. A file here never asserts that
+OpenDIADS implements the described capability — see
+[`../plans/product-roadmap/PLAN.md`](../plans/product-roadmap/PLAN.md) section 2 for the
+present-state vs vision discipline.
+
+## Translation provenance
+
+- Source: `.refinfo/AUDESYS/docs/reference/*.md` (48 files, 40,275 lines).
+- Brand words `AUDESYS` / `Weftik` are rendered as `OpenDIADS` throughout.
+- Structure, tables, numbers, versions, URLs and identifiers are preserved verbatim; no
+  section was added, dropped, or summarized.
+- The donor tree holds two near-identical copies (`weftik` and `AUDESYS`) that differ only
+  in brand word; only the `AUDESYS` copy is translated, once.
+- Decision ids `D92`/`D94`/`D99` and cross-references `§3.x`/`§6.x` inside the translated
+  files are the donor's decision numbers, quoted for provenance — they are not OpenDIADS
+  decisions.
+
+## Corpus (48 translated files)
+
+| File | Source lines |
+|---|---|
+| [`4diac`](4diac.md) | 806 |
+| [`beckhoff`](beckhoff.md) | 802 |
+| [`beremiz`](beremiz.md) | 813 |
+| [`canfestival`](canfestival.md) | 890 |
+| [`canopennode`](canopennode.md) | 877 |
+| [`codesys`](codesys.md) | 858 |
+| [`dora-rs`](dora-rs.md) | 1036 |
+| [`emerson-deltav`](emerson-deltav.md) | 889 |
+| [`fluidnc`](fluidnc.md) | 815 |
+| [`forklift-plc`](forklift-plc.md) | 808 |
+| [`fuxa`](fuxa.md) | 800 |
+| [`glsp`](glsp.md) | 771 |
+| [`grbl`](grbl.md) | 1207 |
+| [`grblhal`](grblhal.md) | 803 |
+| [`hollysys`](hollysys.md) | 801 |
+| [`honeywell-experion`](honeywell-experion.md) | 842 |
+| [`igh-ethercat`](igh-ethercat.md) | 921 |
+| [`ignition`](ignition.md) | 802 |
+| [`instrument-protocols`](instrument-protocols.md) | 1022 |
+| [`intouch`](intouch.md) | 1534 |
+| [`kingview`](kingview.md) | 800 |
+| [`klipper`](klipper.md) | 1352 |
+| [`labview`](labview.md) | 1114 |
+| [`ld-editor-ui-spec`](ld-editor-ui-spec.md) | 538 |
+| [`linuxcnc-stm32`](linuxcnc-stm32.md) | 870 |
+| [`linuxcnc`](linuxcnc.md) | 989 |
+| [`machinekit`](machinekit.md) | 1056 |
+| [`marlin`](marlin.md) | 915 |
+| [`neuron-smart-engineer`](neuron-smart-engineer.md) | 216 |
+| [`opc-ua`](opc-ua.md) | 803 |
+| [`openplc`](openplc.md) | 888 |
+| [`pico-ppmc`](pico-ppmc.md) | 804 |
+| [`qitech-control`](qitech-control.md) | 801 |
+| [`qtouch`](qtouch.md) | 849 |
+| [`reprapfirmware`](reprapfirmware.md) | 875 |
+| [`rmc`](rmc.md) | 871 |
+| [`ros`](ros.md) | 881 |
+| [`rusty`](rusty.md) | 800 |
+| [`siemens`](siemens.md) | 802 |
+| [`simplefoc`](simplefoc.md) | 884 |
+| [`smoothieware`](smoothieware.md) | 1255 |
+| [`soes`](soes.md) | 803 |
+| [`supcon`](supcon.md) | 811 |
+| [`theia-architecture`](theia-architecture.md) | 441 |
+| [`theia-projects`](theia-projects.md) | 104 |
+| [`theia`](theia.md) | 310 |
+| [`trust-platform`](trust-platform.md) | 800 |
+| [`vscode`](vscode.md) | 594 |
+
+## Source analysis (4 files)
+
+Read directly from the source trees under `.refinfo/`, not translated. Each records what
+the code is, its architecture, what we may take, and the **licence boundary**.
+
+| File | Source repo | Language, size | Licence | Role |
+|---|---|---|---|---|
+| [`qpc`](qpc.md) | `.refinfo/qpc` | C (C11), 6,697 LOC | **GPL + commercial** | Real-time event framework (RTEF), Active Object model |
+| [`unity`](unity.md) | `.refinfo/Unity` | C, 6,697 LOC | **MIT** | Unit testing framework |
+| [`openplc-runtime`](openplc-runtime.md) | `.refinfo/openplc-runtime` | C/C++ + Python, 42k LOC | **GPLv3 + commercial** | Soft-PLC runtime (IEC 61131-3) |
+| [`openplc-editor`](openplc-editor.md) | `.refinfo/openplc-editor` | TypeScript/TSX, 174k LOC | **GPL-3.0-only** | OpenPLC editor (React + Electron IDE) |
+
+### Licence boundary (CRITICAL)
+
+Three of the four are **GPL-family**, which is **incompatible** with this project's
+Apache-2.0:
+
+- We may **read** them to learn architecture.
+- We may **not** copy any line of their code into OpenDIADS.
+- Any resemblance must be re-derived from the idea, in our own language, under Apache-2.0.
+
+Only **Unity (MIT)** is code-compatible, and even there the value is the shape, not the
+lines.
+
+## Research notes
+
+The donor `docs/research/` tree (2 files, 978 lines: `t2a8-xyflow-fallback-report.md`,
+`theia-workshop-notes.md`) is **not** translated. Both are records of a Studio/IDE
+investigation that decision D119 froze; they describe a UI path this project does not
+take. Translate them only if the Studio lane is ever reopened.
+
+## Upstream changes
+
+Nothing here is upstream-synced. If a donor file gains material later, re-translate that
+file rather than editing the English copy by hand — a hand edit would silently diverge
+from the source and there is no gate comparing them.
