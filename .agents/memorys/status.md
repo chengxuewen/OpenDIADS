@@ -17,8 +17,13 @@
 ## Phase
 
 Agent-governance port: **P1 skeleton + P2 core landed** (product code not started).
-Plan of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 adjudication R0–R11).
-Decision D1 minted in `.agents/memorys/decisions.md`.
+RTE Phase 1: **ruled, blocked on the manually-wired `3rdparty/OpenDIADS-RTE` submodule**.
+Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R11),
+`docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
+Product plan of record: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
+five-layer map, P0-P3).
+Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
+Decisions D1, D2 minted in `.agents/memorys/decisions.md`.
 
 ## Modules
 
@@ -53,4 +58,7 @@ Decision D1 minted in `.agents/memorys/decisions.md`.
 
 ## Open items
 
-- See plan section 7 / whitepaper section 11. R9/R10 ruled; MISRA/GJB licensing (R8) pending in the RTE repo track.
+- RTE submodule not wired (S-1 manual): remote exists with **zero refs**, so the first
+  commit must be pushed before `git submodule add`. Nothing in the RTE track can start
+  until then; the Rust side is blocked on the same header.
+- See plan section 7 / whitepaper section 11. R9/R10 ruled; MISRA/GJB licensing (R8) pending.

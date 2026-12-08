@@ -1,0 +1,165 @@
+# Product plan of record — OpenDIADS
+
+> Status: **ruled, not started.** Altitude: product. The RTE execution slice lives in
+> [`../rte-phase1/PLAN.md`](../rte-phase1/PLAN.md); the bytecode spec lives in
+> [`../../contracts/opendiads-bc.md`](../../contracts/opendiads-bc.md).
+> Ruling source: `.agents/memorys/decisions.md` D2.
+
+## 1. Status card
+
+| Field | Value |
+|---|---|
+| What it is | Open-source distributed industrial automation **development system** |
+| Tagline | *One program. Simulator and steel.* |
+| Peers | CODESYS, TwinCAT, Rockwell Studio 5000, Eclipse 4diac |
+| Language split | Rust toolchain (this repo) + C89 runtime (`OpenDIADS-RTE`, separate repo) |
+| Phase now | **P0, blocked**: the RTE submodule is not wired (S-1 manual) |
+| Landed today | agent-governance layer (2 commits), contract spec, this plan, RTE Phase-1 plan |
+
+## 2. Positioning (F-3 = C)
+
+Delivery order is fixed: **low-level runtime and toolchain first.** Distributed
+capability is a published commitment on a later phase, never a present-state claim.
+
+This splits the story in two, and the split is a discipline, not a slide:
+
+| Page | Says | Check |
+|---|---|---|
+| **Present state** | only what is implemented and gated today | every claim names a command that proves it |
+| **Vision** | why "Distributed" is in the name | marked as roadmap, with the phase number that delivers it |
+
+**The rule**: a reader of the present-state page must never be able to find a capability
+there that has no passing gate. If a capability has no gate, it belongs on the vision page.
+Without this rule, option C degrades into option B with better manners.
+
+## 3. What this project is not
+
+From the whitepaper section 2.2, unchanged:
+
+- **Not HMI / visualisation.** That is OmniLet. This project supplies data, not pictures.
+- **Not a packaging / installer product.** Container images are a deployment concern.
+- **Not IT operations.** No log aggregation, no CI/CD platform, no server monitoring.
+
+Adding any of the three would make the peer comparison dishonest: none of CODESYS /
+TwinCAT / Studio 5000 wins on those either.
+
+## 4. Relationship to the donors
+
+The reference implementations (`weftik`, `AUDESYS` — the same lineage before and after a
+rename) are **read-only reference, never ported** (F-2).
+
+| Fact | Value |
+|---|---|
+| Donor shape | 24-25 Rust crates, ~38,700 LOC, 826 `#[test]` |
+| Donor strength | soft PLC + CNC compilers, HAL signals, scan-cycle engine |
+| Donor weakness | 61499 mapping, cross-node transport, fleet management (design only) |
+| What we take | nothing at the source level |
+| What we reuse | concepts, and their golden-frame discipline |
+
+Evidence note: the donors have **no** `bindgen` / `cbindgen` / `extern "C"` anywhere in
+their crates. Their debugger talks to the runtime over UDS IPC, not FFI. So the FFI story
+in this project (T-2) is new ground, not a port.
+
+## 5. Scenarios, and what each one actually forces
+
+A scenario does not create requirements; its constraints do. Sorted by how much of the
+codebase must exist before the scenario is honest:
+
+| # | Scenario | What it forces | Donor coverage |
+|---|---|---|---|
+| 1 | **Soft PLC / industrial control** | deterministic scan cycle, hot swap without losing a cycle, bit-level I/O mapping | complete |
+| 2 | **Measurement and data acquisition** | high-rate sampling, timestamp consistency, float precision | partial (signals exist; rate and time base undefined) |
+| 3 | **CNC machining** | 1 ms RT tier, trapezoid / S-curve, look-ahead buffer, homing, soft limits, backlash | motion planner + axis group skeleton; interpolation and tool compensation not seen |
+| 4 | **Robotics control** | multi-node coordination, motion planning, sensor fusion, 61499 event orchestration | design only (D79 + robotics spec) |
+| 5 | **HMI / SCADA** | not our job; supply data + an alarm model | contract only |
+| 6 | **Distributed / multi-machine / fleet** | cross-device clock sync, causal tracing, application/resource/device mapping | zenoh transport marked skeleton in its own crate description |
+
+The uncomfortable fact this table states: donor strength sits entirely in rows 1-2, while
+the differentiating narrative sits in rows 3-6. So the phase plan below is ordered by
+**what can be proven**, not by what is most exciting.
+
+## 6. Capability map against the five layers
+
+| # | Layer | Where it lives | Status |
+|---|---|---|---|
+| L1 | Toolchain (6 IEC compilers + G-code + DAP) | this repo, `crates/` | not started; donor has the algorithms |
+| L2 | **Bytecode contract** (`opendiads_bc.h`) | RTE repo, frozen surface | spec written; header blocked on S-1 |
+| L3 | Runtime core (C89) | RTE repo | not started; C89-first (F-1=B) |
+| L4a | Linux / edge full runtime | RTE + this repo | not started |
+| L4b | MCU / RTOS minimal runtime | RTE repo | last; may degrade to protocol bridge |
+| L5 | Host extensions (modbus, hart, zenoh, agent) | this repo, `crates/` | not started |
+
+**Net new work is three things**: the contract, the CLI/project model, and the distributed
+layer. Everything else is re-derivation from the donor's algorithms. That is why the
+marginal cost of this product sits in **redefining boundaries**, not in rewriting logic.
+
+## 7. Phase plan
+
+Each phase names its exit criterion as a command, because a phase without one is a mood.
+
+### P0 — one vertical slice (current)
+
+| Item | Ruling |
+|---|---|
+| Bytecode contract frozen (7 opcodes, 4-byte fixed instructions) | R-1, R-6, T-4 |
+| C89 VM, `switch` dispatch, no file-scope mutable state | R-7, T-2 |
+| C89 assembler, no other language in the RTE repo | R-4 |
+| Two golden frames: control flow, signal read/write | R-3, R-10 |
+| Three-part gate: strict C89 compile, byte diff, opcode budget | R-2 |
+| Compliance probe recorded, not gated | R-11 |
+
+**Exit**: `OpenDIADS-RTE` builds under `-std=c89 -pedantic -Werror`, both goldens pass,
+`check.sh` is green. Nothing else.
+
+### P1 — the toolchain becomes usable
+
+Compilers land in `crates/` as `opendiads-*` (R9). `project.yaml` single file with an
+`includes` hook (F-4). CLI verbs `build` / `run`. DAP debugging against a running VM.
+Modbus on real hardware.
+
+**Exit**: an engineer compiles ST from `project.yaml`, runs it on the simulator, and
+deploys the same bytecode to one Linux controller — without touching git internals.
+
+### P2 — contract alignment
+
+The Rust side binds the header rather than mirroring it: `opendiads-bc` (constants),
+then `opendiads-rte-sys` (generated raw FFI), then `opendiads-rte` (safe wrapper).
+Cross-check against the donor repo in place (F-2). Thinnest LSP layer: ST
+hover/goto/diagnostic (F-5). Cross-target golden (x86 vs STM32) once hardware or QEMU
+exists (R-5).
+
+**Exit**: bidirectional golden frames pass; the same `.hex` produces identical output from
+two independent implementations.
+
+### P3 — distributed, then compliance
+
+61499 application/resource/device mapping, real zenoh transport, cross-node clock sync.
+Then CNC motion migration to C89 and the MISRA/GJB compliance gate.
+
+**Exit**: two nodes, one signal, one golden proving cross-node determinism. And a
+compliance gate that is either real (a licensed tool) or explicitly abandoned.
+
+## 8. Where the risk actually is
+
+| Risk | Severity | Why it bites |
+|---|---|---|
+| Misplaced ambition | **High** | Rows 4-6 of section 5 are the narrative but not the code. Selling the platform before P1 exists is the failure mode. |
+| Bytecode contract drift | **High** | One byte of layout drift breaks both sides. Mitigated by two implementations + goldens, not by discipline. |
+| Compliance gate empty | **High** | `cppcheck` 1.90 does not implement MISRA C:2004. R-11 records a negative result honestly. |
+| Two build systems, two gate sets | Medium | C89 CMake + Rust cargo, forever. Accepted, priced in. |
+| "Simulator and steel" is only true if one VM runs both | Medium | If the simulator ever gets its own engine, the tagline becomes marketing. |
+
+## 9. Still open
+
+| # | Question | Blocking? |
+|---|---|---|
+| 1 | `odi_vm_ctx` layout: register file inline vs caller array | yes, before `bc.h` is transcribed |
+| 2 | MISRA/GJB: licence purchased, or the compliance gate dropped? | no, but decides P3's shape |
+| 3 | Trademark classes 9 / 42 (whitepaper 1.2) | no |
+| 4 | Does the MCU run full programs or acquire-and-report only? | no; decides L4b, whitepaper decision 2 |
+
+## 10. Evidence standard
+
+Every claim in the present-state pages must cite either a file and line, or a command that
+passes. Where a claim cannot be evidenced it is labelled as speculation and kept off the
+present-state page (section 2).

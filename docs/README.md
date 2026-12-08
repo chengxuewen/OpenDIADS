@@ -6,4 +6,6 @@
 | Section | Contents | Nature |
 |---|---|---|
 | `architecture.md` | Living architecture narrative (stub for now). | living |
+| `contracts/` | Frozen surfaces between independent implementations; `opendiads-bc.md` is the bytecode contract. | records |
+| `reference/` | Peer-product reference notes, English, translated from the read-only donor tree. Research input, not product claims. Index inside. | reference |
 | `plans/` | Round-plan deliverables (one slug = one directory = one `PLAN.md`); status index in [`plans/README.md`](plans/README.md). | records |

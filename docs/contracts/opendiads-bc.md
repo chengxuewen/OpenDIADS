@@ -1,0 +1,192 @@
+# The OpenDIADS bytecode contract (Phase 1)
+
+> Status: **Phase 1 spec, pre-implementation.** Written before `OpenDIADS-RTE` is wired as a
+> submodule (S-1: manual wiring by the maintainer). When the header lands, this document
+> becomes a pointer and the header becomes the authority (T-3).
+>
+> Authority chain: this spec -> `OpenDIADS-RTE/include/opendiads_bc.h` -> generated Rust
+> constants. Never two hand-written copies (T-1).
+>
+> Scope discipline (R-1): <= 8 opcodes, Structured Text subset = assignment / four
+> arithmetic / comparison / if / while, signals via an in-process array. No 61499, no
+> network, no floating-point exception semantics. Out of scope -> stop and re-adjudicate.
+
+## 1. Why this file exists
+
+`opendiads_bc.h` is the only interface between the Rust toolchain and the C89 runtime
+(whitepaper section 5). It is the single point of failure: one byte of layout drift breaks
+everything. This spec pins the bytes before either side exists, so that the first header
+is transcribed, not invented.
+
+## 2. Byte order and types (invariant, R-5)
+
+- **All multi-byte integers are little-endian.** The assembler packs them byte by byte
+  (`>>` and `0xFF`), the VM unpacks the same way. Host byte order is never consulted.
+- Fixed-width types come from `types.h` with compile-time width assertions, following the
+  whitepaper section 4.3 substitution table (`typedef char assert_x[(cond)?1:-1];`).
+
+## 3. Image layout
+
+```
+offset  size  field
+------  ----  ------------------------------------------------
+0       2     magic         0x4F 0x44  ("OD")
+2       1     version       0x01
+3       1     reserved      0x00  (loader rejects any non-zero value)
+4       4     code_len      u32 LE, byte length of the code segment
+8       4     code_sum      u32 LE, FNV-1a 32-bit over the code segment
+12      n     code          code_len bytes of fixed-width instructions
+```
+
+- `code_len` MUST be a non-zero multiple of 4. The loader rejects anything else
+  (no partial instruction, no trailing garbage).
+- `code_sum` is FNV-1a 32-bit: offset basis `2166136261`, prime `16777619`, applied to every
+  code byte in order. It detects truncation and accidental edits, not adversaries.
+- Version discipline: a loader MUST refuse a version it does not implement. Version 1 is the
+  only version this spec defines.
+
+## 4. Machine model
+
+| Item | Value |
+|---|---|
+| Registers | 16, `r0`..`r15`, each `i32` |
+| Register file | lives in `odi_vm_ctx`, never in file-scope mutable state (T-2) |
+| Signals | host-owned in-process array; the image carries **no** signal table |
+| Signal reference | 8-bit index into that array (`SIG` instruction, section 6) |
+| Program counter | instruction index (not byte offset) |
+| Zero flag `Z` | single flag, written by `CMP` only |
+| Halt | `HALT` opcode, or `pc` leaving `[0, code_len/4)` |
+| Iteration | `odi_vm_step` executes one instruction; no recursion (GJB 5369) |
+
+Register type is `i32` in Phase 1. `f32`/`f64` registers need a tagged or banked register
+file and are Phase 2.
+
+`shortcut: signal indices are 8-bit (max 256 signals); widen when a real project needs more.`
+
+## 5. Opcode table (7 of the 8-opcode budget)
+
+`| opcode | name | operands | meaning |`
+
+| opcode | name | operands | meaning |
+|---|---|---|---|
+| 0x01 | `LOAD` | `r`, `imm:i16` | `r[dest] <- imm`, sign-extended |
+| 0x02 | `SIG` | `dir:u8`, `sig:u8`, `r` | `dir=0` read `r <- S[sig]`; `dir=1` write `S[sig] <- r` |
+| 0x03 | `ARI` | `ra`, `rb`, `sub:u8` | `r[ra] <- r[ra] <op> r[rb]`; sub 0=ADD 1=SUB 2=MUL 3=DIV |
+| 0x04 | `CMP` | `ra`, `imm:i16` | `Z <- (r[ra] == imm)` |
+| 0x05 | `JMP` | `target:u16` | `pc <- target` |
+| 0x06 | `JZ` | `target:u16` | if `Z` then `pc <- target` |
+| 0x07 | `HALT` | — | stop the program, mark `halted` |
+
+Reserved: `0x00` and `0x08`..`0xFF` are invalid. A loader MUST reject an unknown opcode
+rather than skip it.
+
+Deliberate design notes:
+
+- Four arithmetic operations share one opcode via a sub-selector byte. This keeps the
+  contract inside the 8-opcode budget without dropping the ruled "four arithmetic"
+  envelope. Dispatch is a nested `switch`, which stays GJB-compliant (no function-pointer
+  arrays).
+- `CMP` compares against an immediate, not a register. That covers `while i > 0` and
+  `if x == 0` with one opcode; register-to-register compare is not needed yet.
+
+## 6. Instruction encoding (fixed 4 bytes)
+
+Every instruction is exactly 4 bytes. `asm.c` emits them; the VM bounds-checks once against
+`code_len` instead of per-instruction.
+
+| opcode | byte 0 | byte 1 | byte 2 | byte 3 |
+|---|---|---|---|---|
+| `LOAD` | 0x01 | dest reg | `imm` low | `imm` high |
+| `SIG` | 0x02 | dir (0/1) | signal index | reg |
+| `ARI` | 0x03 | `ra` | `rb` | sub-op |
+| `CMP` | 0x04 | `ra` | `imm` low | `imm` high |
+| `JMP` | 0x05 | target low | target high | 0x00 |
+| `JZ` | 0x06 | target low | target high | 0x00 |
+| `HALT` | 0x07 | 0x00 | 0x00 | 0x00 |
+
+Rules the loader MUST enforce:
+
+1. `code_len % 4 == 0`.
+2. Every `LOAD`/`SIG`/`ARI`/`CMP` register operand is `< 16`.
+3. Every `SIG` direction byte is `0` or `1`; every signal index is `< signal count`.
+4. Every `JMP`/`JZ` target is `< code_len / 4`.
+5. Reserved / unknown opcode -> reject.
+
+Rule violations are load errors, not silent no-ops (no `alloc`/`free` pairing, no bare
+pointers across functions; see whitepaper section 4.4).
+
+## 7. Golden frame format
+
+A golden case is four files sharing a stem:
+
+| File | Contents |
+|---|---|
+| `<stem>.asm` | assembler source, human-readable (the true source) |
+| `<stem>.hex` | the bytes, checked in, regenerated by `asm.c` in the gate and diffed |
+| `<stem>.in` | initial signal array, one `i32` per line, index order |
+| `<stem>.expected` | final signal array, one `i32` per line, index order |
+
+The `.hex` file is ASCII hex, one instruction per line, 4 bytes per line, no `0x` prefix:
+
+```
+4f 44 01 00 24 00 00 00 <code_sum 4 bytes>   <- header line
+01 00 05 00                                  <- instruction 0
+...
+```
+
+Checking in both `.asm` and `.hex` is what makes the assembler testable: the gate
+regenerates `.hex` from `.asm` and diffs, so a drifted assembler or a stale checked-in
+image both go red. The VM is then tested against `.hex` -> `.expected`.
+
+## 8. Worked example — the first golden (R-3: if/while)
+
+Structured Text:
+
+```
+i := 5;              (* out = 0 at the end *)
+while i > 0 do
+    i := i - 1;
+end_while;
+S[0] := i;
+```
+
+Assembly:
+
+```
+0  LOAD r0, 5            ; counter
+1  LOAD r1, 1            ; decrement step
+2  CMP  r0, 0            ; Z <- (r0 == 0)
+3  JZ   6                ; leave the loop when the counter hits zero
+4  ARI  r0, r1, SUB      ; r0 <- r0 - 1
+5  JMP  2                ; back to the test
+6  SIG  1, 0, r0         ; S[0] <- r0   (write)
+7  HALT
+```
+
+Bytes:
+
+```
+01 00 05 00
+01 01 01 00
+04 00 00 00
+06 06 00 00
+03 00 01 01
+05 02 00 00
+02 01 00 00
+07 00 00 00
+```
+
+`code_len` is 32 (0x20), so the header line is `4f 44 01 00 20 00 00 00 <sum>`.
+Trace: `r0` goes 5 -> 4 -> 3 -> 2 -> 1 -> 0, `Z` sets at the sixth test, `pc` jumps to 6,
+`S[0] <- 0`, halt. `.expected` is `0`.
+
+This case covers `LOAD`, `CMP`, `JZ`, `ARI(SUB)`, `JMP`, `SIG(write)`, `HALT`. Signal
+**read** is the second golden required by R-10, deliberately not folded in here.
+
+## 9. Not in this contract
+
+- No signal table, no channel table, no function table: host-owned, Phase 2.
+- No floating point registers, no arrays, no timers/counters/edge detection.
+- No version compatibility matrix: version 1 or reject.
+- No cross-endian execution proof: the assembler is host-only, the VM reads by contract.
+  Cross-target golden (x86 vs STM32) is a Phase 2 todo (R-5).

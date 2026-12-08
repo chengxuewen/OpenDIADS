@@ -233,3 +233,42 @@ MEDIUM = F1/F2 dead refs; PASS = skills/roles/teams/MCP/naming.
 - Folded into the `gate-agents` leg (no new census leg, N12); 4 tests pass; full gate ok=8.
 - Not taken: full donor `test_agents_cli.py`/`test_agent_config.py` port (option F) -- our
   own behavior is now locked; donor full-port deferred to a future need.
+
+## D2: RTE Phase 1 — architecture rulings (2026-12-08)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication F-1..T-5).
+
+**Context**: product positioning discussion over the whitepaper and the `.refinfo/weftik` /
+`.refinfo/AUDESYS` donors ended the open question "what is P0?". The donors are strong at
+soft-PLC and CNC, paper-thin at 61499 / zenoh / fleet. The whitepaper wants a C89 core that
+the donors do not have. These rulings fix the first product slice. Full ledger and task
+graph: `docs/plans/rte-phase1/PLAN.md`; contract spec: `docs/contracts/opendiads-bc.md`.
+
+**Rulings (compressed; the plan file carries the full table)**
+
+| Id | Ruling | Consequence |
+|---|---|---|
+| F-3 | C + priority | Low-level runtime and toolchain first; 61499/zenoh/fleet deferred to P2/P3; vision and present state kept on separate pages. |
+| F-1 | B | Start from the C89 RTE, not the Rust runtime. |
+| F-2 | A | Donor Rust code not ported in; Phase 2 cross-check runs against the donor repo in place, this repo stores expected output only. |
+| F-4 | C | Product entry is `project.yaml` single file + `includes` hook; no new format invented. |
+| F-5 | B | LSP is not built in Phase 1; Phase 2 adds the thinnest layer (ST single-language hover/goto/diag). |
+| F-6 | absorbed by F-3 | 61499 / zenoh / fleet depth has no independent ruling; deferred with F-3. |
+| S-1 | manual | Submodule wiring is maintainer-owed; the agent never runs `submodule add`/push. |
+| R-1..R-10 | B/C/B/A/A/A/C/C/A/B | Golden by assembler; three-part gate; if/while first golden; C89 assembler inside RTE; contract pins cross-platform, STM32 runs VM only; single `opendiads_bc.h`; switch + sectioned helpers; minimal `types.h`; minimal standalone CMake; completion line includes sched + hal + two goldens. |
+| R-11 | B | Light compliance probe (cppcheck + gcov) recording what they cannot prove. |
+| T-1..T-5 | B/C/A/B/B | Rust side binds the header (no hand-written mirror); three binding layers with a no-file-scope-mutable-state invariant; Markdown spec before any second header; spec scoped to R-10 only; land docs plus this entry before any code. |
+
+**Why B for F-1** (the load-bearing one): the whitepaper's own section 9 Phase 1 is the C89
+feasibility decision point, and the rust side has no bytecode to emit until the contract
+exists. Starting C89-first forces the contract to be defined before an implementation can
+define it.
+
+**Rejected**: F-1=A (Rust-first) would defer the C89 commitment indefinitely and let the
+Rust implementation invent the contract -- whitepaper section 5's stated failure mode.
+T-1=A/C rejected because a hand-written Rust mirror is exactly the double-write the
+maintainer forbade; T-2=A/B rejected because neither leaves room for in-process
+multi-instance embedding once a distributed simulation host appears.
+
+**Open**: `odi_vm_ctx` layout (register file inline vs caller array) settles when the
+header is transcribed; MISRA/GJB licensing remains High risk (whitepaper section 4.5).
