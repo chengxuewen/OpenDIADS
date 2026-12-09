@@ -22,7 +22,13 @@ The one header every side includes. Contents:
 - Opcode enum (`ODI_BC_OP_*`), matching contract §5.
 - Image layout constants (12-byte header fields).
 - Version constant (`ODI_BC_VERSION`).
-- Error codes (load errors).
+- Error codes (R5): two segments, never mixed — `0x01-0x0F` load errors (loader
+  rejects, ctx never enters run state; one per contract §6 rule 1-5) and `0x10+`
+  runtime faults (`ODI_BC_ERR_DIV_ZERO` D26, `ODI_BC_ERR_WATCHDOG` D27, unknown-opcode
+  hit). Single-value `odi_err` in ctx: first fault halts; the ctx is left un-cleaned
+  (pc at the faulting instruction, registers intact) for post-mortem read by the four
+  debug primitives (R4). v2 adds codes to the `0x10+` segment only; the API shape
+  never changes.
 - `extern "C"` guard so C++ hosts can include it.
 
 Transcribed from the contract, not invented. Once it lands, the contract becomes a pointer
@@ -50,6 +56,17 @@ The executor. Contains:
 
 No file-scope mutable state (T-2). Every function takes a ctx.
 
+**Debug face (R4, 2026-12-09)**: the core exposes four primitives only — step (already
+the API), ctx read/write (state already lives there), breakpoint = pc equality stop
+(ctx holds a u16 breakpoint table the host writes; the step compares, no callback —
+GJB no-function-pointer discipline), and a pause/resume flag. DAP protocol, breakpoint
+list management, and symbol tables are host-persona work (Rust `opendiads-dap-adapter`,
+an L5 extension); debug info (variable-to-register/signal maps) is a compiler-emitted
+metadata artifact shipped beside the `.hex` (the DWARF split: info is metadata, not a
+runtime mechanism). MCU-tier debugging uses the same four primitives over a small
+serial stub (the GDB-stub pattern). Watchpoints wait for v2 typed ops; replay personas
+disable breakpoints by construction.
+
 ## 5. `src/sched.c` (T6)
 
 Cycle scheduler skeleton only. R-10 asks for the skeleton, not the event tier. WCET
@@ -62,6 +79,11 @@ shape), never VM-internal state. The read/compute/write phase split is a compile
 convention (reference material), not core behavior. Cross-pass state lives in the host-owned
 signal array by construction; register re-initialisation is the program's own `LOAD`
 prefix.
+
+**Watchdog (D27)**: the scheduler skeleton carries a single-pass timeout — a pass that
+exceeds its budget halts with `ODI_BC_ERR_WATCHDOG`. The clock is the shim-injected µs
+u32 monotonic tick (D27); timeouts compare with wrap-safe differences. Uptime and
+wall-clock never enter the core.
 
 ## 6. `src/hal.c` (T7)
 

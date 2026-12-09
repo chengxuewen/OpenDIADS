@@ -806,3 +806,136 @@ item; deterministic replay (D22) covers it (same input sequence -> same event se
 same byte-exact outputs). Community note: 4diac FORTE chose the opposite (runtime ECC
 interpreter) and carries the heavier runtime for it — the compile-side route fits the
 light-core direction (community items are model knowledge, not re-verified online).
+
+## D26: v1 arithmetic semantics — wrap baseline, DIV-zero fault, trunc-toward-zero; policy layer reserved for v2 (2026-12-09)
+**Status**: accepted (maintainer-ratified, adjudication R2 = A). Patches the v1 contract's
+normative gap without touching opcode table or encoding; existing goldens unaffected
+(no overflow / negative-division cases in g001/g002).
+**Context**: the v1 contract ruled i32 registers and ARI(ADD/SUB/MUL/DIV) but never the
+failure semantics. Three holes found: signed overflow is UB in C89 (cross-target golden
+R-5 cannot reproduce); negative-division truncation direction is implementation-defined
+in C89 (3.3.5; C99 fixed it to trunc-toward-zero — x86 vs ARM gcc may legally differ
+today); DIV by zero is runtime-undefined (loader cannot pre-check).
+**Ruling** (v1 baseline):
+1. ADD/SUB/MUL: two's-complement wrap, defined bit-exact on every platform. C89
+   implementation uses unsigned intermediate arithmetic (the standard UB-avoidance idiom).
+2. DIV: truncation toward zero (the C99 rule; closes the C89 implementation-defined gap).
+   INT_MIN / -1 wraps to INT_MIN (consistent with wrap semantics).
+3. DIV by zero: defined fault — ctx error code ODI_BC_ERR_DIV_ZERO, VM enters halted.
+**Policy layer is NOT in the v1 baseline and is not a global switch**: saturate /
+checked-trap semantics arrive with v2 typed operations, encoded as ARI sub-selector
+variants (0x10 checked / 0x20 saturate segments of the 256-value byte; 4/256 used today).
+Precedents: overflow-check is per-application in CODESYS, saturation is per-datatype in
+Simulink (domain-scoped, never global); LLVM IR encodes overflow policy per instruction
+(nsw); Rust defines wrap in release and traps in debug. No mainstream project ships a
+global saturate or global trap baseline — those are the un-trodden paths (B/C rejected).
+**Why wrap for v1**: determinism is this architecture's first principle (R-5
+cross-target golden, D22 deterministic replay, byte-exact goldens — all three stand on
+it); wrap is the only zero-branch, bit-exact-deterministic option. Overflow signalling
+is a v2 typed-op concern; interim mitigation is toolchain lint (static warnings), never
+runtime branches.
+**Impact**: contract §4 gains the arithmetic-semantics lines; machine-model.md syncs one
+sentence; vm.c implementation note (unsigned intermediates); v2 issue register gains
+"sub-op policy segments" + an overflow-wrap golden case. Community citations are model
+knowledge except QP/C (in-repo first-hand); not re-verified online this session.
+
+## D27: Time service — µs u32 core tick, wrap-safe compare, v1 watchdog; uptime is host-side u64 (2026-12-09)
+**Status**: accepted (maintainer-ratified, adjudication R3 = A-prime). Ruled in the
+pre-implementation window (RTE repo not yet wired, S-1): the last zero-cost moment to fix
+the tick unit before the spec freezes into transcribed headers.
+**Context**: D24's shim named plat_now/plat_tick but never ruled their semantics; D18's
+TIMER opcodes need a defined time source for byte-exact cross-platform replay; the unit
+is spec-level (it decides TIMER semantics reproducibility), so a later unit change means
+a contract version change — the P3 CNC measurement/interpolation domain is a known
+destination, making µs the supply-once choice.
+**Ruling**:
+1. **Core tick: µs, u32, monotonic, injected by the platform shim** (QP/C time-event
+   pattern). Every platform shim must supply a µs monotonic clock (STM32 SysTick, Linux/
+   Win/mac ns clocks — all stock). IEC millisecond-domain literals are compiler-converted
+   (T#5s -> 5_000_000); zero runtime cost.
+2. **Wrap-safe comparison is the algorithmic rule**: timer comparisons use
+   `(i32)(now - start) >= dt` difference arithmetic — correct regardless of epoch
+   wrap; correctness never bets on the 71-minute u32@µs window. The watchdog
+   (seconds-scale) always fires long before epoch wrap matters.
+3. **v1 watchdog**: single-pass timeout = halt + ctx error code ODI_BC_ERR_WATCHDOG.
+   Watchdog is a simulator-and-steel shared need (a hung simulation is a real failure)
+   and the commercial-PLC consensus fixture.
+4. **Three kinds of time, three homes**: relative time (compare/timeout/timer) lives in
+   the core as µs u32; absolute uptime (diagnostics, log timestamps, audit chain) is
+   host-side u64@µs — native in Rust hosts, odi_u64 (two-u32 struct) where a C89 host
+   needs it; wall-clock (human time) exists only in host personas (RTC/NTP) — the core
+   never touches it.
+**Rejected**: ms baseline + v2 unit extension — a known P3 destination makes the unit
+upgrade a guaranteed contract-version change (paying re-work to save a compile-time
+literal conversion); µs + u64 core epoch — soft-u64 comparisons cost 4-8x on MCUs
+without 64-bit hardware, epoch over-supply (584,542 years vs minute-scale need).
+**Community note**: FreeRTOS u32 tick + wrap-by-difference; Linux jiffies time_after
+(u32) alongside ns ktime; Zephyr cycle/µs layering — u32 difference-compare is the RTOS
+mainstay; µs units are the embedded high-precision convention. (Model knowledge except
+QP/C in-repo; not re-verified online.)
+**Impact**: contract gains the time-semantics note; source-layout sched.c gains the
+watchdog line; D18 TIMER consumers get their reproducibility premise; P3 CNC gets µs
+measurement resolution without a future unit re-ruling.
+
+## D28: Signal concurrency discipline — one pass is one atomic observation window (2026-12-09)
+**Status**: accepted (maintainer-ratified, adjudication R8 = A).
+**Context**: the contract ruled "host-owned signal array" but never the concurrency
+discipline. Three personas collide on it day one: the desktop simulator (UI thread
+writes signals while the VM thread steps), the edge tier (L5 modbus writes during RT
+scans), the MCU tier (ISR writes mid-main-loop). Undefined concurrency is UB in C and
+breaks D22 deterministic replay (a mid-pass signal change makes same-input replay
+non-reproducible).
+**Ruling**: one pass is one atomic observation window. Host writes to the signal array
+happen between passes (the host outer loop's load phase, M3); during a pass the array is
+read-only to everyone but the VM, and the VM's own writes (SIG dir=1) publish at pass
+end (copy-out by discipline). This is the scan-sampling semantics of a real PLC —
+inputs are latched at the scan point; mid-scan knob turns land next pass. Concurrency
+implementation is host-picked per persona: lock or double-buffer in the simulator,
+double-buffer/barrier on the edge tier, ISR-marks-dirty-flag-then-main-loop-consumes
+on bare metal. The core has zero mechanisms: no locks (freestanding, D24), no barriers
+— the discipline is the spec line, not core code.
+**Why A over B/C**: B (core mutex/barrier) breaks the freestanding core (an OS call,
+D24 forbids), adds a GJB/deadlock review surface, has no mutex on bare metal, and the
+lock-hold window is itself undefined semantics. C leaves simulator-day-one UB and the
+D22 replay premise with a hole. A closes the replay premise in one spec line at zero
+core mechanism — same shape as D26: patching the frozen surface's missing semantics,
+not adding anything.
+**Impact**: contract §4 gains the between-passes write discipline (atomic observation
+window); machine-model §7 syncs; scan-barrier/config-barrier reference docs remain the
+host-side implementation library (M2 deferred family). Deterministic replay now covers
+the signal side; golden equivalence gains the premise it was silently assuming.
+
+## D29: v2 opcode numbering — v1 frozen segment + version moat + 32-slot family segments (2026-12-09)
+**Status**: accepted (maintainer-ratified, adjudication V1 = C with two amendments).
+**Context**: v2 adds ~8-10 opcodes (D18/D19); numbering strategy decides
+header/Rust-constant/golden alignment across three surfaces. Ruled now, ahead of the v2
+design session, so that session fills slots instead of arguing numbering.
+**Ruling**:
+1. 0x01-0x07 stays the frozen v1 base segment — never renumbered (the golden byte
+   streams and contract tables are consumers; frozen means frozen). Family annotation
+   is added in the contract table (data-movement / arithmetic / control-flow /
+   system), so family semantics are readable without moving numbers.
+2. 0x08-0x0F is a permanent dead zone — the version moat: opcode high nibble 0x0
+   identifies v1-era codes; 0x1+ identifies post-v2 codes. Loaders and debuggers can
+   read the generation from the byte.
+3. New families get 32-slot segments (maintainer amendment: doubled headroom):
+   0x10-0x2F control flow (CALL/RET + stack frames), 0x30-0x4F timers, 0x50-0x6F
+   counters/edges, 0x70-0x9F typed ops + constants (48 slots), 0xA0-0xCF un-zoned
+   future (v3 IL carrier), 0xD0-0xEF escape-prefix candidate (sub-opcode prefix, wasm
+   0xFC pattern — reserved in the map, never built until needed).
+**Rejected**: A sequential continuation (0x08 upward) — reads as no family semantics
+and forces a full renumber to segment later (the x86 lesson); B re-segmenting the v1
+numbers — breaks frozen goldens and the freeze discipline (maintainer amendment
+requested this; declined because the contract table, golden byte streams, and the
+leg-3 grep ARE consumers — the freeze is the architecture's credibility anchor).
+**Budget language changes**: R-1's "<= 8" is v1-only; v2+ budgets are per-segment
+occupancy ("base 7/8, control-flow 2/32, timers 3/32..."). leg 3 counts by segment
+regexes when v2 lands (same change that updates the budget numbers per the R-1 note).
+**Community note**: Thumb-2 bit-field families, RISC-V pre-zoned opcode quadrants,
+wasm segmented single-byte space with a 0xFC escape prefix, JVM topic-grouped table —
+mature ISAs segment early with inter-family whitespace and never renumber; Lua's
+per-version opcode reorders are the compatibility cautionary tale. (Model knowledge;
+not re-verified online this session.)
+**Impact**: contract §5 gains the numbering-strategy map; the v2 design session's
+first agenda item becomes slot-filling; no current code surface changes (no
+consumers yet beyond spec/golden — both frozen).

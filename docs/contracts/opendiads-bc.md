@@ -61,24 +61,58 @@ offset  size  field
 Register type is `i32` in Phase 1. `f32`/`f64` registers need a tagged or banked register
 file and are Phase 2.
 
+**Signal concurrency (D28)**: one pass is one atomic observation window. Host writes to
+the signal array land **between** passes (the host outer loop's load phase); during a
+pass the array is read-only to all but the VM, and the VM's own `SIG dir=1` writes
+publish at pass end. This is real-PLC scan sampling — inputs latch at the scan point;
+mid-scan changes land next pass. Concurrency protection is a host-persona choice (lock,
+double buffer, ISR dirty-flag); the core carries no mechanism.
+
+**Arithmetic semantics (D26, v1 baseline)**: ADD/SUB/MUL wrap in two's complement,
+bit-exact on every platform (C89 implementations use unsigned intermediates). DIV
+truncates toward zero (the C99 rule; closes C89's implementation-defined gap);
+`INT_MIN / -1` wraps to `INT_MIN`. Division by zero is a defined fault: the loader
+cannot pre-check it, so the VM sets the ctx error code `ODI_BC_ERR_DIV_ZERO` and
+halts. Saturate / checked-trap policies are NOT v1: they arrive with v2 typed
+operations as ARI sub-selector variants (0x10 / 0x20 segments of the 256-value byte;
+4 used today) — domain-scoped per CODESYS/Simulink precedent, never a global switch.
+
+**Time semantics (D27, v1 baseline)**: the core tick is **µs, u32, monotonic**,
+injected by the platform shim. Timer comparisons use wrap-safe difference arithmetic
+— `(i32)(now - start) >= dt` — correct across u32 epoch wrap by construction. A
+single-pass watchdog halts with `ODI_BC_ERR_WATCHDOG` on timeout. IEC
+millisecond-domain literals are compiler-converted (T#5s -> 5_000_000). Absolute
+uptime (u64@µs) and wall-clock time are host-persona concerns; the core never sees
+them.
+
 `shortcut: signal indices are 8-bit (max 256 signals); widen when a real project needs more.`
 
 ## 5. Opcode table (7 of the 8-opcode budget)
 
 `| opcode | name | operands | meaning |`
 
-| opcode | name | operands | meaning |
-|---|---|---|---|
-| 0x01 | `LOAD` | `r`, `imm:i16` | `r[dest] <- imm`, sign-extended |
-| 0x02 | `SIG` | `dir:u8`, `sig:u8`, `r` | `dir=0` read `r <- S[sig]`; `dir=1` write `S[sig] <- r` |
-| 0x03 | `ARI` | `ra`, `rb`, `sub:u8` | `r[ra] <- r[ra] <op> r[rb]`; sub 0=ADD 1=SUB 2=MUL 3=DIV |
-| 0x04 | `CMP` | `ra`, `imm:i16` | `Z <- (r[ra] == imm)` |
-| 0x05 | `JMP` | `target:u16` | `pc <- target` |
-| 0x06 | `JZ` | `target:u16` | if `Z` then `pc <- target` |
-| 0x07 | `HALT` | — | stop the program, mark `halted` |
+| opcode | name | family | operands | meaning |
+|---|---|---|---|---|
+| 0x01 | `LOAD` | data movement | `r`, `imm:i16` | `r[dest] <- imm`, sign-extended |
+| 0x02 | `SIG` | data movement | `dir:u8`, `sig:u8`, `r` | `dir=0` read `r <- S[sig]`; `dir=1` write `S[sig] <- r` |
+| 0x03 | `ARI` | arithmetic | `ra`, `rb`, `sub:u8` | `r[ra] <- r[ra] <op> r[rb]`; sub 0=ADD 1=SUB 2=MUL 3=DIV |
+| 0x04 | `CMP` | arithmetic | `ra`, `imm:i16` | `Z <- (r[ra] == imm)` |
+| 0x05 | `JMP` | control flow | `target:u16` | `pc <- target` |
+| 0x06 | `JZ` | control flow | `target:u16` | if `Z` then `pc <- target` |
+| 0x07 | `HALT` | system | — | stop the program, mark `halted` |
 
 Reserved: `0x00` and `0x08`..`0xFF` are invalid. A loader MUST reject an unknown opcode
 rather than skip it.
+
+**Numbering strategy (D29)**: `0x01`-`0x07` is the frozen v1 base segment —
+never renumbered (goldens lock the bytes). `0x08`-`0x0F` is a permanent dead zone, the
+version moat: high nibble `0x0` marks v1-era codes, `0x1`+ marks post-v2 codes. New
+families get 32-slot segments: `0x10-0x2F` control flow (CALL/RET), `0x30-0x4F` timers,
+`0x50-0x6F` counters/edges, `0x70-0x9F` typed ops + constants, `0xA0-0xCF` future (v3
+IL carrier), `0xD0-0xEF` escape-prefix candidate (reserved, never built until needed).
+The v1 seven carry family annotations in the table above (data-movement / arithmetic /
+control-flow / system) — family semantics without moving numbers. Budget language for
+v2+ is per-segment occupancy, not a single count.
 
 Deliberate design notes:
 

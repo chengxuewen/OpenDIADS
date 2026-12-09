@@ -8,7 +8,12 @@
 file-scope mutable state (T-2).
 
 Register type is `i32` in Phase 1. `f32`/`f64` need a tagged or banked register file and
-are Phase 2.
+are Phase 2. Arithmetic follows the D26 baseline: wrap on overflow (bit-exact
+everywhere), DIV truncates toward zero, division by zero is a defined fault (ctx error
+code + halt). Saturate/checked policies are v2 typed-op sub-selector variants, not v1.
+Time follows D27: the core tick is µs u32 monotonic (shim-injected), timer comparisons
+are wrap-safe differences, a single-pass watchdog halts with an error code; uptime
+(u64) and wall-clock are host-side only.
 
 ## 2. `odi_vm_ctx` structure
 
@@ -19,6 +24,7 @@ The context holds:
 | `reg[16]` | the register file |
 | `pc` | instruction index |
 | `flags` | `Z` and future flags |
+| `err` | single-value error enum (R5): first fault writes it and halts; post-fault the ctx is left un-cleaned for post-mortem read (pc at the faulting instruction, register snapshot intact) |
 | `signal` | the host-owned signal array (pointer) |
 | `code` | the bytecode (pointer) |
 | `code_len` | for bound checks |
@@ -61,4 +67,6 @@ instruction writes `Z`, so the flag is unambiguous.
 
 Host-owned in-process array. The image carries **no** signal table (contract §4). The
 8-bit signal index is within the array. Signal **read** and **write** are tested separately
-(two goldens).
+(two goldens). Concurrency is the D28 discipline: one pass is one atomic observation
+window — host writes land between passes, VM writes publish at pass end; the core has no
+lock or barrier, the persona picks the implementation (double buffer, dirty flag, lock).

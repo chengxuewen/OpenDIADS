@@ -50,5 +50,8 @@ linking to runtime internals. The runtime publishes a capability table; L5 reads
 declares what it needs. This keeps L5 free of reverse dependencies on L3 internals (T-2
 spirit: one-way dependency).
 
-The table is not yet designed — it is the open question that blocks L5. That is recorded,
-not papered over.
+The table's architecture-level content is now dissolved (2026-12-09): the ctx IS the
+capability surface — step, ctx read/write, the signal array (host-owned, D28 between-pass
+write discipline), the debug face (R4 four primitives), the error face (R5). What remains
+is the concrete C struct/function list, which is T-3/T-5 header design landing with
+S-1 — an RTE-repo work item, not an open architecture question.

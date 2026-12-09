@@ -20,6 +20,7 @@
 | Each extension is its own crate under `crates/` | yes | roadmap §6 L5 |
 | Extensions enter through the L3 capability table; no reverse dependency on L3 internals | yes | this module's boundary (T-2 spirit) |
 | Modbus on real hardware is the P1 proof; the rest are P3 | yes | roadmap §7 P1/P3 |
+| DAP debugging is a host L5 extension; the core exposes four primitives only (step, ctx read/write, pc-equality breakpoint, pause flag); debug info is compiler-emitted metadata | yes | R4, 2026-12-09 (D24 corollary) |
 | Distributed layer (61499, zenoh transport, cross-node clock sync) is deferred | F-3, F-6 | decisions D2 |
 
 ## What is missing, and what unlocks it
