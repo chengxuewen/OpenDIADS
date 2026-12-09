@@ -1,9 +1,9 @@
 # HAL — L3 Hardware Abstraction Layer
 
-> Status: donor ported. The hardware abstraction layer between the compiled program and the
+> Status: reference ported. The hardware abstraction layer between the compiled program and the
 > machine.
 
-## Ported donor docs (19)
+## Ported reference docs (19)
 
 | File | Lines | What it covers |
 |---|---|---|
@@ -31,17 +31,17 @@ All nineteen are full translations (brand normalised to OpenDIADS).
 
 ## Placement under the D24 platform matrix (2026-12-09, ruling M2 = A)
 
-The 19 docs below are **donor reference material**, not OpenDIADS architecture. Under the
+The 19 docs below are **reference material**, not OpenDIADS architecture. Under the
 D24 three layers (freestanding core / platform shim / host persona) each doc family maps:
 
-| Family | Donor artifacts | D24 placement | Note |
+| Family | Reference artifacts | D24 placement | Note |
 |---|---|---|---|
 | Primitives + amw | `hal-protocol-design.md`, `amw-middleware-design.md` | Signal semantics already live in the C89 core's signal array; RPC/discovery/factory are host-persona extensions | semantic split, not wholesale |
 | I/O mapping + drivers | `io-mapping-design.md` | host persona (L5 armor) | drivers never enter the C89 core |
 | Scan/config barriers | `scan-barrier-design.md`, `config-barrier-design.md` | **candidate for the C89 core boundary** — the atomicity discipline multi-VM (D23) needs | deferred to contract v2 design (blocked on v2 shape) |
 | RT memory + threads | `rt-memory-and-scheduling.md`, `thread-scheduling-design.md` | Linux persona configuration (mlockall, PREEMPT_RT, RMS) | outside the core; host config |
 | 14-type system + multilang | `iec-type-system-design.md`, `multi-language-strategy.md`, `protocol-spec-yaml.md` | contract v2 input (D19 typed bindings) | FlatBuffers encoding never enters the contract (M1) |
-| Comparison/porting/QoS/safety/error | `hal-comparison-analysis.md`, `porting-strategy-design.md`, `implementation-roadmap.md`, `latency-validation.md`, `functional-safety-design.md`, `error-model-design.md`, `industrial-qos-design.md` | pure reference (how the donor did it) | read for ideas, adopt nothing wholesale |
+| Comparison/porting/QoS/safety/error | `hal-comparison-analysis.md`, `porting-strategy-design.md`, `implementation-roadmap.md`, `latency-validation.md`, `functional-safety-design.md`, `error-model-design.md`, `industrial-qos-design.md` | pure reference (how the reference project did it) | read for ideas, adopt nothing wholesale |
 
 ## What we take (summary)
 

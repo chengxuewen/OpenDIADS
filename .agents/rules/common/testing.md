@@ -3,7 +3,7 @@
 ## Test Coverage: no coverage gate yet (cargo-test green is the current bar; the coverage gate lands with the first crates)
 
 80% hard is ACTIVE, measured at stage/acceptance boundaries; runtime bins + fixture
-crates are boundary-excluded from the denominator (donor precedent; no local equivalent yet
+crates are boundary-excluded from the denominator (reference precedent; no local equivalent yet
 false-FAIL; the metric definition is part of the claim).
 Tool: cargo test --workspace (pixi-routed); a coverage tool is chosen when the first crates land.
 
@@ -83,7 +83,7 @@ assertion; no control, no claim.
 # Verify: tests pass (pixi-routed; native fallback below when pixi is absent)
 pixi run cargo test --workspace
 cargo test --workspace
-# Verify: coverage (boundary exclusions per the donor precedent)
+# Verify: coverage (boundary exclusions per the reference precedent)
 pixi run cargo test --workspace 2>/dev/null || cargo test --workspace 2>/dev/null || echo "cargo unavailable (native fallback)"
 cargo tarpaulin --workspace 2>/dev/null || echo "tarpaulin not installed"
 ```

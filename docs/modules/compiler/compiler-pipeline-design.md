@@ -3,11 +3,11 @@
 > **Generated**: 2026-07-31
 > **Decision**: D108 (compiler pipeline architecture)
 >
-> **Donor reference (2026-12-09, D24/M1 ruling)**: the pipeline shape (graphical languages
+> **Reference scoping (2026-12-09, D24/M1 ruling)**: the pipeline shape (graphical languages
 > linearise through IL) is reference material; the claimed outputs (HalProgram, 34-opcode
-> IR, `crates/opendiads-*` implementations) describe the donor, not this repo. OpenDIADS
+> IR, `crates/opendiads-*` implementations) describe the reference design, not this repo. OpenDIADS
 > compilers emit the frozen bytecode contract; the IL subset rides contract v3 as the
-> graphical-language carrier (D20). "D108" is a donor decision id, not a local entry.
+> graphical-language carrier (D20). "D108" is a reference decision id, not a local entry.
 
 ## Overview
 

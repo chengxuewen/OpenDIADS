@@ -41,7 +41,7 @@ description: Whole-repo 10-domain engineering audit + six-asset governance inven
 The scan's local value concentrates in domains 4, 9, 10 (thin/no gate coverage), domain 6's nesting consistency
 (toc<->SUMMARY<->sidebar has NO gate -- gate-docs book SUMMARY only resolves entries), and the judgment checks of 1-3, 5-8.
 
-**Deliberately absent domain (agents/teams)**: the donor repo audits an `.agents/agents/` role
+**Deliberately absent domain (agents/teams)**: the reference repo audits an `.agents/agents/` role
 tree and `.agents/teams/` files. This repo has no such substrate -- adding an always-SKIP
 domain would be exactly the paper-gate shape this repo rejects. If a role tree ever lands,
 the domain is a design decision for the maintainer, not a self-expansion.
@@ -174,7 +174,7 @@ sub-lanes, each producing **pattern cards** (adoptable practices, not artifacts)
 | P-5 product form | shipped agent products: packaging, routing, permission dialect, local config precedence | how do agent products package experts? how do they route by category? how is read-only expressed? |
 
 **P-5 observation targets** (mechanism only, never content; adapt to THIS repo's
-ecosystem -- the donor's WorkBuddy/oh-my-openagent examples stay donor-side):
+ecosystem -- the reference-side WorkBuddy/oh-my-openagent examples stay there):
 
 | Target | Mechanism to collect |
 |--------|----------------------|
@@ -187,7 +187,7 @@ ecosystem -- the donor's WorkBuddy/oh-my-openagent examples stay donor-side):
 plain fetch; render first, then extract. (2) Borrow mechanism, not content. (3) Fit --
 a pattern conflicting with the constitution (C1 English / append-only memorys /
 gates-first) is `rewrite-to-fit` or discard. (4) Source priority -- locally installed
-config outranks official docs; the donor precedent is a local measurement overturning
+config outranks official docs; the reference precedent is a local measurement overturning
 an official "7 categories" claim (measured 8).
 
 **Pattern card** (the unit of output):
@@ -208,17 +208,17 @@ a pattern is worth reading.
 
 **Relay**: a P1 pattern that needs deep study is archived under `.refinfo/` and
 distilled into a `docs/reference/` profile -- repo-audit discovers and triages;
-the reference-library mechanism digests. Before citing a tracked donor clone,
+the reference-library mechanism digests. Before citing a tracked reference clone,
 run `pixi run refinfo-sync` and paste the SHA it prints into the citing row
-(PIT-35, adjudication #31); HELD donors are one-shot snapshots cited at their
-recorded pin, FAIL donors go to the maintainer before any claim is drawn.
+(PIT-35, adjudication #31); HELD reference snapshots are one-shot snapshots cited at their
+recorded pin, FAIL reference snapshots go to the maintainer before any claim is drawn.
 
 ### 2D: Six-Asset Governance Inventory (Full mode)
 
 The 10 domains audit engineering health; 2D inventories the governance asset classes.
 Each class splits a **mechanical column** (proven by an existing gate -- never
 re-implement) and a **judgment column** (give a conclusion). Mechanical cells cite the
-gate; a class with no gate is a coverage hole fed to 3D. The donor carries eight
+gate; a class with no gate is a coverage hole fed to 3D. The reference project carries eight
 classes; this repo has no role/team substrate, so experts and teams are out -- six
 classes cover the real surface.
 
@@ -309,7 +309,7 @@ Output format that feeds PLAN directly:
 
 **Hard rule**: missing Landing OR Gate -> the row demotes to backlog; writing "no
 gate" must attach a reason. 3D gives suggestions; it never replaces PLAN scheduling
-and it never modifies files. (The donor pairs this table with per-round and quota
+and it never modifies files. (The reference project pairs this table with per-round and quota
 columns from its batch/quota governance; this repo has neither institution, so those
 columns are n/a here -- do not import the quota numbers.)
 
@@ -413,7 +413,7 @@ Replace the variables:
 | "one quick scan is enough" | Quick misses duplicates/security; escalate to Full periodically. |
 | "the gates are green, nothing to scan" | Gates prove mechanical health per surface; they do NOT prove coverage (a surface without a gate is invisible), nor naming/structure/duplication quality -- that is exactly the scan's gap analysis. |
 | "audit .agents only, the rest is product code" | Scripts, CLI, tests and tree structure ARE the agent system's execution surface -- the incidents that motivated this split lived outside .agents/. |
-| "add a domain for the donor's role tree so the matrices match" | A domain with no substrate is an always-SKIP paper gate -- exactly the shape this repo rejects; absence is recorded, not simulated. |
+| "add a domain for the reference role tree so the matrices match" | A domain with no substrate is an always-SKIP paper gate -- exactly the shape this repo rejects; absence is recorded, not simulated. |
 
 ## Red Flags
 

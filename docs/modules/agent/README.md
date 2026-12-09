@@ -1,14 +1,14 @@
 # Agent — L5 Host Extension
 
-> Status: donor ported. The control-plane supervisor over the runtime.
+> Status: reference ported. The control-plane supervisor over the runtime.
 
 ## Documents
 
 | File | Source | What it covers |
 |---|---|---|
-| [`agent-architecture-design.md`](agent-architecture-design.md) | donor `agent/agent-architecture-design.md` | Supervision tree, crash backoff, health checks, deployment modes |
+| [`agent-architecture-design.md`](agent-architecture-design.md) | reference `agent/agent-architecture-design.md` | Supervision tree, crash backoff, health checks, deployment modes |
 
-Full translation of the donor design doc (brand normalised to OpenDIADS).
+Full translation of the reference design doc (brand normalised to OpenDIADS).
 
 ## Our ruling
 

@@ -59,7 +59,7 @@ annotations and 61499 chains are deferred.
 instruction stream until `HALT` or `pc` leaves range (contract-frozen). Cyclicality is
 the host's outer loop (scan = one pass per tick; 61499 event = one pass per event, RTC
 shape), never VM-internal state. The read/compute/write phase split is a compiler output
-convention (donor reference), not core behavior. Cross-pass state lives in the host-owned
+convention (reference material), not core behavior. Cross-pass state lives in the host-owned
 signal array by construction; register re-initialisation is the program's own `LOAD`
 prefix.
 

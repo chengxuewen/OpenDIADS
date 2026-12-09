@@ -42,7 +42,7 @@ edge runtime does.
 - No change to L3 semantics.
 - No second runtime implementation.
 - No target-specific forks of the VM: a port is a build configuration, never a source fork
-  (the donor's "port = include shim" lesson, see `docs/reference/qpc.md`).
+  (the "port = include shim" lesson from the reference corpus, see `docs/reference/qpc.md`).
 
 ## Acceptance (when it exists)
 

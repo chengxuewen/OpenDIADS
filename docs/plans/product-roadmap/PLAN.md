@@ -43,20 +43,20 @@ From the whitepaper section 2.2, unchanged:
 Adding any of the three would make the peer comparison dishonest: none of CODESYS /
 TwinCAT / Studio 5000 wins on those either.
 
-## 4. Relationship to the donors
+## 4. Relationship to the reference projects
 
 The reference implementations (`weftik`, `AUDESYS` — the same lineage before and after a
 rename) are **read-only reference, never ported** (F-2).
 
 | Fact | Value |
 |---|---|
-| Donor shape | 24-25 Rust crates, ~38,700 LOC, 826 `#[test]` |
-| Donor strength | soft PLC + CNC compilers, HAL signals, scan-cycle engine |
-| Donor weakness | 61499 mapping, cross-node transport, fleet management (design only) |
+| Reference shape | 24-25 Rust crates, ~38,700 LOC, 826 `#[test]` |
+| Reference strength | soft PLC + CNC compilers, HAL signals, scan-cycle engine |
+| Reference weakness | 61499 mapping, cross-node transport, fleet management (design only) |
 | What we take | nothing at the source level |
 | What we reuse | concepts, and their golden-frame discipline |
 
-Evidence note: the donors have **no** `bindgen` / `cbindgen` / `extern "C"` anywhere in
+Evidence note: the reference projects have **no** `bindgen` / `cbindgen` / `extern "C"` anywhere in
 their crates. Their debugger talks to the runtime over UDS IPC, not FFI. So the FFI story
 in this project (T-2) is new ground, not a port.
 
@@ -65,7 +65,7 @@ in this project (T-2) is new ground, not a port.
 A scenario does not create requirements; its constraints do. Sorted by how much of the
 codebase must exist before the scenario is honest:
 
-| # | Scenario | What it forces | Donor coverage |
+| # | Scenario | What it forces | Reference coverage |
 |---|---|---|---|
 | 1 | **Soft PLC / industrial control** | deterministic scan cycle, hot swap without losing a cycle, bit-level I/O mapping | complete |
 | 2 | **Measurement and data acquisition** | high-rate sampling, timestamp consistency, float precision | partial (signals exist; rate and time base undefined) |
@@ -74,7 +74,7 @@ codebase must exist before the scenario is honest:
 | 5 | **HMI / SCADA** | not our job; supply data + an alarm model | contract only |
 | 6 | **Distributed / multi-machine / fleet** | cross-device clock sync, causal tracing, application/resource/device mapping | zenoh transport marked skeleton in its own crate description |
 
-The uncomfortable fact this table states: donor strength sits entirely in rows 1-2, while
+The uncomfortable fact this table states: reference strength sits entirely in rows 1-2, while
 the differentiating narrative sits in rows 3-6. So the phase plan below is ordered by
 **what can be proven**, not by what is most exciting.
 
@@ -82,7 +82,7 @@ the differentiating narrative sits in rows 3-6. So the phase plan below is order
 
 | # | Layer | Where it lives | Status |
 |---|---|---|---|
-| L1 | Toolchain (6 IEC compilers + G-code + DAP) | this repo, `crates/` | not started; donor has the algorithms |
+| L1 | Toolchain (6 IEC compilers + G-code + DAP) | this repo, `crates/` | not started; the reference project has the algorithms |
 | L2 | **Bytecode contract** (`opendiads_bc.h`) | RTE repo, frozen surface | spec written; header blocked on S-1 |
 | L3 | Runtime core (C89) | RTE repo | not started; C89-first (F-1=B) |
 | L4a | Linux / edge full runtime | RTE + this repo | not started |
@@ -90,7 +90,7 @@ the differentiating narrative sits in rows 3-6. So the phase plan below is order
 | L5 | Host extensions (modbus, hart, zenoh, agent; hub ported under docs/modules/hub) | this repo, `crates/` | not started |
 
 **Net new work is three things**: the contract, the CLI/project model, and the distributed
-layer. Everything else is re-derivation from the donor's algorithms. That is why the
+layer. Everything else is re-derivation from the reference project's algorithms. That is why the
 marginal cost of this product sits in **redefining boundaries**, not in rewriting logic.
 
 ## 7. Phase plan
@@ -126,7 +126,7 @@ engine; early-P1 form = the golden harness, P1-exit form = `opendiads-sim` host 
 
 The Rust side binds the header rather than mirroring it: `opendiads-bc` (constants),
 then `opendiads-rte-sys` (generated raw FFI), then `opendiads-rte` (safe wrapper).
-Cross-check against the donor repo in place (F-2). Thinnest LSP layer: ST
+Cross-check against the reference repo in place (F-2). Thinnest LSP layer: ST
 hover/goto/diagnostic (F-5). Cross-target golden (x86 vs STM32) once hardware or QEMU
 exists (R-5).
 

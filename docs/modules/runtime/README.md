@@ -1,6 +1,6 @@
 # Runtime — L3/L4
 
-> Status: donor ported + our design docs. The runtime executes L2 bytecode; the C89 core
+> Status: reference ported + our design docs. The runtime executes L2 bytecode; the C89 core
 > lives in the separate `OpenDIADS-RTE` repo (blocked on S-1: submodule wired manually).
 
 ## Our design docs (L3)
@@ -11,7 +11,7 @@
 | [`machine-model.md`](machine-model.md) | Registers, `odi_vm_ctx`, address space, `odi_vm_step` |
 | [`source-layout.md`](source-layout.md) | The T3–T8 files the RTE repo will own |
 
-## Ported donor docs (8)
+## Ported reference docs (8)
 
 | File | Lines | What it covers |
 |---|---|---|
@@ -26,10 +26,10 @@
 
 All eight are full translations (brand normalised to OpenDIADS).
 
-**Donor reference placement (D24/M4)**: the panel and observability docs are reference
+**Reference placement (D24/M4)**: the panel and observability docs are reference
 input for the simulator persona's P2 observation UI (never a separate engine — the
 simulator runs the same C89 core, D24). The audit/ipc/hardware/upgrade/alarm/recipe docs
-describe the donor's Linux edge-management persona, not this repo's runtime core.
+describe the reference design's Linux edge-management persona, not this repo's runtime core.
 
 ## Machine model (summary)
 

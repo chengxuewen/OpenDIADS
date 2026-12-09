@@ -13,25 +13,25 @@
 
 ## 0. Why this plan
 
-OpenDIADS is a new repository with a single tracked asset so far: `.refinfo/` (read-only donor
+OpenDIADS is a new repository with a single tracked asset so far: `.refinfo/` (read-only reference
 checkouts). It has no agent layer, no MCP, no rules, no skills, no gates. Before any product work
-starts, the repo needs the same governance backbone the donor projects already operate so that:
+starts, the repo needs the same governance backbone the reference projects already operate so that:
 
 - an AI session loads one English-artifact rule set and one project memory, not ad-hoc prompts;
 - search tools (native grep / LSP / codegraph / playwright) have an explicit division of labour;
 - generated host layers are produced from ONE source (`.agents/`) and never hand-edited;
 - agent roles exist only where they own an acceptance command nobody else can sign;
-- commits and CI pass the same gate chain that the donors trust.
+- commits and CI pass the same gate chain that the reference projects trust.
 
 This plan adjudicates what to port, what to adapt, and what to reject, then lays out a bounded,
 tiered work queue. It does **not** execute the port — execution waits for explicit user approval
-(donor rule: describing a plan ≠ approval to execute).
+(reference rule: describing a plan ≠ approval to execute).
 
 ## 1. Source snapshot (read-only evidence, measured 2026-12-08)
 
-| Surface | ms_rtc (release shell) | MediaServo (engineering donor) | ModuKit (modern modular donor) |
+| Surface | ms_rtc (release shell) | MediaServo (engineering reference) | ModuKit (modern modular reference) |
 |---|---|---|---|
-| Role of donor | Shell over a submodule: thin release/pin layer + shell conventions | Mature full engineering governance tree | Standalone, modular, full-rewrite governance tree |
+| Role of reference | Shell over a submodule: thin release/pin layer + shell conventions | Mature full engineering governance tree | Standalone, modular, full-rewrite governance tree |
 | `.agents/` | shell triad only (`shell/entry.md`, `shell/docs-convention.md`, `shell/release.md`) + frozen `memorys/` (9 files) + `targets.json`; `skills` is a **symlink** to the submodule | full: rules + skills + agents + teams + memorys + `mcp.json` + `targets.json` | full: rules + skills + memorys + `mcp.json` + `AGENTS.md` hub (no role files) |
 | Rules | delegates to 3rdparty submodule | 17 common + 14 language dirs (84 rule files) | 15 common + 14 language dirs (82 rule files) |
 | Skills | 0 local (symlink) | 39 skill dirs (~4.5 MB) | 43 skill dirs (~796 KB) |
@@ -51,11 +51,11 @@ Cross-cutting evidence anchors:
 - Gate registry as the single leg source: `ModuKit/scripts/check.sh:58,67` (`--list`).
 - Shell pin/pointer/rollback discipline: `ms_rtc/.agents/shell/release.md:7,19`.
 
-## 2. Analysis — anatomy and divergence of the three donors
+## 2. Analysis — anatomy and divergence of the three reference projects
 
 ### 2.1 The shared skeleton (all three agree)
 
-Every donor converges on the same five-layer governance contract, which OpenDIADS will inherit:
+Every reference project converges on the same five-layer governance contract, which OpenDIADS will inherit:
 
 1. **Single source** — `.agents/` (rules, skills, memorys, `mcp.json`) is the only editable copy.
 2. **Generated host layers** — host readers (`.opencode/`, `.codebuddy/`, `.qoder/`, `.mcp.json`,
@@ -69,27 +69,27 @@ Every donor converges on the same five-layer governance contract, which OpenDIAD
 ### 2.2 Where they diverge (this drives the adjudication)
 
 - **ms_rtc is a *shell*, not a governance tree.** It delegates all rules/skills to a submodule and
-  keeps only pin/pointer/release discipline + three shell conventions. Correct donor only if
+  keeps only pin/pointer/release discipline + three shell conventions. Correct reference only if
   OpenDIADS is itself a release shell over a submodule. OpenDIADS is currently **standalone**, so
-  ms_rtc is a *pattern* donor (shell-triad + release-captain discipline), not a structural one.
-- **MediaServo is the richest *content* donor**: 5 always-on constraints, append-only lesson memory
+  ms_rtc is a *pattern* reference (shell-triad + release-captain discipline), not a structural one.
+- **MediaServo is the richest *content* reference**: 5 always-on constraints, append-only lesson memory
   with the archive exception, edit-safety cases, code-review severity ladder, role-derivation rule,
   teams-as-orchestration-intent. But it is product-entangled (mediasoup/WebRTC/weaknet, cmake, the
   monolithic 1157-line `cli.py`, cxw-specific commit identity guard).
-- **ModuKit is the best *structural* donor for a fresh standalone repo**: modular generator CLIs
+- **ModuKit is the best *structural* reference for a fresh standalone repo**: modular generator CLIs
   (small, testable, single-responsibility), full-object MCP rewrite that prevents orphan servers,
   a leg registry (`check.sh --list`) as the single gate census, TRIGGERS matrix, slim "common+rust
   mounted, others on disk unmounted" language policy, and clean memory split
   (status/conventions/decisions/pitfalls/backlog/history-archive).
 
-### 2.3 Non-goals / things NOT to copy as-is (anti-patterns inherited by the donors)
+### 2.3 Non-goals / things NOT to copy as-is (anti-patterns inherited by the reference projects)
 
 - Product content (crates, mediasoup, WebRTC, weaknet, cmake, `3rdparty` pins, product pixi tasks).
-- The `cxw@huanweitech.com` committer-email guard (donor-specific identity rule).
+- The `cxw@huanweitech.com` committer-email guard (reference-specific identity rule).
 - The monolithic `cli.py` (1157 lines) — prefer ModuKit's split.
-- Bulk-copying 39–43 skills / 84 rule files into a greenfield repo (the donor ModuKit's own
+- Bulk-copying 39–43 skills / 84 rule files into a greenfield repo (the ModuKit reference's own
   `agent-governance-borrow-plan.md` explicitly warns: "do not re-import 30 skills or 200 KB").
-- `.refinfo/**` as project content; donor-number literals (bare `D47`/`C17`) misread as local ids.
+- `.refinfo/**` as project content; reference-number literals (bare `D47`/`C17`) misread as local ids.
 
 ## 3. Adjudication — rulings (N-table)
 
@@ -99,7 +99,7 @@ Tier meaning: **P1** do next (skeleton, no product); **P2** after P1 (gates/skil
 
 | ID | Ruling | Source evidence | Tier |
 |---|---|---|---|
-| N1 | Adopt `.agents/` as single source; all host layers generated. | all three donors | P1 |
+| N1 | Adopt `.agents/` as single source; all host layers generated. | all three reference projects | P1 |
 | N2 | Use **ModuKit's modular generator** shape (`agent_common` + `agents-cli` dispatcher + `agent-links`/`skills-links`/`mcp-links`), **not** MediaServo's monolithic `cli.py`. | `cli.py:7` vs `agents-cli.py` | P1 (ADAPT) |
 | N3 | Use **full-object MCP rewrite** + `opencode_extra_mcp` allowlist. | `agent-targets.json:11`, `mcp-links.py` | P1 (ADAPT) |
 | N4 | Language packs: place all 14 packs **on disk**; **mount `common` + `rust`** (per R7-Δ/whitepaper: OpenDIADS main repo = Rust toolchain + host extensions; Studio IDE frozen D119). `typescript`/`web` mount only if a frontend surface revives; other packs on trigger. | ModuKit G10 slim + whitepaper §8 | P1 mounted, remainder P3 |
@@ -115,7 +115,7 @@ Tier meaning: **P1** do next (skeleton, no product); **P2** after P1 (gates/skil
 | N13 | Adopt **shell-triad conventions** (entry / docs-convention / release) and **release-captain discipline** as a role+rule. | `ms_rtc/.agents/shell/*`, `release-captain.md` | P1 triad, P2 pin gate |
 | N13a | Dependency/pin policy: **gitlink pin machinery applies to each real gitlink submodule** — the family projects live under **`3rdparty/` as submodules (R10)**, not integrated automatically; the maintainer wires them manually. ModuKit may also be consumed as a cargo git dependency. `OpenDIADS-RTE` is an independent repo (separate checkout). No `branch=` floating refs; any gitlink bump = standalone `chore(deps): bump <sub> <old>..<new>` commit. | whitepaper §7/§8 + R10 + ModuKit C2 | policy; P3 trigger |
 | N14 | Adopt `C1 all-artifacts-English; chat follows user` and `C0 every constraint is executable` as the first two conventions. | `ModuKit/.agents/memorys/conventions.md:8,17` | P1 |
-| N15 | REJECT product content, `cxw@` identity guard, monolithic `cli.py`, donor-number literals, and `.refinfo` as content. | §2.3 | REJECT |
+| N15 | REJECT product content, `cxw@` identity guard, monolithic `cli.py`, reference-number literals, and `.refinfo` as content. | §2.3 | REJECT |
 
 Han-off note: N13 stays pending until OpenDIADS gains a submodule/pin surface; if it never does, the
 release-captain role still lands (P2) and the shell/submodule half is dropped with a recorded reason.
@@ -178,7 +178,7 @@ Mount order (cheap-first; every mounted file loads every turn):
 
 Do **not** mount `memorys/decisions.md`, `pitfalls.md`, `backlog.md`, `history-archive.md` (on-demand).
 
-### 4.3 MCP (3 local servers, mirror of donors)
+### 4.3 MCP (3 local servers, mirror of the reference projects)
 
 | Server | Source | Launcher |
 |---|---|---|
@@ -347,7 +347,7 @@ made in R1/R3 before it was read. These are recorded, not silently applied:
 | R1 | Positioning + primary tech stack | ✅ ratified: Rust-core industrial control runtime (IEC 61131-3 / G-code, HAL, Simulator, CNC, Studio IDE in TS/React/Theia); refactor-rebuild of `.refinfo/weftik` + `.refinfo/AUDESYS` | 2026-12-08 |
 | R2 | Packaging / runtime | ✅ ratified: pixi + cargo primary; native + npm fallback (avoid pixi-unavailable / container-build desync). Polyglot: Rust cargo + TS/npm + native | 2026-12-08 |
 | R3 | Submodule / release-shell | ✅ ratified: YES — OpenDIADS is a parent multi-submodule shell; future runtime submodules (HMI, modukit-style) land as gitlink submodules. Activates N13 (shell-triad + release-captain + pin/pointer) at P1/P2, not P3 | 2026-12-08 |
-| R4 | Skill set breadth | ✅ ratified: curated P1 core = 12 process-backbone skills (§4.4: think-before-act, test-driven-development, debugging-and-error-recovery, code-review-and-quality, security-hardening, incremental-implementation, api-interface-design, documentation-and-adrs, lesson-review, skill-router, repo-triage, context-engineering); P2 adds openspec-*/repo-audit/etc on demand. Not the full weftik donor tree | 2026-12-08 |
+| R4 | Skill set breadth | ✅ ratified: curated P1 core = 12 process-backbone skills (§4.4: think-before-act, test-driven-development, debugging-and-error-recovery, code-review-and-quality, security-hardening, incremental-implementation, api-interface-design, documentation-and-adrs, lesson-review, skill-router, repo-triage, context-engineering); P2 adds openspec-*/repo-audit/etc on demand. Not the full weftik reference tree | 2026-12-08 |
 | R5 | Agent role set | ✅ ratified: 8 roles at P2 — agent-infra, code-reviewer, evidence-critic, build-ci, release-captain, rust-core, studio-frontend, deploy-ops. Domain roles included now (R1 covers their surfaces) | 2026-12-08 |
 | R6 | Ratify N1–N13a and mint D1 into `decisions.md` | ✅ ratified: N1–N13a approved; D1 minted as the project's first decision record | 2026-12-08 |
 | R7 | Naming / brand and README positioning copy | ✅ ratified: positioning is sourced from `.refinfo/OpenDIADS-whitepaper.md` — "OpenDIADS = Open Distributed Industrial Automation Development System" (开源分布式工业自动化开发系统) <!-- c1:allow:trigger -->, tagline "One program. Simulator and steel." README is an English artifact (C1) | 2026-12-08 |

@@ -17,7 +17,7 @@
 
 - **Symptom**: A seed write first landed under `.agents/memories/` (misspelling), splitting memory.
 - **Root cause**: Familiar word auto-corrected while typing paths.
-- **Solution**: The canonical memory root is **`.agents/memorys/`** everywhere (matches the donor
+- **Solution**: The canonical memory root is **`.agents/memorys/`** everywhere (matches the reference
   `memorys_root` in `targets.json`).
 - **Verification**: `grep -n memorys .agents/agents/targets.json` returns the configured root.
 - **Prevention**: Generators read `memorys_root` from `targets.json`; never hardcode the path.

@@ -12,7 +12,7 @@ The toolchain is Rust; the runtime core is C89. Why not one language?
 - **The two halves evolve independently.** The contract freezes the bytes; once frozen, the
   Rust emitter and the C89 executor are free to evolve on opposite sides.
 
-This mirrors the donor's split (Rust toolchain emitting, C runtime executing), but the
+This mirrors the reference design's split (Rust toolchain emitting, C runtime executing), but the
 reason is our own: the C89 core is the thing that must be portable.
 
 ## 2. The T-2 invariant

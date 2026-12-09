@@ -11,7 +11,7 @@ notes: "write the test first"
 
 - The loop is **red → green → refactor**: a failing test first, the smallest change that passes, then cleanup with the test still green.
 - Tooling available: `cargo test`, `proptest` (already a workspace dependency), `insta` snapshots; the gate is `pixi run test`.
-- Boundary: this skill is the **loop**; skeleton generation (donor test-harness) is notates skeletons from a spec.
+- Boundary: this skill is the **loop**; skeleton generation (reference test-harness) is notates skeletons from a spec.
 
 ## When to Use
 

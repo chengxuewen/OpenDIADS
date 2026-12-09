@@ -32,7 +32,7 @@ architecture session; D23 supersedes D4's inline register file).
 |---|---|
 | agent layer | `.agents/` single source -> generated host layers; 29 skills, 9 roles (2 deferred), 3 teams |
 | product | not started; Rust workspace crates land after the governance layer stable |
-| module docs | donor tree mirrored: 41 translated docs + per-layer READMEs under `docs/modules/` |
+| module docs | reference tree mirrored: 41 translated docs + per-layer READMEs under `docs/modules/` |
 
 ## Verification
 

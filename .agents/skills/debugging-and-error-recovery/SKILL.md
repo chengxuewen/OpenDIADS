@@ -24,7 +24,7 @@ notes: "systematic debugging and recovery"
 
 1. **Reproduce deterministically**:
    - Rust: `cargo test <name> -- --nocapture`, `RUST_BACKTRACE=1`; narrow with `-p <crate>`.
-   - Web: no web surface exists in this repo yet (donor example removed); browser-facing work waits for the Studio track.
+   - Web: no web surface exists in this repo yet (reference example removed); browser-facing work waits for the Studio track.
    - Checkpoint: you can make it fail on demand (or prove nondeterminism with a rate).
 2. **Localize the layer**: is it core / ffi / wasm / web / a gate script? Read the failing gate's script (e.g. `scripts/web-build.sh`, `gate-abi`).
 3. **Narrow with bisection / minimal input**: shrink the repro (smallest scene, single frame, one page); for regressions, `git bisect` when the change window is known.

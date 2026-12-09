@@ -1,14 +1,14 @@
 # LD Editor — frozen (D119)
 
-> Status: donor ported, frozen with the Studio route (D119). Reference only.
+> Status: reference ported, frozen with the Studio route (D119). Reference only.
 
 ## Documents
 
 | File | Source | What it covers |
 |---|---|---|
-| [`gap-analysis.md`](gap-analysis.md) | donor `ld-editor/gap-analysis.md` | LD editor vs four commercial PLC IDEs; gap matrix and priority plan |
+| [`gap-analysis.md`](gap-analysis.md) | reference `ld-editor/gap-analysis.md` | LD editor vs four commercial PLC IDEs; gap matrix and priority plan |
 
-Full translation of the donor analysis doc (brand normalised to OpenDIADS).
+Full translation of the reference analysis doc (brand normalised to OpenDIADS).
 
 ## Why frozen
 

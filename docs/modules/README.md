@@ -1,12 +1,12 @@
 # docs/modules — Module Design Docs
 
-> Mirrors the donor `docs/modules/` tree one-to-one. Every file under each donor domain has a
+> Mirrors the reference `docs/modules/` tree one-to-one. Every file under each reference domain has a
 > full English translation here (brand normalised to OpenDIADS), plus our own `README.md`
 > carrying the rulings for that layer. See each directory's `README.md` for the rulings.
 
-## Coverage: 41 / 41 donor files ported
+## Coverage: 41 / 41 reference files ported
 
-| Donor domain | Files | Our directory | Layer |
+| Reference domain | Files | Our directory | Layer |
 |---|---|---|---|
 | `agent/` | 1 | [`agent/`](agent/) | L5 |
 | `cnc/` | 5 | [`cnc/`](cnc/) | P3 (deferred) |
@@ -17,18 +17,18 @@
 | `runtime/` | 8 | [`runtime/`](runtime/) | L3/L4 |
 | `studio/` | 4 | [`studio/`](studio/) | frozen (D119) |
 
-Plus our own layers that the donor has no counterpart for:
+Plus our own layers that the reference tree has no counterpart for:
 
 | Directory | Layer | What |
 |---|---|---|
-| [`bc/`](bc/) | L2 | Bytecode contract design docs (the hub; donor has no such layer) |
+| [`bc/`](bc/) | L2 | Bytecode contract design docs (the hub; no such layer in the reference tree) |
 | [`deploy/`](deploy/) | L4 | Deployment rulings |
 
 ## Translation discipline
 
 Every ported file is a full translation, not a summary:
-- line drift within 5% of the donor source;
-- zero CJK characters; zero donor brand leakage;
+- line drift within 5% of the reference source;
+- zero CJK characters; zero reference-project brand leakage;
 - heading count and table-row count identical to the source;
 - code fences, ASCII diagrams, numbers, decision IDs, paths preserved.
 
@@ -36,12 +36,12 @@ Verified with `wc -l`, heading/table counts, and CJK/brand scans over all 41 fil
 
 ## Reference status (D24, 2026-12-09)
 
-Donor-ported docs are architecture **reference material**, not OpenDIADS design. The
+Reference-ported docs are architecture **reference material**, not OpenDIADS design. The
 OpenDIADS runtime is the freestanding C89 core + platform shims + host personas (D24);
-donor stacks (hal/ middleware, compiler/ HalProgram IR, runtime/ edge-plane designs) map
+reference stacks (hal/ middleware, compiler/ HalProgram IR, runtime/ edge-plane designs) map
 onto that matrix per each directory's README placement table. Local rulings live in
-`.agents/memorys/decisions.md` (D1-D25); donor D-ids inside ported prose are donor
-provenance, never local rulings.
+`.agents/memorys/decisions.md` (D1-D25); reference D-ids inside ported prose are
+provenance pointers, never local rulings.
 
 ## Authority
 

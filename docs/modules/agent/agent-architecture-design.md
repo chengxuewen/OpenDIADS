@@ -1,6 +1,6 @@
 # Agent Architecture Design
 
-**Date**: 2026-07-24 | **Source**: `robotics-architecture-design.md (internal archive not published; executable intent see decisions.md D77-D91)` §3, §32
+**Date**: 2026-07-24 | **Source**: historical reference corpus, sections 3 and 32
 
 ## Overview
 
@@ -52,6 +52,9 @@ After a dependent party restarts, the depended-on party does not trigger a casca
 
 ## Platform Adaptation
 
+Platform tiers below use the historical reference vocabulary. The current platform
+matrix is the D24 five-platform form (bare-metal, FreeRTOS, Linux, Windows, macOS).
+
 | Platform | Agent capability |
 |------|------|
 | P1 PC-GUI | Full |
@@ -62,7 +65,7 @@ After a dependent party restarts, the depended-on party does not trigger a casca
 ## References
 
 - Architecture spec: §3 opendiads-supervisor, §32 deployment forms, §31 platform adaptation
-- Decision: D81 named Agent
+- Decision: the Agent naming (historical reference id; the local ledger is D1-D25)
 
 ## Cross References
 - Hub platform: `docs/modules/hub/hub-architecture-design.md` — Agent connects to Hub (Field role) via Zenoh

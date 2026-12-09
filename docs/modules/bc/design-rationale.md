@@ -25,9 +25,9 @@ L1 toolchain -> L2 contract -> L3 runtime
 - L3 reads the contract to know what bytes to accept.
 - L1 never knows L3 exists; L3 never knows L1 exists. Each only sees L2.
 
-This is the same "one public header" discipline the donor corpus uses (`qpc.h`,
+This is the same "one public header" discipline the reference corpus uses (`qpc.h`,
 `unity.h`). The value is the *shape* — a single frozen interface between independent
-halves — not the donor's lines.
+halves — not the reference projects' lines.
 
 ## 3. Single source of authority
 

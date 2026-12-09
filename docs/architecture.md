@@ -28,7 +28,7 @@ C89 runtime executes them. Once frozen, the two sides evolve independently.
 |---|---|
 | Rust toolchain in this repo, C89 core in `OpenDIADS-RTE` | two build systems, two gate sets, priced in |
 | C89 first (F-1) | the contract is defined before an implementation can define it |
-| No donor code ported in (F-2) | the donors are read-only reference; cross-checks run against them in place |
+| No reference code ported in (F-2) | the reference projects are read-only; cross-checks run against them in place |
 | C89 runtime has no file-scope mutable state (T-2) | multiple VM instances per process; all state via `odi_vm_ctx *` |
 | Rust binds the header, never mirrors it (T-1/T-2) | `opendiads-bc` constants -> `opendiads-rte-sys` generated FFI -> `opendiads-rte` wrapper |
 | `project.yaml` single file + `includes` (F-4) | one project entry point, no invented format |
@@ -51,7 +51,7 @@ Simulator persona (D24, ruled M4 = C): the simulator IS the same C89 core in a R
 process — never its own engine. Its early-P1 form is the golden harness (the .hex/.in ->
 .expected CLI run IS a first simulation); its P1-exit form is the `opendiads-sim` host
 crates: N virtual PLCs (D23 register-pointer), virtual I/O = signal array mapped to UI
-controls (donor panel SignalBridge as reference), observation UI deferred to P2. Fidelity
+controls (panel SignalBridge pattern as reference), observation UI deferred to P2. Fidelity
 is proven, not claimed: cross-target goldens (R-5) make simulator-vs-steel equivalence
 a testable property, closing the roadmap risk "if the simulator ever gets its own engine,
 the tagline becomes marketing".
@@ -99,15 +99,15 @@ This file is the single entry point of the `docs/` tree.
 
 ## Modules
 
-`docs/modules/` mirrors the donor module tree one-to-one: 41 translated design docs across
+`docs/modules/` mirrors the reference module tree one-to-one: 41 translated design docs across
 8 domains, plus our own `bc/` and `deploy/` layers. Per-layer rulings live in each
 directory's `README.md`; the full index is [`modules/README.md`](modules/README.md).
 
-| Layer | Directory | Donor domain(s) | Status |
+| Layer | Directory | Reference domain(s) | Status |
 |---|---|---|---|
 | L1 | [`modules/compiler/`](modules/compiler/README.md) | `compiler/` (2) | ported; rulings |
 | L2 | [`modules/bc/`](modules/bc/README.md) | none (our hub) | 3 design docs |
-| L3/L4 | [`modules/runtime/`](modules/runtime/README.md) | `runtime/` (8) | ported + 3 design docs (dir carries L3 design + L4 donor ports) |
+| L3/L4 | [`modules/runtime/`](modules/runtime/README.md) | `runtime/` (8) | ported + 3 design docs (dir carries L3 design + L4 reference ports) |
 | L3 | [`modules/hal/`](modules/hal/README.md) | `hal/` (19) | ported |
 | L4 | [`modules/deploy/`](modules/deploy/README.md) | none | rulings |
 | L5 | [`modules/host/`](modules/host/README.md) | none | rulings |

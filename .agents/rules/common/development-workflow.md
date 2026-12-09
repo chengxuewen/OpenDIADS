@@ -6,7 +6,7 @@ The Feature Implementation Workflow describes the development pipeline: research
 
 0. **Research & Reuse** _(mandatory before any new implementation)_
    - **GitHub code search first:** Run `gh search repos` and `gh search code` to find existing implementations, templates, and patterns before writing anything new.
-     *(host caveat, re-scoped from donor: this box has no `gh` CLI but network egress works - use the host's web-search/webfetch tools for GitHub and docs research; the `.refinfo/` local clones remain the first-class verification asset for external-project claims).*
+     *(host caveat, re-scoped from the reference setup: this box has no `gh` CLI but network egress works - use the host's web-search/webfetch tools for GitHub and docs research; the `.refinfo/` local clones remain the first-class verification asset for external-project claims).*
    - **Library docs second:** Use Context7 or primary vendor docs to confirm API behavior, package usage, and version-specific details before implementing.
    - **Exa only when the first two are insufficient:** Use Exa for broader web research or discovery after GitHub search and primary docs.
    - **Check package registries:** Search npm, PyPI, crates.io, and other registries before writing utility code. Prefer battle-tested libraries over hand-rolled solutions.
@@ -86,7 +86,7 @@ When creating PRs:
 
 ## Execution discipline for improvement batches (shadcn/improve pattern)
 
-Ported from the MediaServo donor (2026-11-23, MediaServo scan @ f589e8f4;
+Ported from MediaServo reference (2026-11-23, scan @ f589e8f4;
 originally adopted there from shadcn/improve). Three pieces, all prose - they
 govern HOW a plan is executed, not what the gates check:
 
@@ -108,8 +108,8 @@ Runtime artifacts are ignored **where they are produced**: a subdirectory that
 generates lockfiles, caches, or harness output carries its own local
 `.gitignore`; the root `.gitignore` keeps only anchored entries and territory
 declarations. An unanchored pattern in the root file can swallow same-named
-tracked files anywhere in the tree (the MediaServo donor nearly lost its root
+tracked files anywhere in the tree (the MediaServo reference project nearly lost its root
 `package-lock.json` to exactly this shape, 2026-11-23). When adding ignore
 rules, ask: which directory produces this? The `check-leaks.sh` gate (tracked
-intersected with ignore rules; donor mechanism, not yet present in this repo's
+intersected with ignore rules; a reference mechanism, not yet present in this repo's
 scripts/) is the backstop if the answer goes wrong.

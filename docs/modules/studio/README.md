@@ -1,8 +1,8 @@
 # Studio — frozen (D119)
 
-> Status: donor ported, frozen with the IDE route (D119). Reference only.
+> Status: reference ported, frozen with the IDE route (D119). Reference only.
 
-## Ported donor docs (4)
+## Ported reference docs (4)
 
 | File | Lines | What it covers |
 |---|---|---|
@@ -15,7 +15,7 @@ All four are full translations (brand normalised to OpenDIADS).
 
 ## The one live takeaway
 
-`iec-project-organization.md` records the donor's D114 ("Cargo model for IEC"): **folder =
+`iec-project-organization.md` records the reference D114 ("Cargo model for IEC"): **folder =
 project**, thin `project.yaml`, one POU per text file, plain text, Git-compliant. This is the
 same decision as our F-4, arrived at independently. It is corroboration for our project entry
 model, not a new design.
@@ -23,7 +23,7 @@ model, not a new design.
 ## Why frozen
 
 Theia / Electron IDE, plugin architecture, Device/Cell/Factory topology, and the HMI designer
-are either deprecated in the donor or deferred by D119 / D117.
+are either deprecated in the reference corpus or deferred by D119 / D117.
 
 ## Dependencies
 

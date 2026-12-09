@@ -39,9 +39,9 @@ notes: "docs and ADR discipline"
 ## Reference anchor drift (append-only)
 
 `path:NN` anchors inside a D entry's **Reference** field are snapshots taken at
-adjudication time. `.refinfo/` donors are live clones (PIT-35) - when a re-check
+adjudication time. `.refinfo/` reference clones are live clones (PIT-35) - when a re-check
 shows the cited text moved, append a dated note to the SAME Reference line
-(`anchor re-check YYYY-MM-DD: ... at donor HEAD <sha>`; the donor's dated-anchor precedent, and
+(`anchor re-check YYYY-MM-DD: ... at reference HEAD <sha>`; the reference's dated-anchor precedent, and
 the SHA comes from `pixi run refinfo-sync`). NEVER rewrite the original anchor:
 the field is append-only, and a rewrite launders a stale citation into fresh
 truth while silently breaking every reader who verified against the record.

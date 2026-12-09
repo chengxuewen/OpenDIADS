@@ -86,7 +86,7 @@ over here when it finds a semantic inconsistency.
 **Core questions**:
 - conventions.md numbering contiguous AND unique? C{n} cross-references valid?
 - decisions.md numbering contiguous AND unique? A duplicate D{n} is worse than a hole
-  (a duplicate pair occurred in the donor ledger -- supersede reasoning must key on
+  (a duplicate pair occurred in the reference ledger -- supersede reasoning must key on
   the number + date + title triple, never the number alone)
 - pitfalls.md numbering contiguous AND unique? PIT-{n} cross-references complete?
 - Does the skill directory table (AGENTS.md) match the actual skill list? (mechanical -- gate-skills already proves it; re-check only after a sync failure)

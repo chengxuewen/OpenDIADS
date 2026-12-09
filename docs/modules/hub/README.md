@@ -1,14 +1,14 @@
 # Hub — L5 Fleet Platform (P3)
 
-> Status: donor ported, deferred to P3 (F-3). The fleet management middle platform.
+> Status: reference ported, deferred to P3 (F3). The fleet management middle platform.
 
 ## Documents
 
 | File | Source | What it covers |
 |---|---|---|
-| [`hub-architecture-design.md`](hub-architecture-design.md) | donor `hub/hub-architecture-design.md` | Field / Cloud / Standalone roles, plugin list, hierarchy aggregation |
+| [`hub-architecture-design.md`](hub-architecture-design.md) | reference `hub/hub-architecture-design.md` | Field / Cloud / Standalone roles, plugin list, hierarchy aggregation |
 
-Full translation of the donor design doc (brand normalised to OpenDIADS).
+Full translation of the reference design doc (brand normalised to OpenDIADS).
 
 ## Why deferred
 

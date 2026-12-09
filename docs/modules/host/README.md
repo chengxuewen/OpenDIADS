@@ -9,8 +9,8 @@
 
 | Where | What |
 |---|---|
-| [`../agent/`](../agent/README.md) | Agent (supervision tree) — donor ported; corroborates D14 |
-| [`../hub/`](../hub/README.md) | Hub (fleet platform) — donor ported, deferred to P3 |
+| [`../agent/`](../agent/README.md) | Agent (supervision tree) — reference ported; corroborates D14 |
+| [`../hub/`](../hub/README.md) | Hub (fleet platform) — reference ported, deferred to P3 |
 
 ## What is ruled
 
@@ -29,7 +29,7 @@
 | The shape of the L3 capability table (what an extension actually binds to) | **yes, for every extension** | the `odi_vm_ctx` / capability decision in L3 (runtime README open question 1/3) |
 | Extension discovery: compile-time registration vs runtime loading | no | lean: compile-time; a ruling when the second extension lands |
 | Per-protocol design (modbus register mapping, hart burst, zenoh key space) | no | the extension's own crate; not an architecture blocker |
-| Agent's relationship to the runtime (control plane vs peer) | no | P3; the donor calls it a supervisor |
+| Agent's relationship to the runtime (control plane vs peer) | no | P3; the reference design calls it a supervisor |
 | Whether any extension may inject into L3's dispatch (answer expected: no) | yes, by principle | already answered: no. A discovered branch in L3 means the boundary was drawn wrong. |
 
 The real dependency: **L5 cannot be designed before L3 publishes its capability table.**

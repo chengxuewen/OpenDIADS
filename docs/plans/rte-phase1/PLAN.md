@@ -21,7 +21,7 @@
 |---|---|---|
 | F-3 | **C** + explicit priority | Delivery order: low-level runtime and toolchain first; 61499 / zenoh / fleet are deferred. Positioning is split into a vision page and a present-state page. |
 | F-1 | **B** | Start from the C89 RTE, not the Rust runtime. |
-| F-2 | **A** | Donor Rust code is not ported in. Phase 2 cross-check runs against the donor repo in place; this repo stores expected output only. |
+| F-2 | **A** | Reference Rust code is not ported in. Phase 2 cross-check runs against the reference repo in place; this repo stores expected output only. |
 | F-4 | **C** | Product entry point is a single `project.yaml` with an `includes` hook; no new format is invented. |
 | F-5 | **B** | No LSP in Phase 1; Phase 2 adds ST single-language hover/goto/diag only. |
 | F-6 | absorbed by F-3 | Distributed depth (61499 / zenoh / fleet) is deferred, not separately ruled. |

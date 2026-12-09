@@ -1,8 +1,8 @@
 # CNC — P3 (deferred)
 
-> Status: donor ported, deferred to P3 (F-3). The CNC motion-control subsystem.
+> Status: reference ported, deferred to P3 (F3). The CNC motion-control subsystem.
 
-## Ported donor docs (5)
+## Ported reference docs (5)
 
 | File | Lines | What it covers |
 |---|---|---|
