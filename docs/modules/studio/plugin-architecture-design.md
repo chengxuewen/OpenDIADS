@@ -39,7 +39,7 @@ Four-layer architecture implementation completeness:
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
 │                       OpenDIADS Studio Shell                         │
-│                                                                       │
+│                                                                      │
 │  ┌─────────────┐  ┌──────────────────┐  ┌──────────────────────────┐ │
 │  │ Plugin      │  │ Command          │  │ Panel                    │ │
 │  │ Registry    │  │ Registry         │  │ System                   │ │
@@ -52,16 +52,16 @@ Four-layer architecture implementation completeness:
 │         └──────────────────┼─────────────────────────┘               │
 │                            │                                         │
 │  ┌─────────────────────────▼──────────────────────────────────────┐  │
-│  │                    PlatformAdapter                              │  │
-│  │  · mode: "pc" | "web"                                           │  │
-│  │  · capabilities: PlatformCapabilities                           │  │
-│  │  · invoke / readTextFile / writeTextFile / dialogs              │  │
-│  │  ┌──────────────────┐  ┌──────────────────┐                     │  │
-│  │  │  PcAdapter       │  │  WebAdapter      │                     │  │
-│  │  │  Tauri invoke()  │  │  fetch() HTTP    │                     │  │
-│  │  │  Native FS       │  │  IndexedDB VFS   │                     │  │
-│  │  └──────────────────┘  └──────────────────┘                     │  │
-│  └─────────────────────────────────────────────────────────────────┘  │
+│  │                    PlatformAdapter                             │  │
+│  │  · mode: "pc" | "web"                                          │  │
+│  │  · capabilities: PlatformCapabilities                          │  │
+│  │  · invoke / readTextFile / writeTextFile / dialogs             │  │
+│  │  ┌──────────────────┐  ┌──────────────────┐                    │  │
+│  │  │  PcAdapter       │  │  WebAdapter      │                    │  │
+│  │  │  Tauri invoke()  │  │  fetch() HTTP    │                    │  │
+│  │  │  Native FS       │  │  IndexedDB VFS   │                    │  │
+│  │  └──────────────────┘  └──────────────────┘                    │  │
+│  └─────────────────────────────────────────────────────────────────┘ │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 

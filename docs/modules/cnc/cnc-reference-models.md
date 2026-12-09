@@ -391,9 +391,9 @@ instcomp is Machinekit's important upgrade over the traditional HAL comp — it 
 
 Machinekit's `hal_pru_generic` driver uses the PRU (programmable real-time unit, 200MHz, 5ns instruction cycle) of the BeagleBone AM335x to achieve hardware-level precision step pulse generation — the ARM Cortex-A8 host handles the HAL servo loop (1kHz position calculation), and the PRU handles step pulse timing (up to ~4MHz).
 
-### 6.5 MachineTalk Remote Architecture
+### 6.5 Machinetalk Remote Architecture
 
-MachineTalk is the WebSocket + Protocol Buffers remote communication framework introduced by Machinekit, supporting phones/tablets to control CNC via a QtQuickVcp (QML) front end. It validated the feasibility of "separating industrial real-time control from consumer-grade UI".
+Machinetalk is the WebSocket + Protocol Buffers remote communication framework introduced by Machinekit, supporting phones/tablets to control CNC via a QtQuickVcp (QML) front end. It validated the feasibility of "separating industrial real-time control from consumer-grade UI".
 
 ### 6.6 Lessons from Project Stagnation
 
@@ -413,7 +413,7 @@ Machinekit went from 155 contributors to near standstill (last commit 2024); key
 |------|------|-------------------|
 | **RTAPI RTOS abstraction** | **ADOPT (idea)** | Consistent with the philosophy of the D11 amw abstraction layer — underlying implementation replaceable |
 | **instcomp dynamic instantiation** | **ADOPT** | Runtime dynamic creation — maps to dynamic configuration changes of D17 Config Barrier |
-| **MachineTalk remote HAL** | **ADAPT** | WebSocket + Protobuf validated the feasibility of a remote HAL. OpenDIADS: D19 FlatBuffers + Zenoh |
+| **Machinetalk remote HAL** | **ADAPT** | WebSocket + Protobuf validated the feasibility of a remote HAL. OpenDIADS: D19 FlatBuffers + Zenoh |
 | **PRU heterogeneous computing** | **ADOPT (Phase 3+)** | Reference architecture for FPGA/MCU cooperation |
 | **Project stagnation lessons** | **ADOPT (governance)** | D34/D30/D43 jointly address community sustainability risk |
 

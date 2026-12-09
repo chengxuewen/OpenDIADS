@@ -8,33 +8,34 @@
 OpenDIADS Studio is built on Eclipse Theia 1.73, adopting an Electron + Browser dual-rendering mode. The frontend uses Theia Workbench (Monaco Editor + React Flow graphical editor, D110 superseded the earlier GLSP), and the backend bridges to the Rust Runtime through napi-rs.
 
 ```
-┌────────────────────────────────────────────────────────────────────┐
-│  Theia Frontend (Electron Renderer / Browser)                      │
-│  ┌─────────┐ ┌──────────┐ ┌────────────┐ ┌───────────┐             │
-│  │ Monaco  │ │ GLSP     │ │ Custom     │ │ Theia     │             │
-│  │ Editor  │ │ Editor   │ │ React      │ │ Widgets   │             │
-│  │ (ST/IL/ │ │ (LD/FBD) │ │ Widgets    │ │ (Tree,    │             │
-│  │ G-code/ │ │          │ │ (HMI/Scope)│ │  Panel)   │             │
-│  │ SFC)    │ │          │ │            │ │           │             │
-│  └─────────┘ └──────────┘ └────────────┘ └───────────┘             │
-├────────────────────────────────────────────────────────────────────┤
-│  Theia Backend (Node.js)                                           │
-│  ┌──────────────────────────────────────────────────────┐          │
-│  │  OpenDIADS Bridge Service (napi-rs)                  │          │
-│  │  · compile_st / compile_ld / compile_il / compile_fbd │         │
-│  │  · compile_sfc / compile_gcode                       │          │
-│  │  · controller_start / stop / health                  │          │
-│  │  · deploy_program / deploy_hmi_layout                │          │
-│  │  · read_signal / signal_snapshot                     │          │
-│  │  · debug_* (9 commands) / sim_* (3 commands)         │          │
-│  │  · open_project / load_hmi_layout / save_hmi_layout  │          │
-│  └──────────────────────────────────────────────────────┘          │
-├────────────────────────────────────────────────────────────────────┤
-│  Rust Runtime (separate process / worker_thread)                   │
-│  · Controller (5-step RT cycle)  · Agent (process orch.)           │
-│  · IPC Server (UDS 24 methods, 0x01-0x18) · Compilers              │
-│  · Modbus/HART adapters          · DAP Debug Adapter               │
-└────────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────┐
+│  Theia Frontend (Electron Renderer / Browser)                  │
+│  ┌─────────┐ ┌──────────┐ ┌────────────┐ ┌───────────┐         │
+│  │ Monaco  │ │ GLSP     │ │ Custom     │ │ Theia     │         │
+│  │ Editor  │ │ Editor   │ │ React      │ │ Widgets   │         │
+│  │ (ST/IL/ │ │ (LD/FBD) │ │ Widgets    │ │ (Tree,    │         │
+│  │ G-code/ │ │          │ │ (HMI/Scope)│ │  Panel)   │         │
+│  │ SFC)    │ │          │ │            │ │           │         │
+│  └─────────┘ └──────────┘ └────────────┘ └───────────┘         │
+├────────────────────────────────────────────────────────────────┤
+│  Theia Backend (Node.js)                                       │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │  OpenDIADS Bridge Service (napi-rs)                      │  │
+│  │  · compile_st / compile_ld / compile_il / compile_fbd    │  │
+│  │  · compile_sfc / compile_gcode                           │  │
+│  │  · controller_start / stop / health                      │  │
+│  │  · deploy_program / deploy_hmi_layout                    │  │
+│  │  · read_signal / signal_snapshot                         │  │
+│  │  · debug_* (9 commands) / sim_* (3 commands)             │  │
+│  │  · open_project / load_hmi_layout / save_hmi_layout      │  │
+│  └──────────────────────────────────────────────────────────┘  │
+├────────────────────────────────────────────────────────────────┤
+│  Rust Runtime (separate process / worker_thread)               │
+│  · Controller (5-step RT cycle)  · Agent (process orch.)       │
+│  · IPC Server (UDS 24 methods, 0x01-0x18)                      │
+│  · Compilers (6 langs + CNC)  · DAP Debug Adapter              │
+│  · Modbus/HART adapters                                        │
+└────────────────────────────────────────────────────────────────┘
 ```
 
 ## Directory Structure
