@@ -31,10 +31,9 @@ OpenDIADS Studio is built on Eclipse Theia 1.73, adopting an Electron + Browser 
 │  └──────────────────────────────────────────────────────────┘  │
 ├────────────────────────────────────────────────────────────────┤
 │  Rust Runtime (separate process / worker_thread)               │
-│  · Controller (5-step RT cycle)  · Agent (process orch.)       │
-│  · IPC Server (UDS 24 methods, 0x01-0x18)                      │
-│  · Compilers (6 langs + CNC)  · DAP Debug Adapter              │
-│  · Modbus/HART adapters                                        │
+│  · Controller (5-step RT cycle) · Agent (proc. orchestration)  │
+│  · IPC Server (UDS 24 methods, 0x01-0x18) · Compilers 6+CNC    │
+│  · Modbus/HART adapters · DAP Debug Adapter                    │
 └────────────────────────────────────────────────────────────────┘
 ```
 
@@ -89,7 +88,7 @@ Backend service layer (`BackendApplicationContribution`), running in the Node.js
 ### GLSP Editors (LD / FBD) —— ⛔ This subsection is a pre-D110 historical design (now *-editor is a React Flow implementation, retained as M2 reference draft)
 Each GLSP editor contains:
 - **GModel** (`src/gmodel/`): graphical model type definitions (ContactNode, CoilNode, PowerRail, WireConnection, ANDNode, ORNode, FunctionBlockNode, etc.)
-- **Server** (`src/server/`): GLSP operation handling (CreateContact, DeleteElement, ReconnectWire, Rung, etc.)
+- **Server** (`src/server/`): GLSP operation handling (CreateContact, DeleteElement, ReconnectWire, MoveRung, etc.)
 - **Tool palette** (`src/tool-palette/`): toolbar presets (NO/NC contacts, coils, negation, FB placeholder, etc.)
 - **Property view** (`src/property-view/`): property panel (variable names, comments, negation flags, Pin types)
 

@@ -73,7 +73,7 @@ Four-layer architecture implementation completeness:
 | **PlatformAdapter** | PC/Web mode switching, capability degradation matrix, unified IO abstraction | 🟡 Implemented, not wired (57 files bypass it) | Tauri (PC) or browser API (Web) |
 │  ┌─────────────┐  ┌──────────────────┐  ┌──────────────────────────┐ │
 │  │ Plugin      │  │ Command          │  │ Panel                    │ │
-│  │ Registry ❌ │  │ Registry 🟡      │  │ System ❌                │  │
+│  │ Registry ❌  │  │ Registry 🟡      │  │ System ❌                │ │
 
 **Key design decisions**:
 - PluginRegistry and CommandRegistry are **pure frontend layer** (TypeScript), no dependency on Rust backend changes
