@@ -45,26 +45,38 @@ event), two execution tiers:
 
 ## Documents
 
+This file is the single entry point of the `docs/` tree.
+
 | What | Where |
 |---|---|
 | Product positioning, scenarios, phasing | [`plans/product-roadmap/PLAN.md`](plans/product-roadmap/PLAN.md) |
 | Bytecode contract (frozen surface) | [`contracts/opendiads-bc.md`](contracts/opendiads-bc.md) |
 | RTE Phase-1 execution plan | [`plans/rte-phase1/PLAN.md`](plans/rte-phase1/PLAN.md) |
 | Agent governance layer | [`plans/agent-governance-port/PLAN.md`](plans/agent-governance-port/PLAN.md) |
-| Module design docs | [`modules/README.md`](modules/README.md) |
+| Module design docs (full index) | [`modules/README.md`](modules/README.md) |
+| Reference corpus + source analysis | [`reference/README.md`](reference/README.md) |
+| Plans index | [`plans/README.md`](plans/README.md) |
 | Outward-facing authority | `.refinfo/OpenDIADS-whitepaper.md` (read-only) |
 
 ## Modules
 
-One page per layer; L2/L3 carry real detail, L1/L4/L5 state rulings and open gaps.
+`docs/modules/` mirrors the donor module tree one-to-one: 41 translated design docs across
+8 domains, plus our own `bc/` and `deploy/` layers. Per-layer rulings live in each
+directory's `README.md`; the full index is [`modules/README.md`](modules/README.md).
 
-| Layer | Page | What it fixes today |
-|---|---|---|
-| L2 | [`modules/bc/`](modules/bc/README.md) | 12-byte header, 7 opcodes, 4-byte encoding, loader rules (3 design docs) |
-| L1 | [`modules/toolchain/`](modules/toolchain/README.md) | six IEC compilers + G-code + DAP ruled; graphical-language lowering open |
-| L3 | [`modules/runtime/`](modules/runtime/README.md) | machine model, `odi_vm_ctx`, `switch` dispatch (3 design docs: rational, machine-model, source-layout) |
-| L4 | [`modules/deploy/`](modules/deploy/README.md) | two tiers named; L4b shape open (full program vs acquire-and-report) |
-| L5 | [`modules/host/`](modules/host/README.md) | extension boundary rule; blocked on the L3 capability table |
+| Layer | Directory | Donor domain(s) | Status |
+|---|---|---|---|
+| L1 | [`modules/compiler/`](modules/compiler/README.md) | `compiler/` (2) | ported; rulings |
+| L2 | [`modules/bc/`](modules/bc/README.md) | none (our hub) | 3 design docs |
+| L3 | [`modules/runtime/`](modules/runtime/README.md) | `runtime/` (8) | ported + 3 design docs |
+| L3 | [`modules/hal/`](modules/hal/README.md) | `hal/` (19) | ported |
+| L4 | [`modules/deploy/`](modules/deploy/README.md) | none | rulings |
+| L5 | [`modules/host/`](modules/host/README.md) | none | rulings |
+| L5 | [`modules/agent/`](modules/agent/README.md) | `agent/` (1) | ported |
+| L5 | [`modules/hub/`](modules/hub/README.md) | `hub/` (1) | ported; P3 |
+| P3 | [`modules/cnc/`](modules/cnc/README.md) | `cnc/` (5) | ported; deferred (F-3) |
+| frozen | [`modules/studio/`](modules/studio/README.md) | `studio/` (4) | ported; frozen (D119) |
+| frozen | [`modules/ld-editor/`](modules/ld-editor/README.md) | `ld-editor/` (1) | ported; frozen (D119) |
 
 ## Open
 

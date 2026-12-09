@@ -31,7 +31,7 @@ Decisions D1, D2 minted in `.agents/memorys/decisions.md`.
 |---|---|
 | agent layer | `.agents/` single source -> generated host layers; 12 skills, 9 roles (2 deferred), 3 teams |
 | product | not started; Rust workspace crates land after the governance layer stable |
-| module docs | L2/L3 real docs (bc: 3, runtime: 3); L1/L4/L5 rulings + gaps |
+| module docs | donor tree mirrored: 41 translated docs + per-layer READMEs under `docs/modules/` |
 
 ## Verification
 

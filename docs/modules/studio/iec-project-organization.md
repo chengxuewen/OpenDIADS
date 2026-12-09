@@ -1,6 +1,6 @@
 # IEC 61131-3 Project Organization Model (Cargo Model for IEC)
 
-**Date**: 2026-08-07 | **Decision**: [D114](.agents/memorys/decisions.md) | **Plan**: `.sisyphus/plans/text-first-iec-editor/plan.md` (A1-A4 project foundation)
+**Date**: 2026-08-07 | **Decision**: [D114](../../../.refinfo/weftik/.agents/memorys/decisions.md) (donor decision id; this repo has no D114) | **Plan**: `.sisyphus/plans/text-first-iec-editor/plan.md` (A1-A4 project foundation)
 
 > This document describes **source-level project organization** (how a project is laid out on disk, how the manifest expresses project identity).
 > It is a different concern from `project-organization-design.md` (the Device/Cell/Factory **deployment topology** model). The two complement each other: a project in this document is the build unit of one node in the deployment topology.
