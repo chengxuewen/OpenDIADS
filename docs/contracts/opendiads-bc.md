@@ -218,6 +218,32 @@ Trace: `r0` goes 5 -> 4 -> 3 -> 2 -> 1 -> 0, `Z` sets at the sixth test, `pc` ju
 This case covers `LOAD`, `CMP`, `JZ`, `ARI(SUB)`, `JMP`, `SIG(write)`, `HALT`. Signal
 **read** is the second golden required by R-10, deliberately not folded in here.
 
+## 8a. Assembly grammar (the `.asm` source, normative for `asm.c`)
+
+One instruction per line:
+
+```
+[idx] MNEMONIC operand, operand [, operand] [; comment]
+```
+
+- `idx` — optional decimal line number; when present it MUST equal the instruction's
+  index (0-based, the pc's unit). Numbers are consecutive by file order; a gap is a
+  load error in the assembler's strict mode, a warning otherwise.
+- MNEMONIC — uppercase, case-sensitive (`LOAD`, `SIG`, `ARI`, `CMP`, `JMP`, `JZ`,
+  `HALT`).
+- Operands, comma-separated; extra whitespace tolerated:
+  - registers: `r0`..`r15` (lowercase, case-sensitive)
+  - immediates: signed decimal by default (`-5`), hex accepted for bit-pattern work
+    (`0xFFFB`) — the assembler sign-extends to i16 (V3 discipline)
+  - jump targets: decimal instruction index (same unit as `idx`)
+  - `ARI` fourth operand: the arithmetic family symbol name (`ADD`/`SUB`/`MUL`/`DIV`
+    -> sub-op 0/1/2/3), never the raw number
+  - `SIG` operand triple: `dir, sig, reg` (`SIG 1, 0, r0`)
+- `;` starts a comment to end of line. Blank lines and comment-only lines are ignored
+  and do NOT consume indices.
+- Section 8's worked example is the grammar's living sample; the regen-diff gate leg
+  judges against this grammar (C0: the check needs a rule to check against).
+
 ## 9. Not in this contract (v1)
 
 - No signal table, no channel table, no function table: host-owned, Phase 2. (Ruled by D21:
