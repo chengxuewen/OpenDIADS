@@ -19,7 +19,7 @@ Family projects = `3rdparty/` submodules, manual integration.
 ## Gate legs (`scripts/check.sh --list`)
 
 gate-i18n, i18n-selftest, skill-lint, gate-agents, gate-mcp, numbering, entry, manifest,
-cargo-check, cargo-test, cargo-lint, commit-shape.
+license, cargo-check, cargo-test, cargo-lint, commit-shape.
 
 > All cargo legs SKIP visibly until crates land (`members = []`) or a toolchain is present;
 > with `OPENDIADS_TOOLCHAIN=pixi` and pixi absent they FAIL (reproducibility lock).
