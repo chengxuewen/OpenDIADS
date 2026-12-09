@@ -1,0 +1,36 @@
+# Compiler — L1 Toolchain
+
+> Status: donor ported. Source -> L2 bytecode; the producer of diagnostics.
+
+## Documents
+
+| File | Source | What it covers |
+|---|---|---|
+| [`compiler-pipeline-design.md`](compiler-pipeline-design.md) | donor `compiler/compiler-pipeline-design.md` | Six languages, two lowering paths (direct vs via IL) |
+| [`hal-ir-design.md`](hal-ir-design.md) | donor `compiler/hal-ir-design.md` | HAL IR: machine model, FlatBuffers schema, execution model |
+
+Both files are full translations of the donor design docs (brand normalised to OpenDIADS),
+not summaries.
+
+## Our rulings
+
+| Item | Ruling | Decision |
+|---|---|---|
+| Six IEC 61131-3 compilers + G-code under `crates/` | yes | roadmap §6 |
+| Output is L2 bytecode only; L1 never executes | yes | contracts §1 |
+| `project.yaml` single file + `includes` | F-4 | D2 |
+| No LSP in Phase 1 | F-5 | D2 |
+| Phase 1 ships ST only; LD/FBD/SFC deferred | D9, corrected by D15 | D9, D15 |
+| Error codes phase-segmented (1xxx/2xxx/3xxx) | D10 | D10 |
+| No `--emit-ast` in Phase 1 | D11 | D11 |
+| One crate per language | D12 | D12 |
+
+## The load-bearing insight (donor `compiler-pipeline-design.md`)
+
+The donor already implements graphical lowering: `LD/FBD/SFC -> IL text -> il-compiler ->
+HalProgram`. IL is the lineariser. The open question is therefore not "design a lowering"
+but "does the contract grow to accept the IL subset, or ship ST-only" (D15).
+
+## Dependencies
+
+`bc` (reads the contract; emits bytes).

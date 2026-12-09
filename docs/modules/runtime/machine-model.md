@@ -23,8 +23,9 @@ The context holds:
 | `code` | the bytecode (pointer) |
 | `code_len` | for bound checks |
 
-The layout (register file inline vs pointer to a caller array) is **open** — it depends on
-the signal-table shape and is decided when `bc.h` is transcribed. See open questions.
+The layout (register file inline vs pointer to a caller array) is ruled: the register file
+lives in a caller-provided array (D16), so one `odi_vm_ctx` can address a shared register
+block and multiple VM instances coexist. See D16.
 
 ## 3. Address space
 

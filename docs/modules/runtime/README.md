@@ -1,23 +1,30 @@
-# L3 — Runtime
+# Runtime — L3/L4
 
-> Status: design docs. The runtime executes L2 bytecode; the C89 core lives in the separate
-> `OpenDIADS-RTE` repo (blocked on S-1: submodule wired manually).
+> Status: donor ported + our design docs. The runtime executes L2 bytecode; the C89 core
+> lives in the separate `OpenDIADS-RTE` repo (blocked on S-1: submodule wired manually).
 
-## The two artifact kinds
-
-| Kind | Home | Nature |
-|---|---|---|
-| Byte format | [`docs/contracts/opendiads-bc.md`](../../contracts/opendiads-bc.md) | Frozen spec (L2). |
-| Execution | this directory | Design docs (L3). Explains the machine model and execution. |
-
-## Design documents
+## Our design docs (L3)
 
 | File | What it covers |
 |---|---|
 | [`design-rationale.md`](design-rationale.md) | Why the runtime is split from the toolchain; the T-2 invariant |
 | [`machine-model.md`](machine-model.md) | Registers, `odi_vm_ctx`, address space, `odi_vm_step` |
 | [`source-layout.md`](source-layout.md) | The T3–T8 files the RTE repo will own |
-| [`runtime-analysis.md`](runtime-analysis.md) | Donor runtime's 8 domains vs our contract; what we take |
+
+## Ported donor docs (8)
+
+| File | Lines | What it covers |
+|---|---|---|
+| [`alarm-management-design.md`](alarm-management-design.md) | 47 | ISA-18.2 alarm lifecycle, priorities |
+| [`audit-logging-design.md`](audit-logging-design.md) | 521 | JSONL -> SQLite WAL, SHA-256 hash chain |
+| [`hardware-requirements.md`](hardware-requirements.md) | 402 | 3-tier hardware, PREEMPT_RT, isolcpus |
+| [`ipc-security-design.md`](ipc-security-design.md) | 495 | UDS SO_PEERCRED, HMAC token, mTLS, RBAC |
+| [`observability-design.md`](observability-design.md) | 567 | Health endpoints, Prometheus, structured logs |
+| [`panel-architecture-design.md`](panel-architecture-design.md) | 856 | Panel 5-layer, SignalBridge |
+| [`recipe-management-design.md`](recipe-management-design.md) | 40 | TOML recipe, signal mapping |
+| [`upgrade-strategy.md`](upgrade-strategy.md) | 282 | SemVer, hot-swap, brownout, rollback |
+
+All eight are full translations (brand normalised to OpenDIADS).
 
 ## Machine model (summary)
 
@@ -30,26 +37,14 @@
 | Iteration | `odi_vm_step` executes one instruction; no recursion |
 | Startup | single-threaded first (D3); thread pool deferred to L4/L5 |
 
-## Responsibilities
+## Rulings
 
-- Load and validate bytecode (reject unknown major version, enforce the five loader rules).
-- Execute, manage the register file and signals, report errors.
-- Declare the host-capability table that L5 plugs into.
-
-## Not responsibilities
-
-- No source parsing (L1).
-- No built-in business extensions (L5).
-- No persistent scheduling (L4/L5).
+| Question | Ruling | Decision |
+|---|---|---|
+| Startup thread model | Single-threaded first | D3 |
+| `odi_vm_ctx` register layout | Inline in the struct | D4 |
+| Capability table | Static declaration | D5 |
 
 ## Dependencies
 
 `bc` (the contract), and nothing else.
-
-## Rulings (open questions resolved)
-
-| Question | Ruling | Decision |
-|---|---|---|
-| Startup thread model | Single-threaded first; thread pool deferred | D3 |
-| `odi_vm_ctx` register layout | Inline in the struct (one malloc) | D4 |
-| Capability table | Static declaration | D5 |

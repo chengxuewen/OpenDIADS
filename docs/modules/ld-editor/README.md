@@ -1,0 +1,21 @@
+# LD Editor — frozen (D119)
+
+> Status: donor ported, frozen with the Studio route (D119). Reference only.
+
+## Documents
+
+| File | Source | What it covers |
+|---|---|---|
+| [`gap-analysis.md`](gap-analysis.md) | donor `ld-editor/gap-analysis.md` | LD editor vs four commercial PLC IDEs; gap matrix and priority plan |
+
+Full translation of the donor analysis doc (brand normalised to OpenDIADS).
+
+## Why frozen
+
+The LD editor is a Studio-side component. D119 froze the IDE route in favour of the CLI-first
+form. The one durable takeaway is the `LdGraph -> LD text -> Rust compiler -> HalProgram`
+pipeline, which matches our own lowering shape.
+
+## Dependencies
+
+None. Not on the Phase-1 dependency path.

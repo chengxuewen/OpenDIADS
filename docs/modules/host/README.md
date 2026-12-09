@@ -7,9 +7,10 @@
 
 ## Design documents
 
-| File | What it covers |
+| Where | What |
 |---|---|
-| [`agent-hub-analysis.md`](agent-hub-analysis.md) | Donor Agent (supervision tree) + Hub (fleet platform); corroborates D14 |
+| [`../agent/`](../agent/README.md) | Agent (supervision tree) — donor ported; corroborates D14 |
+| [`../hub/`](../hub/README.md) | Hub (fleet platform) — donor ported, deferred to P3 |
 
 ## What is ruled
 

@@ -1,20 +1,24 @@
-# CNC — Deferred (P3)
+# CNC — P3 (deferred)
 
-> Status: deferred. The CNC motion-control subsystem is a P3 concern (F-3). This directory
-> holds the donor analysis only; no CNC implementation is scoped.
+> Status: donor ported, deferred to P3 (F-3). The CNC motion-control subsystem.
 
-## Design documents
+## Ported donor docs (5)
 
-| File | What it covers |
-|---|---|
-| [`cnc-analysis.md`](cnc-analysis.md) | Donor CNC 5 domains (G-code compiler, interpolation, motion planner, axis group) |
+| File | Lines | What it covers |
+|---|---|---|
+| [`axis-group-design.md`](axis-group-design.md) | 717 | Axis group, plane constraint, coordinated execution |
+| [`cnc-reference-models.md`](cnc-reference-models.md) | 718 | Cross-comparison of 8 CNC/motion systems |
+| [`gcode-compiler-design.md`](gcode-compiler-design.md) | 805 | G-code -> HalProgram, modal groups, RS274/NGC |
+| [`interpolation-engine-design.md`](interpolation-engine-design.md) | 525 | G2/G3 arc + spiral, chord tolerance |
+| [`motion-planner-design.md`](motion-planner-design.md) | 663 | Per-cycle delta, trapezoid velocity, look-ahead |
+
+All five are full translations (brand normalised to OpenDIADS).
 
 ## Why deferred
 
 Our Phase-1 contract is a 7-opcode register VM for ST. CNC motion planning is a separate
-domain on top of the same bytecode layer, but it needs a G-code compiler, arc
-interpolation, a look-ahead motion planner, and an axis-group model — none of which is in
-the Phase-1 scope.
+domain on top of the same bytecode layer, but it needs a G-code compiler, arc interpolation,
+a look-ahead motion planner, and an axis-group model — none in Phase-1 scope.
 
 ## What we take
 
