@@ -1,7 +1,10 @@
 # OpenDIADS Studio Theia Architecture
 
 > Updated: 2026-07-22
-> Referenced decision: D71 · Revised: 2026-09-23, aligned to current state per D110 (GLSP→React Flow) / D117 (HMI designer removal)
+> **Reference scoping (2026-12-09, D119 frozen route)**: this describes the reference
+> design's Studio (Eclipse Theia 1.73), not this repo — our Studio track is frozen
+> (D119, CLI-first). D-ids below (D71/D110/D117/D119) are reference decision ids.
+> Revised: 2026-09-23, aligned to current state per D110 (GLSP→React Flow) / D117 (HMI designer removal)
 
 ## Architecture Overview
 
@@ -59,7 +62,7 @@ theia-extensions/             # 9 Theia extensions (hmi-designer removed with D1
 ├── opendiads-debug/          # debug panel (DAP adapter for Theia Debug API)
 └── workshop-playground/      # development workshop
 
-crates/opendiads-theia-bridge/  # napi-rs binding layer
+crates/opendiads-theia-bridge/  # napi-rs binding layer (reference-design path; no such crate in this repo)
 ├── src/lib.rs                # ~25 napi-rs functions
 ├── index.d.ts                # TypeScript type declarations
 ├── index.js                  # JS binding entry (multi-platform auto-select)

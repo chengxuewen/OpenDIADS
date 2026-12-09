@@ -801,5 +801,5 @@ The G-code compiler design directly validates the core assumptions of the OpenDI
 - `docs/modules/compiler/hal-ir-design.md` — HAL IR format, HalProgram structure
 - `crates/openDIADS-hal-ir/src/instruction.rs` — complete opcode definitions (30+ opcodes)
 - `crates/openDIADS-hal-ir/src/program.rs` — HalProgram + SignalBinding structure
-- `.sisyphus/plans/add-gcode-compiler/proposal.md` — this change proposal
-- `.sisyphus/plans/add-gcode-compiler/design.md` — detailed design document
+- reference-design plan path (`.sisyphus/plans/add-gcode-compiler/proposal.md`, not in this repo) — this change proposal
+- reference-design plan path (`.sisyphus/plans/add-gcode-compiler/design.md`, not in this repo) — detailed design document

@@ -1,6 +1,6 @@
 # Hub — L5 Fleet Platform (P3)
 
-> Status: reference ported, deferred to P3 (F3). The fleet management middle platform.
+> Status: reference ported, deferred to P3 (F-3). The fleet management middle platform.
 
 ## Documents
 

@@ -1,6 +1,6 @@
 # Engineering Project Organization Design
 
-**Date**: 2026-07-24 | **Source**: `robotics-architecture-design.md (internal archive, not public; executable rulings see decisions.md D77-D91)` §18, §21
+**Date**: 2026-07-24 | **Source**: historical reference corpus, sections 18, 21
 
 ## Overview
 

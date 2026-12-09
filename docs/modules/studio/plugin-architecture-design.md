@@ -2,7 +2,7 @@
 
 > ⚠️ **Deprecated** — The PluginRegistry + CommandRegistry + PanelSystem + PlatformAdapter four-layer architecture described in this document has been superseded by the Tool+Slot+Mode architecture, which in turn has been superseded by the Eclipse Theia migration plan.
 >
-> **Currently active document**: docs/superpowers/specs/2026-07-21-studio-theia-migration-design.md
+> **Successor document** (in the reference design's tree; no such path in this repo): the 2026-07-21 Studio Theia migration design
 >
 > This document is retained as a historical record of the D58 decision.
 

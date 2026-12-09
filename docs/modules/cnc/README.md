@@ -1,8 +1,13 @@
 # CNC — P3 (deferred)
 
-> Status: reference ported, deferred to P3 (F3). The CNC motion-control subsystem.
+> Status: reference ported, deferred to P3 (F-3). The CNC motion-control subsystem.
 
 ## Ported reference docs (5)
+
+All five are reference-design material: they describe the reference project's CNC
+subsystem (D-ids inside are reference decision ids, not local ledger entries). This
+repo's G-code is one of the L1 compilers emitting L2 contract bytecode (D24/M1) — the
+CNC subsystem itself is deferred (F-3, P3).
 
 | File | Lines | What it covers |
 |---|---|---|

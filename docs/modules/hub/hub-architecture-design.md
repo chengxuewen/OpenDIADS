@@ -1,6 +1,12 @@
 # Hub Platform Architecture Design
 
-**Date**: 2026-07-24 | **Source**: `robotics-architecture-design.md (internal archive, not public, executable intent see decisions.md D77-D91)` §38-§41
+> **Reference scoping (2026-12-09, D24 ruling)**: AUDEBase below is the reference
+> design's microkernel/plugin platform — this repo has no such dependency. OpenDIADS L5
+> is D24 host extensions (Rust host crates), not a plugin hot-swap base. The plugin
+> inventory describes the reference design's composition, not ours. (The
+> `ota-publisher` duplicate row below is a porting artifact in the source text.)
+
+**Date**: 2026-07-24 | **Source**: historical reference corpus, sections 38-41
 **Basis**: AUDEBase (microkernel + plugin hot-swap platform)
 
 ## Overview
@@ -46,7 +52,7 @@ Global Hub(Cloud) → edge-connector → Regional Hub(Field) → Agent → Runti
 
 - Architecture spec: §38 Studio's extensibility toward Hub, §39 cross-repository orchestration, §41 unified platform
 - Decision: D81 Hub naming
-- AUDEBase: adjacent repository `AUDEBase/`
+- AUDEBase: the reference design's external adjacent platform (no such dependency in this repo)
 
 ## Cross-References
 - Agent: `docs/modules/agent/agent-architecture-design.md` — Hub manages Agent through Zenoh
