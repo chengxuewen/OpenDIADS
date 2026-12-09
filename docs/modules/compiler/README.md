@@ -28,8 +28,10 @@ not summaries.
 ## The load-bearing insight (donor `compiler-pipeline-design.md`)
 
 The donor already implements graphical lowering: `LD/FBD/SFC -> IL text -> il-compiler ->
-HalProgram`. IL is the lineariser. The open question is therefore not "design a lowering"
-but "does the contract grow to accept the IL subset, or ship ST-only" (D15).
+HalProgram`. IL is the lineariser. The open question D15 left ("does the contract grow to
+accept the IL subset, or ship ST-only") is settled by D20: the IL subset (S/R, JMPC,
+accompanying mnemonics) rides **contract v3** — the graphical-language carrier version.
+IL stays an internal IR, never user-facing (IEC 61131-3 Ed.4 removed IL from the standard).
 
 ## Dependencies
 

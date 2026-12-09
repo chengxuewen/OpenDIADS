@@ -568,3 +568,142 @@ a half-wired config drifts from any gate that would read it.
 **Impact**: NOTICE stays the human statement of the boundary until the first crate. The
 first dependency-adding change must also add `deny.toml` (ModuKit's allow-list shape:
 MIT, Apache-2.0, ISC, Unicode-3.0, BSD-3-Clause, 0BSD; GPL-family absent) and the leg.
+
+## D17: L4b narrowed — MCU executes programs; no online management, network, or hot update (2026-12-09)
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication). **Supersedes** D6.
+**Context**: D6 ruled L4b "acquire-and-report only ... a protocol bridge to a peer runtime".
+That reading makes an STM32 target exist only as a sensor pump and contradicts the whitepaper
+platform matrix (`.refinfo/OpenDIADS-whitepaper.md:279`, class B = "VM + cycle scheduler +
+minimal HAL; no 61499, no network"), which assumes the MCU runs programs.
+**Ruling**: L4b **executes** programs on the C89 VM (cycle scheduler + minimal HAL). What L4b
+does **not** get: the 61499 management model (dynamic type registration, deploy/undeploy,
+online reconfiguration), a network transport, and hot update. Those are class A.
+**Why A**: "Small" was meant to mean "no management plane, no network", not "no execution".
+Removing execution removes the reason for the target to exist, and drops one half of
+"one program, simulator and steel".
+**Rejected**: B (keep D6 verbatim) — minimal MCU code, but the target becomes a dumb acquirer.
+C (tier by RAM class: M0/M3 acquire, M7 execute) — most faithful to the whitepaper A/B split,
+but it doubles the product line and both gates; deferred, not rejected.
+**Impact**: `deploy/` L4b is a runtime tier again, with a capability subset. MCU memory budget
+(machine-model, VM + per-instance ctx) must be measured on hardware, not estimated.
+
+## D18: Standard FB library — VM native instructions, contract v2 (2026-12-09)
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication; performance-first).
+**Context**: Item S2-1. TON/TOF/CTU/R_TRIG/SR-class standard FBs need persistent state and
+run every scan cycle. Bytecode-library form costs ~19% of the scan budget on class B
+(STM32F103) at 100 instances; the donor's own instruction set carries timers/counters/
+bistables/edges as native ops (hal-ir-analysis.md §3, "donor is further ahead").
+**Ruling**: Standard FBs are implemented as **VM native instructions** in `vm.c`'s existing
+`switch` (R-7 shape preserved: one dispatch, no function-pointer arrays). Time enters as a
+`ctx->now` timestamp written once per cycle by the scheduler — zero syscalls inside the VM.
+Per-instance state stays in signal slots / the register file (the D16-vm-ctx unified model;
+no second C-struct state world).
+**Consequences**:
+- R-1's <= 8 opcode budget is re-ruled for contract v2: target set ~12–14 (add CALL/RET +
+  TIMER(sub TON/TOF) + COUNTER(CTU/CTD) + EDGE(R/F_TRIG)); still far below the donor's 34 —
+  buy by capability, do not mirror the donor set.
+- Phase-1 (7-opcode, v1) scope is unchanged: v1 stays the P0 deliverable; the opcode growth
+  rides the same v2 ticket as S1 (CALL/RET + typed bindings).
+- Escape rule: any block later proven hot on hardware gets its own native op; nothing is
+  promoted to native without a measured number.
+**Why C (VM native ops) over B (C library beside the VM)**: B builds a second state model +
+second dispatch path and splits the unified per-instance-ctx model — the worst architecture
+debt of the three options.
+**Why C over A (bytecode library)**: performance-first ruling; A's cost on class B
+(~19%/100 instances) is real, and the donor already validated the native-op shape.
+**Impact**: `vm.c` grows one helper section per new op; golden count grows linearly with the
+op set. R-1/R-2 ledger rows in rte-phase1/PLAN.md amended; a v2 opcode-budget gate number
+is set when S1 lands.
+
+## D19: Contract v2 manifest — the narrow ticket, six items (2026-12-09)
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+**Context**: Item S1-1. D18 already pinned TIMER/COUNTER/EDGE native ops to the v2 ticket
+(alongside S1's CALL/RET), so "what is in v2" must be frozen before the v2 spec is written,
+or the ticket becomes an open-ended "one more thing" sink. v1 (7 opcodes, two goldens) is
+untouched by this decision.
+**Ruling**: Contract v2 carries exactly six items:
+1. `CALL`/`RET` + fixed-depth stack frame (FUN calls, S1)
+2. `TIMER` native op, sub-codes TON/TOF (D18)
+3. `COUNTER` native op, sub-codes CTU/CTD (D18)
+4. `EDGE` native op, sub-codes R_TRIG/F_TRIG (D18)
+5. Typed binding declarations, REAL via banked registers, no runtime type checking (S1)
+6. Constant table (literal dedup, donor hal-ir-analysis §5)
+Nothing else rides this ticket. IL-semantics items (S/R coils, JMPC) are NOT in v2; they
+belong to the separate, still-open L1 adjudication "IL subset vs ST-only" (D15) and would
+arrive — if ruled in — as a v3 bump.
+**Why A over B**: every item in A has a landed ruling behind it (S1/D18). B smuggles
+un-ruled items (S/R, JMPC) into a ruled ticket — adjudication by version-ticket, which this
+repo's discipline forbids.
+**Why A over C**: C directly contradicts D18 (TIMER-class ops ride the same ticket as S1),
+and pays two version migrations where one suffices.
+**Impact**: v2 opcode budget lands at ~12–14; the precise opcode numbering table is a
+spec-writing task, not part of this ruling. The v2 spec inherits the six-item manifest as
+its table of contents.
+
+## D20: IL subset rides contract v3 — the graphical-language carrier version (2026-12-09)
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+**Supersedes**: the open "fresh adjudication" stance left by D15 (IL subset vs ST-only).
+**Context**: Item S1-2. D19 barred S/R and JMPC from the v2 ticket, leaving them two slots:
+a v3 bump or never. LD/FBD/SFC lowering is the consumer needing those semantics; the donor
+already built and validated the path `graphical -> IL text -> bytecode`
+(compiler-pipeline.md §1-§3, D15's own evidence).
+**Ruling**: The IL subset (S/R set-reset coil semantics, JMPC, accompanying IL mnemonics
+needed by graphical lowering) lands as **contract v3**, the graphical-language carrier
+version. IL is strictly an **internal IR**: never user-facing, never claimed as a supported
+language — IEC 61131-3 Ed.4 (2025) removed IL from the standard.
+**Rejected**: B (ST-only forever; graphical languages lower to hand-written ST) — invents a
+"graphical -> ST" path nobody validated, to avoid a version bump; parallel LD branches
+become unreadable nested ifs. C (defer until the graphical compiler starts) — deferral
+leaves S3 with no settled contract target.
+**Why A**: the donor path is proven; copying it is cheaper than inventing a lowering; the
+"internal IR only" framing sidesteps the Ed.4 removal.
+**Impact**: v3 = the graphical-language ticket; the precise opcode increment list is a
+v3-spec task, not part of this ruling. S3 (LD/FBD/SFC compilers) now has a settled contract
+target: v3. Merging v2+v3 into one ticket was NOT ruled and stays open as a stated option.
+
+## D21: 61499 object-model tables live inside the contract image (2026-12-09)
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+**Context**: Item T1-1. With v2 (D19) and v3 (D20) fixing the "code + instructions" side,
+the first 61499-side ruling is where the object-model tables (FB type / instance / event
+connection / data connection / ECC / resource) live: in the image, or in host-side
+configuration beside it.
+**Ruling**: The contract image grows from "one code segment" to "tables + N code segments".
+The 61499 object-model tables are part of the image; the loader validates them with the
+code in one atomic pass. Deployment unit = one image; a validation failure rejects the whole
+image, never a partial load.
+**Why A over B**: this repo's backbone is the frozen byte contract plus bidirectional
+golden parity (whitepaper §5, four requirements). Host-side tables would leave the single
+largest new content surface outside that backbone, split deployment into two artifacts with
+no atomicity owner, and drop 61499 structure from cross-implementation golden coverage.
+**Rejected**: B (host-config tables) — keeps the contract thin but forfeits atomic deploy,
+single-path validation, and golden coverage of the 61499 structure.
+**Impact**: The contract doc grows a normative "image sections" definition: section table,
+FB type table, instance table, event/data connection tables, ECC table, resource table —
+byte layouts are a spec-writing task (likely alongside v3), not part of this ruling.
+Loader rules grow from 5 to ~8 (cross-references validated: instance->type exists, event
+ports in range, ECC targets exist). Exact section ordering/offset scheme stays open until
+the spec is written.
+
+## D22: Event queue ordering key — (priority, insertion order) (2026-12-09)
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+**Context**: Item T2-1. With the object tables ruled into the image (D21), the first
+execution-side ruling is the event-queue ordering key. It decides whether deterministic
+replay is real: same program + same input sequence must produce the same event sequence on
+every platform. `architecture.md:44` already names a "priority queue" — that line had no
+ruling behind it; this supplies one.
+**Ruling**: The per-resource event queue is ordered by (priority, insertion order):
+higher priority dequeues first; within one priority, strict FIFO by insertion sequence.
+The pair is a **total order** — deterministic replay holds by construction. Preemption
+(interrupting a run-to-completion chain mid-flight) is explicitly **not** part of this
+ruling; that is a separate scheduler question if it ever arises.
+**Why A over B**: IEC 61499 permits event priorities (FORTE's External Event Handler runs
+high/medium/low tiers, `docs/reference/4diac.md` §3.1). Pure FIFO makes an emergency-stop
+event wait behind a slow chain tail — a real field failure mode, and once fixed with "two
+queues", you have rebuilt A anyway.
+**Rejected**: B (pure FIFO) — minimal machinery, but low-priority long chains can starve
+urgent events, and urgency then leaks into ad-hoc queue splits.
+**Impact**: queue entry = {priority field, insertion counter}; the priority tier count
+(2 or 3) is a spec-writing detail, not this ruling. Deterministic-replay proof joins the
+61499 golden ticket: same input sequence -> same event sequence, asserted byte-exactly.
+`architecture.md:44` now has a ruling behind it.
+

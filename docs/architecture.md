@@ -41,7 +41,7 @@ event), two execution tiers:
 | Tier | Model | Real-time |
 |---|---|---|
 | Hard real-time | dedicated thread, PREEMPT_RT | bounded jitter, never the event scheduler |
-| Event | priority queue: alarms, state machines, 61499 chains | best effort |
+| Event | priority queue: alarms, state machines, 61499 chains — ordered by (priority, insertion order), a total order (D22) | best effort |
 
 ## Documents
 

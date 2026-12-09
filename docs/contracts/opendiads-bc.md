@@ -183,10 +183,13 @@ Trace: `r0` goes 5 -> 4 -> 3 -> 2 -> 1 -> 0, `Z` sets at the sixth test, `pc` ju
 This case covers `LOAD`, `CMP`, `JZ`, `ARI(SUB)`, `JMP`, `SIG(write)`, `HALT`. Signal
 **read** is the second golden required by R-10, deliberately not folded in here.
 
-## 9. Not in this contract
+## 9. Not in this contract (v1)
 
-- No signal table, no channel table, no function table: host-owned, Phase 2.
-- No floating point registers, no arrays, no timers/counters/edge detection.
+- No signal table, no channel table, no function table: host-owned, Phase 2. (Ruled by D21:
+  when 61499 lands, the object-model tables — FB type / instance / event & data connections /
+  ECC / resource — join the image as normative sections; v1 keeps them out.)
+- No floating point registers, no arrays, no timers/counters/edge detection. (Timers,
+  counters, edges enter as VM native ops in v2, per D18/D19.)
 - No version compatibility matrix: version 1 or reject.
 - No cross-endian execution proof: the assembler is host-only, the VM reads by contract.
   Cross-target golden (x86 vs STM32) is a Phase 2 todo (R-5).
