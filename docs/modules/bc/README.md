@@ -19,11 +19,10 @@ If the two ever disagree, the contract wins (T-1: never two hand-written copies)
 | [`encoding.md`](encoding.md) | The instruction encoding, end to end, with the worked if/while walkthrough |
 | [`golden-format.md`](golden-format.md) | The four-file golden case and why it makes the assembler testable |
 
-## What the contract fixes (summary)
+## What the contract fixes
 
-12-byte image header (magic `OD`, version `0x01`, `code_len` u32, `code_sum` u32); little-endian;
-4-byte fixed instructions; 7 of an 8-opcode budget; 16 × `i32` registers; host-owned signal array
-with 8-bit index. Full tables live in the contract.
+The contract owns every normative value: image header, opcode table, register file,
+signal reference (contract sections 3-6). No second copy is restated here (T-1).
 
 ## Responsibilities
 

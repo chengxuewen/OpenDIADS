@@ -24,14 +24,14 @@ patterns:
 - Immediates are `i16`, little-endian, low byte first.
 - Jump targets are `u16` instruction indices, little-endian.
 
-The loader enforces five rules (contract §6) — register `< 16`, `SIG` direction in `{0,1}`,
-signal index within range, jump target within `[0, code_len/4)`, `code_len % 4 == 0`.
+The loader enforces its five load rules exactly as contract §6 states them (no second
+copy here, T-1; the rule list is normative and v1-scoped).
 
 ## 3. Why four arithmetic ops share one opcode
 
-`ARI` takes a sub-selector byte: `0=ADD 1=SUB 2=MUL 3=DIV`. Four operations behind one
-opcode keeps the contract inside the 8-opcode budget without dropping the ruled
-four-arithmetic envelope.
+`ARI` groups the four ruled arithmetic operations behind one opcode via a sub-selector
+byte (the selector values are contract §5, not restated here, T-1). This keeps the
+v1 budget (8) within its ruling; contract v2 grows the set to ~12-14 (D18/D19).
 
 Dispatch is a nested `switch` (outer on opcode, inner on sub-selector). This stays
 GJB-compliant: **no function-pointer arrays**. A function-pointer table would be the
@@ -66,20 +66,8 @@ Assembly (target = instruction index):
 7  HALT
 ```
 
-Bytes (4 per line, from contract §8):
-
-```
-01 00 05 00
-01 01 01 00
-04 00 00 00
-06 06 00 00
-03 00 01 01
-05 02 00 00
-02 01 00 00
-07 00 00 00
-```
-
-`code_len` = 32 (`0x20`). Header line: `4f 44 01 00 20 00 00 00 <code_sum 4 bytes>`.
+Bytes: the eight lines of `01 00 05 00` ... `07 00 00 00` are contract §8, not restated
+here (T-1). `code_len` follows from the assembly listing above (8 instructions x 4 bytes).
 
 ## 5. Trace
 

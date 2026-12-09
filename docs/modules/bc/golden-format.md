@@ -17,10 +17,12 @@ A golden case is four files sharing a stem (contract §7):
 The `.hex` file is ASCII hex, one instruction per line, 4 bytes per line, no `0x` prefix:
 
 ```
-4f 44 01 00 LL LL LL LL <code_sum 4 bytes>   <- header line (LL = code_len LE; 0x24 = this doc's example)
-01 00 05 00                                  <- instruction 0
+4f 44 01 00 LL LL LL LL <code_sum 4 bytes>   <- header line (LL = code_len, LE; magic/version/reserved per contract §3, v1)
+xx xx xx xx                                  <- instruction 0
 ...
 ```
+
+The worked example's concrete bytes live in contract section 8, not here (T-1).
 
 ## 2. Why check in both `.asm` and `.hex`
 
@@ -55,18 +57,13 @@ them separately (R-10):
 
 ## 4. How the gate consumes them (three legs, R-2)
 
+The three legs, in shape only — the full acceptance commands live in
+[`rte-phase1/PLAN.md`](../../plans/rte-phase1/PLAN.md) and are the single executable copy:
+
 ```bash
-# leg 1 -- strict C89, warnings are errors
-gcc -std=c89 -pedantic -Wall -Wextra -Werror -Iinclude -c src/vm.c -o /dev/null
-
-# leg 2 -- assembler deterministic, then every golden byte-exact
-for g in tests/golden/*.asm; do
-  build/asm "$g" > /tmp/regen.hex && diff -u "${g%.asm}.hex" /tmp/regen.hex
-done
-ctest --output-on-failure
-
-# leg 3 -- opcode budget (<= 8)
-test "$(grep -cE '^\| 0x0[0-9A-F] \|' docs/contracts/opendiads-bc.md)" -le 8
+# leg 1 -- strict C89 compile of every RTE source (see PLAN for the file list)
+# leg 2 -- regenerate .hex from .asm for every golden, diff byte-exact; ctest runs them
+# leg 3 -- opcode budget count (spec-side rows + RTE header #defines; see PLAN)
 ```
 
 Leg 2 is the golden mechanism above. Leg 1 ensures the code that runs the goldens is C89.
