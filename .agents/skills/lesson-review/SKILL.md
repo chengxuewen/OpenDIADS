@@ -1,29 +1,105 @@
 ---
 name: lesson-review
-description: "Batch session review: systematically extract lessons learned and write them to project memory. Use at the end of a session or after a delivery round to bank durable lessons."
+description: "Batch session review: systematically extract lessons learned and write them to project memory. Use after long debugging sessions (>1h or >3 failed attempts), when user corrects multiple errors, after build fixes, or via the /lesson-review command."
 ---
 
-# lesson-review — Bank the Lessons
+# lesson-review — Batch Lessons Learned Consolidation
 
-> A session that taught something and recorded nothing will teach it again.
+## Trigger Conditions
 
-## Procedure
+- User says "summarize lessons" / "update memory" / "record lessons" / "review session"
+- Long debugging session ended (>1h or >3 failed attempts)
+- After user reports multiple errors
+- After resolving a problem that took >30min
+- `/lesson-review` command
 
-1. Scan the session for: mistakes made, corrections received, approaches that failed, decisions taken.
-2. For each durable item, pick the write target (`.agents/rules/common/lesson-memory.md`):
-   - pitfall -> `pitfalls.md` (five-part `PIT-{n}`)
-   - decision -> `decisions.md` (`D{n}`)
-   - convention -> `conventions.md` (`C{n}` + check)
-   - prevention -> `edit-safety.md` (executable check)
-3. Dedup first: `grep` the target file before writing.
-4. Verify each written rule is executable (a concrete command, not "be careful").
-5. List what stays unrecorded and why.
+## Relationship with Rules and Skills
 
-## Quality bar
+```
+think-before-act  →  [Action]  →  lesson-memory  →  doc-audit
+   (consult)                       (instant capture)          (periodic audit)
+                    lesson-review ← batch gap-filling
+```
 
-Executable, verifiable, blocking, has precedent. A pitfall with no prevention rule is incomplete.
+| | `lesson-memory` Rule | `lesson-review` Skill |
+|---|---|---|
+| Timing | Instant (after each error, auto-triggered) | Batch (session end / user-triggered) |
+| Method | Reflection | Interactive review |
+| Granularity | Single lesson | Full session scan |
+| Complement | First line of defense (no omissions) | Second line of defense (no misjudgment + classification) |
 
-## Hand-off
+- `think-before-act` (consult): checks existing lessons before acting, avoids repeating mistakes
+- `lesson-memory` (standing rule): **instantly auto-writes** after each error, no user request needed
+- `lesson-review` (this skill): **batch review** at session end, fills gaps, classifies and archives
+- `doc-audit` (audit): periodically checks memory file consistency
 
-- One concrete failure -> `debugging-and-error-recovery`.
-- A durable decision -> `documentation-and-adrs`.
+## Workflow
+
+### Step 1: Scan Session
+
+Review which moments in this session triggered rules but may have been missed:
+
+- Compilation/build failure
+- >1 failed attempt before locating root cause
+- User corrected approach/preference
+- Unexpected discovery ("oh, I didn't expect that")
+- Problem taking >30min
+- Syntax damage after editing (unbalanced braces, duplicate lines, etc.)
+
+### Step 2: Extract Each Item (5-Question Checklist)
+
+For each finding, complete each item:
+
+1. **What went wrong?** (symptom description)
+2. **Why did it go wrong?** (root cause analysis)
+3. **What's the correct approach?** (solution)
+4. **How to prevent it?** (check command / constraint)
+5. **Where to store it?** (per write targets table)
+
+### Step 3: Write
+
+Write using the target file's template format.
+
+- Important lessons → full template (symptom + root cause + solution, three elements)
+- Trivial fix (1 line / no branches / no side effects) → 1-line capture, no full template needed
+
+### Step 4: Verify
+
+- [ ] Every pitfall has a verify field (check command — how to confirm it's fixed)
+- [ ] Every convention can be verified via grep/lint
+- [ ] No duplicates with existing entries (grep target file to confirm)
+- [ ] decisions.md numbering is sequential (no gaps)
+- [ ] Cross-references are correct (e.g., pitfalls referencing conventions)
+- [ ] High-frequency / high-cost lessons flagged for possible CI gate escalation
+
+## Output Format
+
+```markdown
+## Session Lessons Summary — YYYY-MM-DD
+
+### Recorded (N items)
+1. [title] → pitfalls.md
+2. [title] → conventions.md
+...
+
+### Not Recorded (no need)
+- [reason: one-time issue / already recorded / environment-specific]
+
+### Suggested Escalation
+- [a certain lesson suggests adding CI gate, rationale: repeated 3+ times / took >1h]
+```
+
+## Write Targets (per project config)
+
+Works for any project, just modify paths:
+
+```
+- Technical pitfalls → {pitfall_log}      # .agents/memorys/pitfalls.md
+- Dev constraints → {conventions}       # .agents/memorys/conventions.md
+- Architecture decisions → {decisions}         # .agents/memorys/decisions.md
+- Runnable checks → {checks}          # .agents/rules/common/edit-safety.md
+- Test requirements → {test_rules}        # .agents/rules/common/testing.md
+- Security rules → {security_rules}    # .agents/rules/common/security.md
+- Rust coding → {rust_style}       # .agents/rules/rust/coding-style.md
+- Project status → {status}            # .agents/memorys/status.md
+```
