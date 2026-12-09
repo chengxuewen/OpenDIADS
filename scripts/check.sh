@@ -26,6 +26,7 @@ numbering
 entry
 manifest
 license
+provenance
 cargo-check
 cargo-test
 cargo-lint
@@ -75,6 +76,7 @@ run_leg() {
     entry) leg_entry ;;
     manifest) leg_manifest ;;
     license) bash scripts/gate-license.sh && note "ok license" || note "FAIL license" ;;
+    provenance) bash scripts/gate-provenance.sh && note "ok provenance" || note "FAIL provenance" ;;
     cargo-check) leg_cargo_check ;;
     cargo-test) leg_cargo_test ;;
     cargo-lint) leg_cargo_lint ;;

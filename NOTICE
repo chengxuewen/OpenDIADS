@@ -24,7 +24,8 @@ Ported documentation
 AUDESYS / Weftik lineage (`.refinfo/AUDESYS`, `.refinfo/weftik`), which is distributed
 under the Apache License, Version 2.0 by the same copyright holder. The translations
 preserve structure and facts; brand words are normalised to OpenDIADS. Being
-Apache-2.0, that corpus is licence-compatible with this repository.
+Apache-2.0, that corpus is licence-compatible with this repository. The per-file
+ledger (source path, mode, line counts) lives in `docs/modules/PROVENANCE.md`.
 
 `docs/reference/` contains two kinds of material:
 
