@@ -87,7 +87,7 @@ the differentiating narrative sits in rows 3-6. So the phase plan below is order
 | L3 | Runtime core (C89) | RTE repo | not started; C89-first (F-1=B) |
 | L4a | Linux / edge full runtime | RTE + this repo | not started |
 | L4b | MCU / RTOS minimal runtime | RTE repo | last; may degrade to protocol bridge |
-| L5 | Host extensions (modbus, hart, zenoh, agent) | this repo, `crates/` | not started |
+| L5 | Host extensions (modbus, hart, zenoh, agent; hub ported under docs/modules/hub) | this repo, `crates/` | not started |
 
 **Net new work is three things**: the contract, the CLI/project model, and the distributed
 layer. Everything else is re-derivation from the donor's algorithms. That is why the
@@ -153,10 +153,10 @@ compliance gate that is either real (a licensed tool) or explicitly abandoned.
 
 | # | Question | Blocking? |
 |---|---|---|
-| 1 | `odi_vm_ctx` layout: register file inline vs caller array | yes, before `bc.h` is transcribed |
+| 1 | `odi_vm_ctx` layout | resolved: register file is a pointer to a caller-provided array (D23) | no |
 | 2 | MISRA/GJB: licence purchased, or the compliance gate dropped? | no, but decides P3's shape |
 | 3 | Trademark classes 9 / 42 (whitepaper 1.2) | no |
-| 4 | Does the MCU run full programs or acquire-and-report only? | no; decides L4b, whitepaper decision 2 |
+| 4 | MCU scope | resolved: executes programs, no management/network/hot update (D17) | no |
 
 ## 10. Evidence standard
 

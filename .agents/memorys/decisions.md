@@ -540,6 +540,10 @@ premise never gets cited again.
 **Evidence**: `docs/modules/toolchain/compiler-pipeline.md` §1-§3 (the donor's two lowering
 paths and the concrete LD -> IL mapping table); `docs/modules/toolchain/hal-ir-analysis.md`
 §3 (16-register / flag-on-compare model match).
+**Erratum (2026-12-09, doc-audit)**: both paths drifted when the donor tree was ported as
+`docs/modules/compiler/` — use `compiler/compiler-pipeline-design.md` (§ lowering paths,
+LD -> IL table) and `compiler/hal-ir-design.md` (§1.3/§2.4: 16-register file, flags_zero,
+JumpIf/JumpIfNot). Content verified present in the new files
 
 **Impact**: L1 stays ST-only for Phase 1. A new adjudication item, "IL subset vs ST-only",
 enters the L1 ledger. No code, contract, or gate change.
@@ -593,11 +597,16 @@ but it doubles the product line and both gates; deferred, not rejected.
 run every scan cycle. Bytecode-library form costs ~19% of the scan budget on class B
 (STM32F103) at 100 instances; the donor's own instruction set carries timers/counters/
 bistables/edges as native ops (hal-ir-analysis.md §3, "donor is further ahead").
+**Erratum (2026-12-09, doc-audit)**: `hal-ir-analysis.md` no longer exists; the donor's
+native-op evidence is `docs/modules/compiler/hal-ir-design.md` §2.4 (instruction set:
+timers/counters/bistables/edges present as native ops). Content verified.
 **Ruling**: Standard FBs are implemented as **VM native instructions** in `vm.c`'s existing
 `switch` (R-7 shape preserved: one dispatch, no function-pointer arrays). Time enters as a
 `ctx->now` timestamp written once per cycle by the scheduler — zero syscalls inside the VM.
-Per-instance state stays in signal slots / the register file (the D16-vm-ctx unified model;
-no second C-struct state world).
+Per-instance state stays in signal slots / the register file (the D3/D4 ctx model,
+per-instance; erratum 2026-12-09: this line originally said "D16-vm-ctx", a dangling id
+from a parallel session's D16 collision — the ctx model is D3/D4, and the register file
+layout it relies on is re-ruled by D23; no second C-struct state world).
 **Consequences**:
 - R-1's <= 8 opcode budget is re-ruled for contract v2: target set ~12–14 (add CALL/RET +
   TIMER(sub TON/TOF) + COUNTER(CTU/CTD) + EDGE(R/F_TRIG)); still far below the donor's 34 —
@@ -628,6 +637,8 @@ untouched by this decision.
 4. `EDGE` native op, sub-codes R_TRIG/F_TRIG (D18)
 5. Typed binding declarations, REAL via banked registers, no runtime type checking (S1)
 6. Constant table (literal dedup, donor hal-ir-analysis §5)
+   [erratum 2026-12-09: the file is now `compiler/hal-ir-design.md` §2.3 Constants table
+   + §"the constant may be referenced by multiple LoadConst"; verified]
 Nothing else rides this ticket. IL-semantics items (S/R coils, JMPC) are NOT in v2; they
 belong to the separate, still-open L1 adjudication "IL subset vs ST-only" (D15) and would
 arrive — if ruled in — as a v3 bump.
@@ -707,3 +718,26 @@ urgent events, and urgency then leaks into ad-hoc queue splits.
 61499 golden ticket: same input sequence -> same event sequence, asserted byte-exactly.
 `architecture.md:44` now has a ruling behind it.
 
+## D23: `odi_vm_ctx` register file — pointer to a caller-provided array, re-ruled (2026-12-09)
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication). **Supersedes** D4's
+inline ruling (not its single-threaded premise — that is D3 and stands).
+**Provenance note**: this ruling was given by the maintainer in the 2026-12-09 architecture
+session (item L3-1, ruling A) but was lost from the ledger when a parallel donor-port
+session minted a different D16 (dependency-license gate) and overwrote the doc syncs.
+Re-minted here as D23 because D16's number is permanently taken; the mislabelled
+"D16" references in machine-model.md and D18's body point here.
+**Context**: 61499 requires each FB instance to hold its own VM state; D18 keeps standard-FB
+per-instance state in signal slots. The inline register file fits exactly one VM instance.
+**Ruling**: The register file is a **pointer to a caller-provided array**, not inline in the
+struct. `odi_vm_ctx` holds `odi_reg *reg` (plus pc/flags/signal/code/code_len); the caller
+provides the 16-entry register block. Multiple VM instances coexist per process.
+**Why A**: a single allocation site per instance, and the only form 61499 can use. Changing
+at transcription time costs one edit; changing after `bc.h` + FFI + goldens lands costs
+a second transcription pass downstream.
+**Rejected**: B (keep inline per D4 verbatim) — fits one instance only, and would silently
+reverse the maintainer's explicit ruling. C (record as PIT only) — leaves the CRITICAL
+doc contradiction in the transcription-facing design doc.
+**Impact**: `machine-model.md` §2, `runtime/README.md` rulings table, `architecture.md` Open
+section, `product-roadmap/PLAN.md` §9 row 1, `rte-phase1/PLAN.md` open-risk, and D18's
+"D16-vm-ctx unified model" phrase all update to cite D23. `bc.h` (T3) transcribes a reg
+pointer, not an inline array.

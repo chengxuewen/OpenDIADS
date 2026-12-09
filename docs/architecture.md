@@ -68,7 +68,7 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 |---|---|---|---|
 | L1 | [`modules/compiler/`](modules/compiler/README.md) | `compiler/` (2) | ported; rulings |
 | L2 | [`modules/bc/`](modules/bc/README.md) | none (our hub) | 3 design docs |
-| L3 | [`modules/runtime/`](modules/runtime/README.md) | `runtime/` (8) | ported + 3 design docs |
+| L3/L4 | [`modules/runtime/`](modules/runtime/README.md) | `runtime/` (8) | ported + 3 design docs (dir carries L3 design + L4 donor ports) |
 | L3 | [`modules/hal/`](modules/hal/README.md) | `hal/` (19) | ported |
 | L4 | [`modules/deploy/`](modules/deploy/README.md) | none | rulings |
 | L5 | [`modules/host/`](modules/host/README.md) | none | rulings |
@@ -80,7 +80,8 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 
 ## Open
 
-- `odi_vm_ctx` layout (register file inline vs caller array) — settles when the RTE header
-  is transcribed.
-- MCU scope: full control program, or acquire-and-report only (decides whether L4b exists).
+- `odi_vm_ctx` layout: ruled — register file is a pointer to a caller-provided array
+  (D23, superseding D4's inline form); multiple VM instances coexist.
+- MCU scope: ruled — L4b executes programs but carries no management plane, network or
+  hot update (D17, superseding D6).
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

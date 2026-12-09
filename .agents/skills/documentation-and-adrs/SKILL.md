@@ -9,8 +9,8 @@ notes: "docs and ADR discipline"
 
 ## Overview
 
-- This repo records decisions as **D-series entries in `.agents/memorys/decisions.md`** (English, C17) — there is **no separate `docs/adr/` tree** and there should not be one (one source of truth).
-- Architecture narrative lives in `docs/architecture.md`; environment/tasks in `docs/env.md`. `AGENTS.md` is the generated hub (memory digest + skill directory).
+- This repo records decisions as **D-series entries in `.agents/memorys/decisions.md`** (English, C1) — there is **no separate `docs/adr/` tree** and there should not be one (one source of truth).
+- Architecture narrative lives in `docs/architecture.md`; gate census in `CONSTRAINTS.md`. `AGENTS.md` is the generated hub (memory digest + skill directory).
 - Edits to memory go through `agent-sync` (the hub regenerates); `gate-agents` asserts consistency.
 
 ## When to Use
@@ -41,7 +41,7 @@ notes: "docs and ADR discipline"
 `path:NN` anchors inside a D entry's **Reference** field are snapshots taken at
 adjudication time. `.refinfo/` donors are live clones (PIT-35) - when a re-check
 shows the cited text moved, append a dated note to the SAME Reference line
-(`anchor re-check YYYY-MM-DD: ... at donor HEAD <sha>`; the D71 precedent, and
+(`anchor re-check YYYY-MM-DD: ... at donor HEAD <sha>`; the donor's dated-anchor precedent, and
 the SHA comes from `pixi run refinfo-sync`). NEVER rewrite the original anchor:
 the field is append-only, and a rewrite launders a stale citation into fresh
 truth while silently breaking every reader who verified against the record.
@@ -71,5 +71,5 @@ truth while silently breaking every reader who verified against the record.
 ## References
 
 - `.agents/memorys/decisions.md` — the decision log.
-- `docs/architecture.md`, `docs/env.md`.
+- `docs/architecture.md`, `CONSTRAINTS.md`, `scripts/check.sh --list`.
 - `doc-audit` — consistency audit across docs.

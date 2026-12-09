@@ -1,6 +1,6 @@
 ---
 name: code-review-and-quality
-description: "Code review and quality for this engine: five-axis review, severity labels (Nit/Optional/FYI/Blocking), ~100-line change discipline, adversarial second pass, and C24 commit hygiene. Use when reviewing a diff or PR, before commit, or after a large or risky change."
+description: "Code review and quality for this engine: five-axis review, severity labels (Nit/Optional/FYI/Blocking), ~100-line change discipline, adversarial second pass, and C3 commit hygiene. Use when reviewing a diff or PR, before commit, or after a large or risky change."
 type: process
 notes: "review checklist and quality bar"
 ---
@@ -11,7 +11,7 @@ notes: "review checklist and quality bar"
 
 - The **objective** half of review is already automated: `pixi run fmt/lint/check/test/audit`, `web-check`, and the `gate-*` segments in `pixi run ci`. Do not hand-review what a gate already proves.
 - This skill covers the **subjective** half gates cannot: correctness under inputs they do not exercise, readability, maintainability, boundary to unsafe/FFI, and commit hygiene.
-- The repo's commit discipline is **C24** (conventions): subject <= 72 chars, no `;` double-head, body uses `- ` bullets, atomic commits.
+- The repo's commit discipline is **C3** (conventions): subject <= 72 chars, no `;` double-head, body uses `- ` bullets, atomic commits.
 
 ## When to Use
 
@@ -22,7 +22,7 @@ notes: "review checklist and quality bar"
 
 ## Process (steps + checkpoints + exit)
 
-1. **See the actual diff and its size**: `git diff` / `git diff --cached`. If one change is well over ~100 lines, ask to split it (atomic commits, C24). Checkpoint: you know the file:line surface.
+1. **See the actual diff and its size**: `git diff` / `git diff --cached`. If one change is well over ~100 lines, ask to split it (atomic commits, C3). Checkpoint: you know the file:line surface.
 2. **Run the gates first**: `pixi run fmt/lint/check/test` (+ `audit` on dependency changes, `web-check` on web). A red gate is not a review finding — it is a blocker to fix before review.
 3. **Five axes**, each finding tagged **Blocking / Optional / Nit / FYI** and anchored to `file:line`:
    - Correctness — boundary inputs, error paths, `Result` vs panic, overflow.
@@ -31,7 +31,7 @@ notes: "review checklist and quality bar"
    - Performance — only with measurement; no speculative optimization.
    - Security — untrusted input, unsafe/FFI invariants, secrets, dependency risk.
 4. **Adversarial second pass** on the riskiest hunk: re-read with fresh context (unsafe/FFI/concurrency/API). Ask "what input breaks this?".
-5. **Commit hygiene (C24)**: subject <= 72, no `;`, body `- ` bullets, one logical change per commit.
+5. **Commit hygiene (C3)**: subject <= 72, no `;`, body `- ` bullets, one logical change per commit.
 6. **Exit condition**: every Blocking finding resolved or explicitly deferred with a reason; gates green; the findings list (file:line + severity + resolution) recorded as evidence.
 
 ## Rationalizations (anti-excuse)
@@ -51,7 +51,7 @@ notes: "review checklist and quality bar"
 - Nit-bombing a diff with no severity distinction.
 - Approving without running the gates.
 - A diff far larger than ~100 lines treated as one reviewable change.
-- A commit subject over 72 chars, or with a `;` double-head (violates C24).
+- A commit subject over 72 chars, or with a `;` double-head (violates C3).
 
 ## Verification (evidence)
 
@@ -61,7 +61,7 @@ notes: "review checklist and quality bar"
 
 ## References (read on demand)
 
-- `.agents/memorys/conventions.md` — C24 commit discipline and other C rules.
+- `.agents/memorys/conventions.md` — C3 commit shape and other C rules.
 - `.agents/skills/security-hardening/SKILL.md` — deep security review (this skill = breadth).
 - `.agents/skills/code-simplification/SKILL.md` — Rule of 500 / Chesterton's Fence.
-- `docs/env.md` — gate/task reference.
+- `CONSTRAINTS.md` / `scripts/check.sh --list` — gate census (this repo has no docs/env.md).

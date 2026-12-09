@@ -16,8 +16,8 @@ Most projects have three distinct API contract surfaces:
 | Boundary | Form | Typical Location | Contract |
 |----------|------|----------|----------|
 | **Internal module traits/interfaces** | Language-level interfaces | Core library modules | Signature stability |
-| **C ABI surface** | `extern "C"` symbols + handwritten header | `bindings/c/include` + cpp / wasm mirrors | signature parity across header ↔ hpp ↔ wasm |
-| **REST API** | OpenAPI spec | `docs/openapi.yaml` | Schema + validation |
+| **C ABI surface** | `extern "C"` symbols + handwritten header | `include/opendiads_bc.h` (RTE repo) + Rust FFI layers (T-2) | signature parity across header ↔ hpp ↔ wasm |
+| **REST API** | OpenAPI spec | (none yet — create when a REST surface lands) | Schema + validation |
 
 ## Design Protocol
 
@@ -88,7 +88,7 @@ Rules:
 **REST API Contract (OpenAPI 3.0.3):**
 
 ```yaml
-# docs/openapi.yaml
+# docs/openapi.yaml (create this file when a REST surface lands; none exists yet)
 paths:
   /api/health:
     get:
@@ -163,7 +163,7 @@ No circular dependencies. The protocol module is the leaf every other module may
 ```
 [ ] Trait change:    cargo doc --no-deps -p <crate>   (docs compile, signatures reviewed)
 [ ] WS protocol:     cargo test -p <protocol-crate>   (serde roundtrip tests)
-[ ] REST API:        python3 -c "import yaml; yaml.safe_load(open('docs/openapi.yaml'))"
+[ ] REST API:        python3 -c "import yaml; yaml.safe_load(open('docs/openapi.yaml'))"  # only if that file exists (none yet)
 [ ] E2E:             client → WS → server → WS → client round-trip scripts pass
 ```
 
@@ -201,7 +201,7 @@ No circular dependencies. The protocol module is the leaf every other module may
 | Skill | Relationship |
 |-------|-------------|
 | `context-engineering` | Which module gets which protocol change |
-| `test-harness` | Generate serde roundtrip + E2E test skeletons |
+| `rust-testing` | Test skeletons (test-harness not ported here) |
 | `security-hardening` | Scan for hardcoded ports/URLs in new endpoints |
 | `think-before-act` | Contract review BEFORE implementation |
 

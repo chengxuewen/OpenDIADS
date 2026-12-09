@@ -296,7 +296,7 @@ Also: an edit `replace` consumes the ENTIRE anchored line range - changing a fra
 
 ### 24. Match verification scope to change scope -- the full gate is not a ritual (PIT round, user aborted twice)
 
-**Rule**: before invoking `scripts/check.sh` (the D50 local gate - seconds), classify what changed:
+**Rule**: before invoking `scripts/check.sh` (the local gate, scripts/check.sh - seconds), classify what changed:
 `git diff --cached --name-only | grep -vE '\.md$|^\.agents/'` -- if EMPTY, the change is
 docs/memory-only: run ONLY the affected convention block(s) verbatim from conventions.md
 (seconds each). The full gate belongs to code-touching commits, pre-session-close, and phase

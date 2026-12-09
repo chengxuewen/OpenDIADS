@@ -45,7 +45,7 @@ The Feature Implementation Workflow describes the development pipeline: research
    - Write tests first (RED)
    - Implement to pass tests (GREEN)
    - Refactor (IMPROVE)
-   - Verify coverage against the staged gate (D50)
+   - Verify coverage: cargo test green (coverage gate lands with the first crates)
 
 3. **Code Review**
    - Use **code-reviewer** agent immediately after writing code

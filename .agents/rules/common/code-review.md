@@ -42,7 +42,7 @@ Before marking code complete:
 - [ ] No hardcoded secrets: run the secret grep from `security.md` Runnable Check, or `/security-hardening`
 - [ ] No dbg!/console.log: `grep -r 'dbg!(' crates/` must return 0
 - [ ] Tests exist: `cargo test --workspace`
-- [ ] Coverage against the current gate (D79/D90): `pixi run -e cov cargo llvm-cov` - 80% hard at stage boundaries, D84 boundary-exclusions apply
+- [ ] Coverage: `cargo test --workspace` green (no llvm-cov gate exists here yet; see CONSTRAINTS.md gate census)
 - [ ] Coverage judged (not a bare zero count without a positive control)
 
 ## Security Review Triggers
@@ -84,7 +84,7 @@ Use these project skills for code review:
 2. Check security checklist first
 3. Review code quality checklist
 4. Run relevant tests
-5. Verify coverage against the current gate (D79/D90, pixi-routed)
+5. Verify coverage: cargo test green; coverage gate lands with the first crates
 6. Use appropriate agent for detailed review
 7. Use the `code-reviewer` role for a five-axis verdict; every finding carries a reproducible command
 ```

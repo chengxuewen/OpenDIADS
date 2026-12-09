@@ -119,7 +119,7 @@ Before submitting work touching multiple languages/modules:
 |-------|-------------|
 | `think-before-act` | Context selection IS part of its "investigate before acting" discipline |
 | `api-interface-design` | Context-engineering informs protocol contracts |
-| `test-harness` | Cross-module testing needs correct per-module context |
+| `rust-testing` | Cross-module testing needs correct per-module context (test-harness not ported) |
 | `lesson-memory` (C9) | New multi-language pitfalls → write to `pitfalls.md` |
 
 ## Boundary: skill selection belongs to `skill-router`

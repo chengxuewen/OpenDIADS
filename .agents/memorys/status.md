@@ -9,7 +9,7 @@
 | Name | **OpenDIADS** — Open Distributed Industrial Automation Development System |
 | Chinese | 开源分布式工业自动化开发系统 <!-- c1:allow:trigger --> |
 | Tagline | *One program. Simulator and steel.* |
-| This repo | Main repo: Rust toolchain + host extensions (8 compilers, dap-adapter, agent, runtime-client, amw-zenoh, modbus, hart) |
+| This repo | Main repo: Rust toolchain + host extensions (6 IEC 61131-3 compilers + G-code, dap-adapter, agent, runtime-client, amw-zenoh, modbus, hart) |
 | Sibling | `OpenDIADS-RTE` — independent C89 runtime core repo (GJB 5369 + MISRA C:2004) |
 | Stack | Rust core; pixi + cargo primary, native + npm fallback |
 | Git | master; history via `git log` (volatile counts not recorded here) |
@@ -18,18 +18,19 @@
 
 Agent-governance port: **P1 skeleton + P2 core landed** (product code not started).
 RTE Phase 1: **ruled, blocked on the manually-wired `3rdparty/OpenDIADS-RTE` submodule**.
-Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R11),
+Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
 Product plan of record: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
-Decisions D1, D2 minted in `.agents/memorys/decisions.md`.
+Decisions D1-D23 minted in `.agents/memorys/decisions.md` (D16-D23: 2026-12-09
+architecture session; D23 supersedes D4's inline register file).
 
 ## Modules
 
 | Module | What |
 |---|---|
-| agent layer | `.agents/` single source -> generated host layers; 12 skills, 9 roles (2 deferred), 3 teams |
+| agent layer | `.agents/` single source -> generated host layers; 29 skills, 9 roles (2 deferred), 3 teams |
 | product | not started; Rust workspace crates land after the governance layer stable |
 | module docs | donor tree mirrored: 41 translated docs + per-layer READMEs under `docs/modules/` |
 
@@ -50,10 +51,10 @@ Decisions D1, D2 minted in `.agents/memorys/decisions.md`.
 | serena env | `pixi install -e serena` | installed (python 3.13 + serena-agent 2.1.0) (2026-12-08) |
 | MCP flat-shape key | `mcp{}` uses `enabled` (not `disabled`) | all 4 uniform; websearch `enabled:false` (2026-12-08) |
 | generator tests | `python3 scripts/agents/test_agents.py` | 4 tests pass; sabotage -> 2 red (2026-12-08) |
-| skill set | `python3 scripts/agents/skills-links.py check` | 29 skills, 0 finding (2026-12-08) |
+| skill-lint | `python3 scripts/agents/skills-links.py check` | 29 skills, 0 finding (2026-12-09) |
 | entry contract | `bash scripts/check-entry.sh` | pass; bad-mode + native-forward + pixi-required negatives observed red (2026-12-08) |
 | manifest discipline | `python3 scripts/agents/check-manifest.py` | pass, red observed on pixi drift + per-crate version (2026-12-08) |
-| skill-lint | `python3 scripts/agents/skills-links.py check` | 12 skills, 0 finding (2026-12-08) |
+
 | agent-lint | `python3 scripts/agents/agent-lint.py` | 9 roles, teams ok, 0 finding (2026-12-08) |
 | MCP full-rewrite negative | ghost server inject -> check red -> sync -> green | pass (2026-12-08) |
 

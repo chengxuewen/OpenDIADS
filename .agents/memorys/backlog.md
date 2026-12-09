@@ -33,8 +33,9 @@
 
 | # | Item | Action | Status |
 |---|---|---|---|
-| A | P1 batch 2 | generator (`scripts/agents/`), `opencode.json` instructions[], common rules, first gates | pending |
-| B | P1 batch 3 | shell-triad, `3rdparty/` dir, `check.sh --list` + legs, CI mirror, docs index | pending |
-| C | P2 | curated 12 skills + TRIGGERS + skill-lint; 8 roles + teams; tool-routing lock; hooks | pending |
-| D | P3 | first `3rdparty/*` submodule + pin gate; env manifest (pixi+cargo, native+npm fallback) | pending |
-| E | RTE repo track | MISRA/JGB licensing probe (R8); C89 skeleton | deferred (separate repo) |
+| E | RTE repo track | MISRA/GJB licensing probe (R8); C89 skeleton | deferred (separate repo) |
+| F | R-11 feasibility page | cppcheck + gcov negative-result record | owed when the RTE submodule lands (rte-phase1 T13) |
+| G | present-state / vision pages | F-3 split: present page carries only gated claims | owed when present-state content exists (P1 exit) |
+
+(A-D re-listed batches already recorded in the Done anchor above; removed 2026-12-09,
+doc-audit, to stop re-proposing landed work. MISRA/JGB typo fixed in the same pass.)

@@ -40,8 +40,8 @@ sub-selector. Why:
   compiles to a jump table in the compiler's control.
 - **Debuggable.** A switch is steppable and settable in a debugger without symbol games.
 
-The cost: adding an opcode means editing the switch. That cost is accepted; the opcode set
-is small (7) and frozen.
+The cost: adding an opcode means editing the switch. That cost is accepted; v1 is small
+(7) and frozen; contract v2 grows the set to ~12-14 (D18/D19) — the switch grows with it.
 
 ## 4. Why the runtime owns the capability table
 

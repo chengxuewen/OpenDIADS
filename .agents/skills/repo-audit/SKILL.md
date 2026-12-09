@@ -1,6 +1,6 @@
 ---
 name: repo-audit
-description: Whole-repo 10-domain engineering audit + six-asset governance inventory (2D) + increment table (3D) + gatekeeper pass + ecosystem scan; formerly ecosystem-scan.
+description: Whole-repo 10-domain engineering audit + six-asset governance inventory (2D) + increment table (3D) + gatekeeper pass + ecosystem scan.
 ---
 
 # repo-audit — Whole-Repo Engineering Audit + Ecosystem Scan
@@ -20,7 +20,7 @@ description: Whole-repo 10-domain engineering audit + six-asset governance inven
 - `/repo-audit full` -- deep scan (auto-escalated on first run or after >5 Quick runs)
 - `/repo-audit report` -- view the last scan report
 - `/repo-audit <domain>` -- single-domain deep dive (skills|rules|mcp|scripts|docs|book|cli|tests|structure|naming)
-- `/ecosystem-scan ...` -- compatibility alias for every form above (retire after a grace period)
+- (alias `/ecosystem-scan ...` was retired; use `/repo-audit`) -- compatibilitr a grace period)
 
 ## The 10 Audit Domains
 
@@ -387,7 +387,7 @@ Replace the variables:
 - package manager: pixi -> {your package manager}
 - memory path: .agents/memorys/ -> {your memory path}
 - gate list: pixi.toml `ci = { depends-on = [...] }` -> {your gate list}
-- entry docs: AGENTS.md + docs/env.md -> {your entry docs}
+- entry docs: AGENTS.md + docs/architecture.md + CONSTRAINTS.md -> {your entry docs}
 ```
 
 ## Boundary with doc-audit

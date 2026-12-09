@@ -26,6 +26,13 @@ present-state vs vision discipline.
 - Decision ids `D92`/`D94`/`D99` and cross-references `§3.x`/`§6.x` inside the translated
   files are the donor's decision numbers, quoted for provenance — they are not OpenDIADS
   decisions.
+- **D1-D22 id collision**: the donor corpus (and the ported `docs/modules/` translations)
+  cites its own decision ids in the same D1-D22 range as this repo's ledger
+  (`.agents/memorys/decisions.md`), with different rulings per number (e.g. donor `D16` =
+  industrial QoS vs local `D16` = dependency-license gate; donor `D22` = ST Compiler vs
+  local `D22` = event-queue ordering). The ONLY source of truth for local rulings is
+  `.agents/memorys/decisions.md` — a bare `D{n}` inside `docs/reference/**` or
+  `docs/modules/**` translated prose is donor provenance, never a local ruling.
 
 ## Corpus (48 translated files)
 

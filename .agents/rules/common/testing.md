@@ -1,11 +1,11 @@
 # Testing Requirements
 
-## Test Coverage: current gate (D79/D84/D90; D50 ladder retired at the Stage-2 boundary)
+## Test Coverage: no coverage gate yet (cargo-test green is the current bar; the coverage gate lands with the first crates)
 
 80% hard is ACTIVE, measured at stage/acceptance boundaries; runtime bins + fixture
-crates are boundary-excluded from the denominator (D84 - naive whole-workspace totals
+crates are boundary-excluded from the denominator (donor precedent; no local equivalent yet
 false-FAIL; the metric definition is part of the claim).
-Tool: `pixi run -e cov cargo llvm-cov` (tarpaulin successor - faster, maintained).
+Tool: cargo test --workspace (pixi-routed); a coverage tool is chosen when the first crates land.
 
 Test Types (ALL required):
 1. **Unit Tests** - Individual functions, utilities, components
@@ -20,7 +20,7 @@ MANDATORY workflow:
 3. Write minimal implementation (GREEN)
 4. Run test - it should PASS
 5. Refactor (IMPROVE)
-6. Verify coverage against the staged gate (D50)
+6. Verify coverage: cargo test --workspace green
 
 ## Troubleshooting Test Failures
 
@@ -65,7 +65,7 @@ test('falls back to substring search when Redis is unavailable', () => {})
 
 Any metric an agent reports (coverage %, test totals, timing) gets RE-COMPUTED with the
 orchestrator's own parser before it can move a gate - the S2-M4 "core 81.33" was a
-different aggregation, rejected; the honest 78.52 kept the D84 hook armed until real
+different aggregation, rejected; the honest 78.52 kept the hook armed until real
 payment. The metric definition is part of the claim.
 
 ## Zero-count assertions need a positive control first
@@ -83,7 +83,7 @@ assertion; no control, no claim.
 # Verify: tests pass (pixi-routed; native fallback below when pixi is absent)
 pixi run cargo test --workspace
 cargo test --workspace
-# Verify: coverage (boundary exclusions per D84)
-pixi run -e cov cargo llvm-cov --workspace 2>/dev/null || echo "llvm-cov not installed (gate per D79/D90)"
+# Verify: coverage (boundary exclusions per the donor precedent)
+pixi run cargo test --workspace 2>/dev/null || cargo test --workspace 2>/dev/null || echo "cargo unavailable (native fallback)"
 cargo tarpaulin --workspace 2>/dev/null || echo "tarpaulin not installed"
 ```

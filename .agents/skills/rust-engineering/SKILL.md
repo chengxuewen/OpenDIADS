@@ -2,14 +2,14 @@
 name: rust-engineering
 description: "Rust engineering workflow for the OpenDIADS workspace: fmt/clippy/test/deny gates, unsafe and C ABI review, MSRV/edition awareness, and property tests. Use when writing, reviewing, or debugging Rust in crates/, examples/, test-bundles/, or when a Rust change must pass the local quality gates before commit."
 type: rust
-notes: "workspace gates, unsafe/C ABI review, MSRV 1.88"
+notes: "workspace gates, unsafe/C ABI review, MSRV from Cargo.toml (currently 1.85)"
 ---
 
 # Rust Engineering (this workspace)
 
 ## Overview
 
-- This repo is a **Cargo workspace**: `edition = "2024"`, `rust-version = "1.88.0"`, members `crates/opendiads-*` + `examples` + `test-bundles/rs/*`; the C ABI lives in `opendiads-core` and `contracts/`.
+- The workspace manifest is virtual today (`members = []`, `rust-version = "1.85"`); product crates land later. Read `Cargo.toml` for live truth — never guess; the C ABI lives in `opendiads-core` and `contracts/`.
 - The toolchain is provided by **pixi** only (mise/rust-toolchain retired in B4). Quality gates are pixi tasks, not ad-hoc commands.
 - This skill is the **execution workflow**. The *knowledge* (style, patterns, security, testing, hooks) lives in `.agents/rules/rust/*.md` — read the relevant file(s) instead of duplicating them here.
 - Before asserting any version/edition, **read the file** (`Cargo.toml`); never guess.
@@ -47,7 +47,7 @@ notes: "workspace gates, unsafe/C ABI review, MSRV 1.88"
 | "I'll run clippy later" | `lint` is `-D warnings`; CI fails on any warning. Run it now. |
 | "`#[allow(dead_code)]` is harmless" | It hides real debt; justify it or remove the code. |
 | "fmt is cosmetic" | `pixi run fmt` is a gate; failing fmt blocks the commit. |
-| "MSRV is probably fine" | Read `Cargo.toml` `rust-version` (1.88.0) and run `pixi run -e msrv cargo check --workspace`; do not guess. |
+| "MSRV is probably fine" | Read `Cargo.toml` `rust-version` (currently 1.85) and run `cargo check --workspace`; do not guess. |
 | "unsafe is obvious here" | Every `unsafe` needs `// SAFETY:` + a reviewer-visible invariant. |
 | "skip the slow test" | The gate runs `pixi run test`; a silently skipped test is a red flag. |
 
@@ -73,4 +73,4 @@ notes: "workspace gates, unsafe/C ABI review, MSRV 1.88"
 - `.agents/rules/rust/security.md` — unsafe/FFI/untrusted input.
 - `.agents/rules/rust/testing.md` — unit/property/insta patterns (`proptest` available).
 - `.agents/rules/rust/hooks.md` — lifecycle/hooks conventions.
-- `docs/env.md` — toolchain and gate reference (pixi tasks, `ci` segments).
+- `CONSTRAINTS.md` + `scripts/check.sh --list` — gate census; pixi tasks single-source in `pixi.toml`.

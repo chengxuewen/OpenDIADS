@@ -42,7 +42,7 @@ All eight are full translations (brand normalised to OpenDIADS).
 | Question | Ruling | Decision |
 |---|---|---|
 | Startup thread model | Single-threaded first | D3 |
-| `odi_vm_ctx` register layout | Inline in the struct | D4 |
+| `odi_vm_ctx` register layout | Pointer to a caller-provided array | D4, superseded by D23 |
 | Capability table | Static declaration | D5 |
 
 ## Dependencies

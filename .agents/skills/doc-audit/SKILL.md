@@ -9,9 +9,9 @@ Full audit of the project documentation system: doc consistency, decision verifi
 
 **Philosophy**: an audit is not nitpicking — it pays down debt. Documentation debt is as dangerous as code debt.
 
-> **OpenDIADS scope (2026-10-30)**: audit the real canon: `docs/whitepaper.md`,
+> **OpenDIADS scope (2026-12-09)**: audit the real canon: `.refinfo/OpenDIADS-whitepaper.md` (read-only),
 > `docs/architecture.md` + `docs/modules/00-11`, root `README.md`/`AGENTS.md`/`SKILL.md`,
-> `docs/sdd/`, stage/wave plans, `docs/capability-ledger.md`, `docs/env.md`, contract
+> stage/wave plans, `CONSTRAINTS.md` (gate census), contract
 > originals, bindings, and `.agents/memorys/` (C0-C5 / D / PIT — probe live high-water,
 > never hardcount). `docs/reference/` is excluded as frozen external evidence.
 > There is no rendering/UI surface; gate-prose is deferred, so use gate-docs/spec-trace.
@@ -60,7 +60,7 @@ Verify how decisions D1-Dx in `decisions.md` landed in the architecture docs, im
 ### 2. Doc consistency
 Verify concept-level consistency across the real doc set:
 `whitepaper.md ↔ architecture.md ↔ README (§Development Status) ↔ AGENTS.md`, with
-`docs/sdd/` as the contract layer and `docs/reference/` **excluded** (frozen external
+`docs/contracts/` as the contract layer and `docs/reference/` **excluded** (frozen external
 evidence snapshots -- their claims are dated on purpose).
 
 **Scope note (gates-first)**: numeric and structural drift (clause counts, heading
@@ -97,7 +97,7 @@ over here when it finds a semantic inconsistency.
 ### 4. Gap optimization
 Scan for missing key documents/design sections without re-litigating functional scope.
 
-**Core questions** (anchor on stage/wave plans, `docs/capability-ledger.md`, and the
+**Core questions** (anchor on stage/wave plans and the
 backlog; there is no rendering/UI surface):
 - Contract/docs gaps: missing SDD clauses, stale capability-ledger rows, or unowned
   cross-references?
@@ -245,7 +245,7 @@ Next suggestion: [issue-dense area]
 
 ---
 
-## Division of labor with repo-audit (formerly ecosystem-scan)
+## Division of labor with repo-audit
 
 | Dimension | repo-audit | doc-audit |
 |------|:---:|:---:|

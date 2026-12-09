@@ -24,8 +24,8 @@ The context holds:
 | `code_len` | for bound checks |
 
 The layout (register file inline vs pointer to a caller array) is ruled: the register file
-lives in a caller-provided array (D16), so one `odi_vm_ctx` can address a shared register
-block and multiple VM instances coexist. See D16.
+lives in a caller-provided array (D23, superseding D4's inline form), so one `odi_vm_ctx`
+addresses a shared register block and multiple VM instances coexist. See D23.
 
 ## 3. Address space
 

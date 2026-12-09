@@ -24,7 +24,7 @@ notes: "systematic debugging and recovery"
 
 1. **Reproduce deterministically**:
    - Rust: `cargo test <name> -- --nocapture`, `RUST_BACKTRACE=1`; narrow with `-p <crate>`.
-   - Web: `pixi run web-check`; inspect `examples/wasm/common.js` heartbeat + the page beacon / `VE_GATE_FRAMES`.
+   - Web: no web surface exists in this repo yet (donor example removed); browser-facing work waits for the Studio track.
    - Checkpoint: you can make it fail on demand (or prove nondeterminism with a rate).
 2. **Localize the layer**: is it core / ffi / wasm / web / a gate script? Read the failing gate's script (e.g. `scripts/web-build.sh`, `gate-abi`).
 3. **Narrow with bisection / minimal input**: shrink the repro (smallest scene, single frame, one page); for regressions, `git bisect` when the change window is known.
@@ -56,11 +56,11 @@ notes: "systematic debugging and recovery"
 
 - The exact command that fails before and passes after (paste both).
 - The regression test: name + proof it fails without the fix.
-- For web: `pixi run web-check` output + the beacon/heartbeat sample for the affected page.
+- For web: n/a in this repo (no web surface yet).
 
 ## References (read on demand)
 
 - `.agents/rules/rust/testing.md` — unit/property/snapshot patterns (`proptest`, `insta`).
 - `.agents/rules/rust/patterns.md` — error propagation, panic vs Result.
 - `scripts/web-build.sh` + `pixi.toml` `web-check` — web gate.
-- `docs/env.md` — toolchain + `ci` segment reference.
+- `CONSTRAINTS.md` + `scripts/check.sh --list` — gate census (this repo has no docs/env.md).

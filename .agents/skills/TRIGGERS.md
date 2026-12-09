@@ -6,8 +6,8 @@
 | Intent | Trigger phrases | Owning skill | Hand-off / non-goal |
 |---|---|---|---|
 | Investigate before a non-trivial action | `think first`, `should we act`, `is it possible` | `think-before-act` | One-at-a-time ruling -> adjudication-walkthrough (P2); multi-role review -> expert-panel-review (P2) |
-| Write a failing test first | `write a test`, `red green`, `tdd` | `test-driven-development` | Coverage skeleton -> test-harness (P2) |
-| Reproduce and fix a failure | `fix this`, `debug`, `it does not work` | `debugging-and-error-recovery` | Whether to act -> think-before-act; performance -> performance-optimization |
+| Write a failing test first | `write a test`, `red green`, `tdd` | `test-driven-development` | Coverage -> rust-testing (no test-harness skill here) |
+| Reproduce and fix a failure | `fix this`, `debug`, `it does not work` | `debugging-and-error-recovery` | Whether to act -> think-before-act; performance -> none (no performance-optimization skill here) |
 | Review a diff or merge verdict | `review this`, `code review`, `merge verdict` | `code-review-and-quality` | Deep security -> security-hardening |
 | Audit and harden security | `security audit`, `hardcoded secret`, `owasp` | `security-hardening` | Full change verdict -> code-review-and-quality |
 | Land a change in slices | `slice by slice`, `multi-crate`, `incremental` | `incremental-implementation` | Test first -> test-driven-development; contract -> api-interface-design |
@@ -24,16 +24,16 @@
 | Simplify hard-to-hold code | `simplify`, `reduce complexity`, `dead code` | `code-simplification` | Review result -> code-review-and-quality; bulk rewrite -> ast-grep-rewrites |
 | Ground external usage in official docs | `official docs`, `which version`, `api usage` | `source-driven-development` | Contract design -> api-interface-design |
 | Borrow before building | `reuse first`, `do we already have`, `before writing new` | `reuse-first` | Approval -> think-before-act |
-| Release / tag / rollback | `release`, `tag`, `rollback` | `shipping-and-launch` | Pipeline -> ci-cd-automation; security -> security-hardening |
+| Release / tag / rollback | `release`, `tag`, `rollback` | `shipping-and-launch` | Pipeline -> build-ci role; security -> security-hardening |
 | Retire a public surface | `deprecate`, `migrate off`, `remove api` | `deprecation-and-migration` | New contract -> api-interface-design; release -> shipping-and-launch |
-| Add logs / metrics / traces | `observability`, `metrics`, `tracing`, `alert` | `observability-and-instrumentation` | Tuning -> performance-optimization; one failure -> debugging-and-error-recovery |
+| Add logs / metrics / traces | `observability`, `metrics`, `tracing`, `alert` | `observability-and-instrumentation` | Tuning -> none (no performance-optimization skill here); one failure -> debugging-and-error-recovery |
 | Compress a plan to a brief | `plan brief`, `one screen plan`, `plan brief` | `plan-brief` | Audit plan -> doc-audit; repo scan -> repo-audit |
 | Execute a plan via subagents | `dispatch subagents`, `parallel delivery` | `parallel-subagent-delivery` | Slicing -> incremental-implementation; review -> expert-panel-review |
 | Port a ruled external mechanism | `port mechanism`, `land the ruled pattern` | `mechanism-porting` | Discovery -> repo-audit; adopt? -> think-before-act |
 | Author or retire a skill | `new skill`, `add skill`, `retire skill` | `skill-authoring` | Routing confusion -> skill-router; skill audit -> repo-audit |
 | Rust gates / unsafe / ABI baseline | `rust gates`, `clippy`, `msrv`, `c abi review` | `rust-engineering` | Idioms -> rust-patterns; tests -> rust-testing |
 | Idiomatic Rust patterns | `rust pattern`, `ownership`, `error handling rust` | `rust-patterns` | Gate baseline -> rust-engineering; tests -> rust-testing |
-| Rust tests / coverage | `rust test`, `property test`, `coverage` | `rust-testing` | Skeleton -> test-harness; diagnose -> debugging-and-error-recovery |
+| Rust tests / coverage | `rust test`, `property test`, `coverage` | `rust-testing` | Coverage -> rust-testing; diagnose -> debugging-and-error-recovery |
 
 ## Rules
 

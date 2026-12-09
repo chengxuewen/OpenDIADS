@@ -4,6 +4,11 @@
 > listed here with its source path, translation mode, and line counts. `NOTICE` points
 > here. Gate leg `scripts/gate-provenance.sh` checks the ledger and the tree agree in
 > both directions.
+>
+> **Id collision note**: the ported prose cites the donor's own decision ids in the
+> D1-D22 range, which collides with this repo's local ledger. A bare `D{n}` in ported
+> prose is donor provenance; local rulings live only in `.agents/memorys/decisions.md`
+> (see `docs/reference/README.md` disclosure).
 
 ## Why this exists
 

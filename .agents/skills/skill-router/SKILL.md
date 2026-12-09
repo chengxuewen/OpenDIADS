@@ -26,7 +26,7 @@ Read the user message and classify as:
 | **Refactor** | "refactor" / "optimize" / "simplify" / "clean up" | `/think-before-act` + `/ai-slop-cleanup` |
 | **Impact** | "who implements" / "what breaks if" / "call chain" | `/lsp-code-analysis` (layer unknown -> `/repo-triage` first) |
 | **Design** | "design" / "architecture" / "approach" / "how to" | `/think-before-act` + `/api-interface-design` |
-| **Test** | "test" / "E2E" / "coverage" | `/test-driven-development` + `/test-harness` |
+| **Test** | "test" / "E2E" / "coverage" | `/test-driven-development` + `/rustarness` |
 | **Adjudication** | "裁决逐项过" / "一个个来" / "decide between options" / "walk the options" | `/adjudication-walkthrough` | <!-- c1:allow:trigger -->
 | **Audit** | "audit" / "review repo" / "docs drift" / "scan ecosystem" | `/doc-audit` for docs/decisions; `/repo-audit` for whole-repo engineering |
 | **Authoring** | "new skill" / "add a skill" / "skill registry" | `/skill-authoring` |

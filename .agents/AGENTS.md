@@ -25,10 +25,9 @@ generated, never hand-edited (conventions C4).
 │   ├── backlog.md              # agent-system track only, on-demand
 │   └── history-archive.md      # full history log (on-demand; status.md keeps a pointer)
 ├── rules/
-│   ├── common/                 # 15 common rules (mounted: the always-on set)
-│   ├── rust/                   # Rust pack (mounted: this repo = Rust toolchain)
-│   └── <other>/                # cpp/dart/golang/java/kotlin/perl/php/python/swift/
-│                               #   typescript/web — on disk, mounted on a named trigger
+│   ├── common/                 # 16 common rule files (mounted: the always-on set)
+│   └── rust/                   # Rust pack, 5 files (mounted: this repo = Rust toolchain)
+│                               #   (no other language packs on disk today)
 ├── skills/                     # curated skill dirs + TRIGGERS.md (registry by agents sync)
 ├── agents/                     # derived roles (P2)
 └── teams/                      # orchestration-intent teams (P2)

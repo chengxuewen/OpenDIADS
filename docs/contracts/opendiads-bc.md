@@ -129,7 +129,7 @@ A golden case is four files sharing a stem:
 The `.hex` file is ASCII hex, one instruction per line, 4 bytes per line, no `0x` prefix:
 
 ```
-4f 44 01 00 24 00 00 00 <code_sum 4 bytes>   <- header line
+4f 44 01 00 LL LL LL LL <code_sum 4 bytes>   <- header line (LL = code_len, little-endian; 24 here is the worked example's, 0x20 in section 8)
 01 00 05 00                                  <- instruction 0
 ...
 ```

@@ -11,10 +11,10 @@ description: "Observability and instrumentation for OpenDIADS: the kernel Observ
 
 OpenDIADS's observability floor is in the kernel, not in a web page:
 
-- `crates/opendiads-core/src/observability.rs` owns the bounded event ring and the
+- (donor surface; no local source yet) the bounded event ring design and the
   counter/event records.
-- `crates/opendiads-core/src/logger.rs` is the structured logger that feeds the ring.
-- `crates/opendiads-runtime` ships `opendiads-debug-reader`, a read-only consumer of
+- the structured logger that feeds the ring (donor surface; no local source yet).
+- the debug-reader concept (donor surface; no local crate yet): a read-only consumer of
   snapshot / events / ledger data.
 - `scripts/demo-wave2-reader.sh` is the executable proof that the reader sees kernel
   state after the host has run.
@@ -65,8 +65,8 @@ invent a parallel telemetry gate.
 
 ## References (read on demand)
 
-- `crates/opendiads-core/src/observability.rs` — ring, counters, snapshot/events.
-- `crates/opendiads-core/src/logger.rs` — structured logger.
-- `crates/opendiads-runtime/src/debug_reader.rs` — read-only reader.
+- donor `observability.rs` — ring, counters, snapshot/events (no local source yet).
+- donor `logger.rs` — structured logger (no local source yet).
+- donor `debug_reader.rs` — read-only reader (no local source yet).
 - `scripts/demo-wave2-reader.sh` — executable reader proof.
 - `docs/modules/09-observability-debug.md` — the design note.
