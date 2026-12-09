@@ -1,31 +1,281 @@
 ---
 name: doc-audit
-description: "Document and architecture audit: parallel checks of self-consistency, completeness, gaps, and optimization across architecture docs, plans, memory, and AGENTS.md. Use when docs may have drifted from code or from each other."
+description: "Project documentation and architecture audit. Checks self-consistency, completeness, gaps, and optimization opportunities across architecture docs, design docs, and decision records in parallel. Confirms every finding with the user interactively, item by item, listing details, options with pros/cons, sources, impact, recommendation. Supports team mode (large audits) and background-agent mode (lightweight checks). Use when docs drift from reality, a decision needs verification, or before a Phase transition."
 ---
 
-# doc-audit — Document & Architecture Audit
+# Document & Architecture Audit
 
-> Docs are a surface with a gate; audit them like code.
+Full audit of the project documentation system: doc consistency, decision verification, agent infrastructure, reference benchmarking.
 
-## Checks
+**Philosophy**: an audit is not nitpicking — it pays down debt. Documentation debt is as dangerous as code debt.
 
-- **Self-consistency**: counts, ids (D/C/PIT), paths cited in prose vs the actual tree.
-- **Completeness**: every plan registered in the index; every decision referenced where claimed.
-- **Gaps**: a claim with no source (`file:line`), a dead path, a stale "TODO" that shipped.
-- **Optimization**: duplicated prose, over-long status files past their size cap.
+> **OpenDIADS scope (2026-10-30)**: audit the real canon: `docs/whitepaper.md`,
+> `docs/architecture.md` + `docs/modules/00-11`, root `README.md`/`AGENTS.md`/`SKILL.md`,
+> `docs/sdd/`, stage/wave plans, `docs/capability-ledger.md`, `docs/env.md`, contract
+> originals, bindings, and `.agents/memorys/` (C0-C5 / D / PIT — probe live high-water,
+> never hardcount). `docs/reference/` is excluded as frozen external evidence.
+> There is no rendering/UI surface; gate-prose is deferred, so use gate-docs/spec-trace.
 
-## Procedure
+---
 
-1. Fresh-eyes passes in parallel by domain (memory / plans / architecture / AGENTS hubs).
-2. Each finding: location, what disagrees with what, evidence.
-3. Rank; do not rewrite docs in the audit pass.
+## Entry: audit type
 
-## Anti-patterns
+### `/doc-audit` (no arguments)
+Pops up the audit-type menu:
 
-- Quoting a stale doc as truth without checking the code.
-- Registering a doc-move without the index update in the same commit.
+```
+[1] Full audit — all 5 dimensions (default)
+[2] Decision verification — how well decisions.md landed
+[3] Doc consistency — arch ↔ modules ↔ sub-docs cross-check
+[4] Agent system — .agents/ rules/skills/memory self-consistency
+[5] Gap optimization — security/reliability/ops sweep
+[6] Phase audit — Phase progress vs reality
+```
 
-## Hand-off
+### `/doc-audit full`
+Starts the full audit directly, skipping the menu. Equivalent to `[1] Full audit`.
 
-- Durable decision fix -> `documentation-and-adrs`.
-- Whole-repo sweep -> `repo-audit`.
+### `/doc-audit quick-fix`
+Checks only LOW/MEDIUM issues and fixes them automatically, without entering interactive
+review. **Guard rails** (this is the only path that writes memorys without a human in
+the loop):
+- NEVER auto-edit `.agents/memorys/decisions.md` or the history paragraphs of
+  `status.md` -- append-only contract; report the needed change instead.
+- Auto-fix allowlist: docs/*.md wording, cross-reference text, numbering gaps.
+- After any auto-fix, re-run the owning gate (gate-docs / spec-trace; gate-prose is deferred) before reporting.
+
+---
+
+## Audit dimensions
+
+### 1. Decision verification
+Verify how decisions D1-Dx in `decisions.md` landed in the architecture docs, implementation code, and status records.
+
+**Core questions**:
+- Is each decision's conclusion correctly reflected in architecture.md and the module docs?
+- Any "decision says A, reality is B" contradictions?
+- Do stale references inside decisions need updating?
+- **Decision freshness check**: has a later decision superseded it? Are tech-stack versions outdated?
+
+### 2. Doc consistency
+Verify concept-level consistency across the real doc set:
+`whitepaper.md ↔ architecture.md ↔ README (§Development Status) ↔ AGENTS.md`, with
+`docs/sdd/` as the contract layer and `docs/reference/` **excluded** (frozen external
+evidence snapshots -- their claims are dated on purpose).
+
+**Scope note (gates-first)**: numeric and structural drift (clause counts, heading
+length, line-anchors) already has an enforcement owner -- gate-docs / spec-trace;
+gate-prose is deferred. This dimension only looks for CONCEPT-level contradictions: the
+same fact stated two different ways.
+
+**Core questions**:
+- Is the same fact described consistently across the set? (crate counts, band status,
+  tech-stack versions, compat rulings)
+- Do sub-docs duplicate the main doc?
+- Are crate names consistent with the `opendiads-*` namespace and the C ABI boundary
+  rulings?
+
+### 3. Agent-system audit
+Verify self-consistency among the rules, skills, and memory under .agents/.
+
+**Ownership split with repo-audit**: repo-audit owns inventory, the security gate,
+utilization and ecosystem comparison; THIS dimension owns numbering
+uniqueness/contiguity and cross-reference SEMANTICS. repo-audit's quick pass hands
+over here when it finds a semantic inconsistency.
+
+**Core questions**:
+- conventions.md numbering contiguous AND unique? C{n} cross-references valid?
+- decisions.md numbering contiguous AND unique? A duplicate D{n} is worse than a hole
+  (a duplicate pair occurred in the donor ledger -- supersede reasoning must key on
+  the number + date + title triple, never the number alone)
+- pitfalls.md numbering contiguous AND unique? PIT-{n} cross-references complete?
+- Does the skill directory table (AGENTS.md) match the actual skill list? (mechanical -- gate-skills already proves it; re-check only after a sync failure)
+- Does the `skill-router` skill classification match the actual skill list?
+- Do the host assembly points agree: `.opencode/opencode.json` `instructions`, `AGENTS.md`, and the `.agents/skills` entities (one source; host link layers are B8-deferred, never hand-written)?
+- Is every skill's SKILL.md frontmatter complete?
+
+### 4. Gap optimization
+Scan for missing key documents/design sections without re-litigating functional scope.
+
+**Core questions** (anchor on stage/wave plans, `docs/capability-ledger.md`, and the
+backlog; there is no rendering/UI surface):
+- Contract/docs gaps: missing SDD clauses, stale capability-ledger rows, or unowned
+  cross-references?
+- Security for THIS domain: untrusted manifest/bundle input, FFI boundary invariants,
+  panic strategy?
+- Ops/observability: reader/event coverage, health checks, log/metrics ownership?
+- Error model: ABI negotiation, proc-wire framing, bundle-crash containment?
+- Toolchain/upgrade: pixi pins, MSRV, CMake/PolyOrch floor, migration notes?
+
+### 5. Phase audit
+Verify the roadmap state three ways: `status.md (## Phase paragraph) ↔ whitepaper §8 /
+architecture §12 ↔ git log / ctest reality`; the VE-parity plan status is a fourth
+check for B0-B8. (decisions.md carries no Phase tags -- checking there is a dead lookup.)
+
+**Core questions**:
+- Does status.md's Phase paragraph match git log / test counts and the plan status?
+- Does the whitepaper/architecture roadmap match what status.md records as landed?
+- Does the code implementation match the completion state the docs claim?
+
+---
+
+## Audit modes
+
+The team/multi-role **execution engine** is `expert-panel-review` -- isolation
+discipline, the no-team-tools sequential track, freeze-then-merge, and handing
+conflicts to `adjudication-walkthrough`. These modes define only the doc-audit
+dimension roster and the size tiers; they do not re-state team mechanics.
+
+### A. Team mode (recommended -- large audits)
+3+ large documents -> launch 3-4 parallel subagents through the host Task mechanism
+(self-contained briefs per `.agents/skills/subagent-orchestration/`: exact question,
+file list, read-only scope, output format). Do NOT invent tool APIs -- the host's
+subagent/Task facility is the only mechanism.
+
+```
+brief 1: decision verification   (core questions of dimension 1)
+brief 2: doc consistency         (core questions of dimension 2)
+brief 3: agent-system + gaps     (core questions of dimensions 3-4)
+```
+
+**Conductor rules** (orchestrator behavior):
+- Right after launch, report to the user: "launched N parallel audit lanes, expect 3-5 minutes"
+- While waiting for all lanes, do only "non-overlapping work"
+- After all complete: **dedupe and merge** (same issue found by 2+ dimensions → merge into 1 item)
+- Sort by severity: CRITICAL → HIGH → MEDIUM → LOW
+- Timeout handling: any lane producing nothing for over 10 minutes → mark as "timed out"
+- Conflict handling: dimension A says X, dimension B says Y → flag for human review
+
+### B. Background-agent mode (lightweight audits)
+Few documents -> one background subagent per dimension, same brief discipline.
+
+### C. Single-thread mode
+Tiny scope → check directly with Read/Grep, no subagents. On a host with neither
+team tools nor background subagents, a LARGE audit runs the engine's sequential
+track (one isolated pass per dimension, each frozen with `file:line` evidence,
+then one merge pass) -- that is the engine's degradation path, not a shrunken
+review.
+
+---
+
+## Interactive review: finding format
+
+**Review item by item**, presenting each finding with the host's interactive-choice
+tool (CodeBuddy: `ask_followup_question`; other hosts: their equivalent). One finding
+per prompt -- the one-at-a-time cadence is the protocol; the tool name is incidental.
+
+```markdown
+## 🔴/🟠/🟡/🔵 [number]: [title]
+
+### Details
+| Source1 | Location | Content |
+|--------|------|------|
+| Doc A | line X | ... |
+| Doc B | line Y | ... |
+
+### Options
+| Option | Pros | Cons |
+|------|------|------|
+| A. [option name] | ... | ... |
+| B. [option name] | ... | ... |
+
+### Recommendation
+[Option X]. [reason]
+```
+
+Choices: adopt the recommendation / pick another option / won't-fix / custom
+Progress: `[item N of M]`
+
+---
+
+## Workflow
+
+### Phase 1: Launch
+1. Confirm audit scope and type
+2. Choose the mode (team/background/single-thread)
+3. Report: "launched N parallel audit lanes"
+
+### Phase 2: Merge
+1. Dedupe: same issue from multiple sources → merged with annotations
+2. Sort: CRITICAL → HIGH → MEDIUM → LOW
+3. Cross-corroboration: issues agreed on by 2+ dimensions get priority raised
+
+### Phase 3: Interactive review
+Review item by item with the host's interactive-choice tool, one finding per prompt.
+
+### Phase 4: Fix
+1. Create the todo list
+2. In dependency order: fix decisions first → then docs → status last
+3. Verify after every edit
+
+### Phase 5: Report
+```
+Audit complete — [date]
+Audit type: [full/decisions/consistency/agent-system/gaps/phase]
+Findings: N | fixed: M | won't-fix: K
+Next suggestion: [issue-dense area]
+```
+
+---
+
+## Severity criteria
+
+| Severity | Review equivalent | Trigger | Blocking? |
+|--------|---------|------|:---:|
+| 🔴 CRITICAL | Blocking | doc contradiction that caused an implementation error / decision overturned / core API missing | ✅ |
+| 🟠 HIGH | Optional | stale reference / phase ambiguity / duplicated docs / numbering holes | ⚠️ |
+| 🟡 MEDIUM | Nit | wording divergence / conflicting examples / gap that doesn't block the current phase | ❌ |
+| 🔵 LOW | FYI | formatting inconsistency / missing citation / to-be-confirmed marker | ❌ |
+
+## Audit cadence
+- After every D# decision change: `/doc-audit decisions`
+- At a batch/band closure (the repo's working rhythm): `/doc-audit consistency`
+- Before a whitepaper Phase transition: `/doc-audit full`
+- Weekly during development: `/doc-audit full`
+
+---
+
+## Community references
+
+| Precedent | Pattern borrowed |
+|------|-----------|
+| [large-codebase-audit](https://github.com/MJWNA/large-codebase-audit-skill) | 9-surface AI-layer audit, aligned with Anthropic best practices |
+| [claude-ecosystem](https://github.com/melodic-software/claude-code-plugins) | meta-skill architecture, 16 audit agents |
+| [agent-self-audit](https://github.com/Xxt-XN/agent-self-audit) | two-tier design, 13 checks, auto-escalation |
+
+---
+
+## Division of labor with repo-audit (formerly ecosystem-scan)
+
+| Dimension | repo-audit | doc-audit |
+|------|:---:|:---:|
+| Skills/rules/MCP inventory + security gate + ecosystem comparison | ✅ specialty | ❌ |
+| C/D/PIT numbering uniqueness + cross-reference semantics | mechanical hole detection only (hands over) | ✅ specialty |
+| Concept-level doc consistency | ❌ | ✅ specialty |
+| Decision verification (did it land / was it overturned cleanly) | ❌ | ✅ specialty |
+| Structure rules (heading/paragraph/anchors) | gate-prose deferred | gate-prose deferred |
+
+**Handoff rule**: repo-audit's quick pass flags semantic inconsistencies in .agents/ and
+hands them to dimension 3 here; doc-audit flags inventory/security needs and hands them
+to repo-audit.
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "the docs are roughly right" | Roughly right is how contradictions ship; check the exact claim. |
+| "skip the interactive review" | Batch-dumping findings hides the hard choices; go item by item. |
+| "one dimension is enough" | A contradiction needs two sources; run the cross-check. |
+| "fix the docs later" | Later means the next reader trusts a wrong doc. |
+
+## Red Flags
+
+- A "decision says A, reality is B" contradiction left unfixed.
+- Findings without file:line evidence.
+- Numbering holes (C/D/PIT) not flagged.
+- A stale reference to a moved/renamed file.
+
+## Verification (evidence)
+
+- Each finding cites the two sources (file + line) that conflict.
+- After fixes, the same grep/section re-check passes.
