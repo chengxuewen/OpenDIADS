@@ -1,0 +1,40 @@
+OpenDIADS
+Copyright 2026 chengxuewen <1398831004@qq.com>
+
+This product is an open-source, community-driven project. All contributions were made on
+the author's own time and equipment, without use of any employer's resources, facilities,
+or trade secrets.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+------------------------------------------------------------------------------
+Ported documentation
+
+`docs/modules/` contains English translations of the design documentation from the
+AUDESYS / Weftik lineage (`.refinfo/AUDESYS`, `.refinfo/weftik`), which is distributed
+under the Apache License, Version 2.0 by the same copyright holder. The translations
+preserve structure and facts; brand words are normalised to OpenDIADS. Being
+Apache-2.0, that corpus is licence-compatible with this repository.
+
+`docs/reference/` contains two kinds of material:
+
+1. Translated reference prose from the same Apache-2.0 donor corpus (licence-compatible).
+2. Source-analysis notes on third-party codebases. These are our OWN architectural
+   reading, not copies of third-party source. The analysed repos carry their own
+   licences, and several are GPL-family (incompatible with Apache-2.0): QP/C, OpenPLC
+   Runtime, OpenPLC Editor. For those, no code or substantial text was copied; only
+   ideas re-derived and recorded. Unity is MIT. See `docs/reference/README.md` for the
+   per-repo licence boundary.
+
+All code under `.refinfo/` is read-only reference material and is NOT part of this
+product's source distribution.
