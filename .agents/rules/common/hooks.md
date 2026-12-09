@@ -9,7 +9,8 @@
 ## Auto-accept permissions
 
 Use with caution: enable for trusted, well-defined plans; disable for exploratory work. Never use a
-dangerously-skip-permissions flag.
+dangerously-skip-permissions flag. Configure tool-permission rules in the host's own config
+(`.opencode/opencode.json`).
 
 ## TodoWrite best practices
 

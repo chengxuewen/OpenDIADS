@@ -2,15 +2,19 @@
 
 ## Skeleton projects
 
-When implementing new functionality, search for battle-tested skeletons first, evaluate in parallel
-(security, extensibility, relevance), adopt the best match, iterate within its structure.
+When implementing new functionality, search for battle-tested skeletons first, then evaluate
+candidates in parallel across four axes: security assessment, extensibility analysis, relevance
+scoring, implementation planning. Adopt the best match, iterate within its structure.
 
 ## Design patterns
 
-- **Repository pattern** -- encapsulate data access behind a consistent interface; business logic
-  depends on the abstract interface, not the storage.
+- **Repository pattern** -- encapsulate data access behind a consistent interface with the standard
+  operations (findAll, findById, create, update, delete); concrete implementations handle the storage
+  (database, API, file), business logic depends on the abstract interface, and mock-based testing
+  becomes trivial.
 - **API response envelope** -- consistent shape: a success/status indicator, a data payload
-  (nullable on error), an error message (nullable on success), and pagination metadata.
+  (nullable on error), an error message (nullable on success), and pagination metadata
+  (total, page, limit).
 
 ## Rust idioms (see rust/patterns.md for depth)
 

@@ -21,8 +21,13 @@
 
 ## Security Response Protocol
 
-If a security issue is found: STOP, invoke the `security-hardening` skill, fix CRITICAL issues
-before continuing, rotate exposed secrets, and review the codebase for similar issues.
+If a security issue is found:
+
+1. STOP immediately
+2. Invoke the `security-hardening` skill
+3. Fix CRITICAL issues before continuing
+4. Rotate any exposed secrets
+5. Review the entire codebase for similar issues
 
 ## Executable Checks
 
