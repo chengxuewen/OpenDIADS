@@ -51,6 +51,7 @@ event), two execution tiers:
 | Bytecode contract (frozen surface) | [`contracts/opendiads-bc.md`](contracts/opendiads-bc.md) |
 | RTE Phase-1 execution plan | [`plans/rte-phase1/PLAN.md`](plans/rte-phase1/PLAN.md) |
 | Agent governance layer | [`plans/agent-governance-port/PLAN.md`](plans/agent-governance-port/PLAN.md) |
+| Module design docs | [`modules/README.md`](modules/README.md) |
 | Outward-facing authority | `.refinfo/OpenDIADS-whitepaper.md` (read-only) |
 
 ## Open
