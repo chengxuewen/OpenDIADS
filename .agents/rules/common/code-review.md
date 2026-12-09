@@ -3,38 +3,130 @@
 > The review-verdict authority is the `code-review-and-quality` skill (Blocking / Optional / Nit /
 > FYI; Approve / Request Changes / Needs Discussion). This file is a checklist projection.
 
-## When to review
+## Purpose
+
+Code review ensures quality, security, and maintainability before code is merged. This rule defines when and how to conduct code reviews.
+
+## When to Review
+
+**MANDATORY review triggers:**
 
 - After writing or modifying code
 - Before any commit to shared branches
-- On security-sensitive code (auth, payments, user data)
+- When security-sensitive code is changed (auth, payments, user data)
+- When architectural changes are made
 - Before merging pull requests
+
+**Pre-Review Requirements:**
+
+Before requesting review, ensure:
+
+- All automated checks (CI/CD) are passing
+- Merge conflicts are resolved
+- Branch is up to date with target branch
 
 ## Five axes
 
 correctness, safety (security), clarity (maintainability), test coverage, gate health.
 
-## Severity ladder
+## Review Checklist
+
+Before marking code complete:
+
+- [ ] Code is readable and well-named
+- [ ] Functions <50 lines: verify with `wc -L` on changed files
+- [ ] Files <800 lines: verify with `wc -l` on changed files
+- [ ] No deep nesting (>4 levels): check indent depth in diff
+- [ ] Errors handled explicitly: `grep -c 'unwrap()'` must be 0 in changed .rs
+- [ ] `unwrap()` absent in production Rust
+- [ ] No hardcoded secrets: run the secret grep from `security.md` Runnable Check, or `/security-hardening`
+- [ ] No dbg!/console.log: `grep -r 'dbg!(' crates/` must return 0
+- [ ] Tests exist: `cargo test --workspace`
+- [ ] Coverage against the current gate (D79/D90): `pixi run -e cov cargo llvm-cov` - 80% hard at stage boundaries, D84 boundary-exclusions apply
+- [ ] Coverage judged (not a bare zero count without a positive control)
+
+## Security Review Triggers
+
+**STOP and use the security-hardening skill when:**
+
+- Authentication or authorization code
+- User input handling
+- Database queries
+- File system operations
+- External API calls
+- Cryptographic operations
+- Payment or financial code
+
+## Review Severity Levels
 
 | Level | Meaning | Action |
-|---|---|---|
-| CRITICAL | security vulnerability or data-loss risk | BLOCK -- fix before merge |
-| HIGH | bug or significant quality issue | WARN -- should fix before merge |
-| MEDIUM | maintainability concern | INFO -- consider fixing |
-| LOW | style or minor suggestion | NOTE -- optional |
+|-------|---------|--------|
+| CRITICAL | Security vulnerability or data loss risk | **BLOCK** - Must fix before merge |
+| HIGH | Bug or significant quality issue | **WARN** - Should fix before merge |
+| MEDIUM | Maintainability concern | **INFO** - Consider fixing |
+| LOW | Style or minor suggestion | **NOTE** - Optional |
 
-## Review checklist (before marking complete)
+## Agent Usage
 
-- [ ] Readable, well-named; functions < 50 lines; files < 800 lines
-- [ ] No deep nesting (> 4 levels)
-- [ ] Errors handled explicitly; `unwrap()` absent in production Rust
-- [ ] No hardcoded secrets (run the security scan)
-- [ ] Tests exist and pass; coverage judged (not a bare zero count without a positive control)
+Use these project skills for code review:
 
-## Workflow
+| Skill | Purpose |
+|-------|---------|
+| **code-review-and-quality** | General code quality, patterns, best practices |
+| **security-hardening** | Security vulnerabilities, OWASP Top 10 |
+| **rust-engineering** | Rust-specific review, ownership, and unsafe boundaries |
+| **rust-reviewer** | Rust specific issues |
 
-1. `git diff` to understand the change
-2. Security checklist first
-3. Quality checklist
-4. Run the relevant tests
-5. Use the `code-reviewer` role for a five-axis verdict; every finding carries a reproducible command
+## Review Workflow
+
+```
+1. Run git diff to understand changes
+2. Check security checklist first
+3. Review code quality checklist
+4. Run relevant tests
+5. Verify coverage against the current gate (D79/D90, pixi-routed)
+6. Use appropriate agent for detailed review
+7. Use the `code-reviewer` role for a five-axis verdict; every finding carries a reproducible command
+```
+
+## Common Issues to Catch
+
+### Security
+
+- Hardcoded credentials (API keys, passwords, tokens)
+- SQL injection (string concatenation in queries)
+- XSS vulnerabilities (unescaped user input)
+- Path traversal (unsanitized file paths)
+- CSRF protection missing
+- Authentication bypasses
+
+### Code Quality
+
+- Large functions (>50 lines) - split into smaller
+- Large files (>800 lines) - extract modules
+- Deep nesting (>4 levels) - use early returns
+- Missing error handling - handle explicitly
+- Mutation patterns - prefer immutable operations
+- Missing tests - add test coverage
+
+### Performance
+
+- N+1 queries - use JOINs or batching
+- Missing pagination - add LIMIT to queries
+- Unbounded queries - add constraints
+- Missing caching - cache expensive operations
+
+## Approval Criteria
+
+- **Approve**: No CRITICAL or HIGH issues
+- **Warning**: Only HIGH issues (merge with caution)
+- **Block**: CRITICAL issues found
+
+## Integration with Other Rules
+
+This rule works with:
+
+- [testing.md](testing.md) - Test coverage requirements
+- [security.md](security.md) - Security checklist
+- [constraints.md](constraints.md) and `.agents/memorys/conventions.md` C3 - Commit standards
+- [agents.md](agents.md) - Agent delegation
