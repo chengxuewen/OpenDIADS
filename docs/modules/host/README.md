@@ -1,9 +1,15 @@
 # L5 — Host Extensions
-2. Compile-time extension discovery (D13).
-3. Agent: control-plane supervisor (D14).
+
+> Status: not started. The integration surface outside the runtime; each extension is a
 > separate crate.
 >
 > This page states what is **ruled**, what is **missing**, and what unlocks each gap.
+
+## Design documents
+
+| File | What it covers |
+|---|---|
+| [`agent-hub-analysis.md`](agent-hub-analysis.md) | Donor Agent (supervision tree) + Hub (fleet platform); corroborates D14 |
 
 ## What is ruled
 
