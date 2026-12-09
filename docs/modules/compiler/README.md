@@ -19,6 +19,7 @@ not summaries.
 | Six IEC 61131-3 compilers + G-code under `crates/` | yes | roadmap §6 |
 | Output is L2 bytecode only; L1 never executes | yes | contracts §1 |
 | `project.yaml` single file + `includes` | F-4 | D2 |
+| v1 schema = five fields (name/version/opendiads_version/target.runtime/paths), no platform dimension | D31 | D31 |
 | No LSP in Phase 1 | F-5 | D2 |
 | Phase 1 ships ST only; LD/FBD/SFC deferred | D9, corrected by D15 | D9, D15 |
 | Error codes phase-segmented (1xxx/2xxx/3xxx) | D10 | D10 |

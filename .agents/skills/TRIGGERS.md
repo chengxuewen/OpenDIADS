@@ -5,7 +5,7 @@
 
 | Intent | Trigger phrases | Owning skill | Hand-off / non-goal |
 |---|---|---|---|
-| Investigate before a non-trivial action | `think first`, `should we act`, `is it possible` | `think-before-act` | One-at-a-time ruling -> adjudication-walkthrough (P2); multi-role review -> expert-panel-review (P2) |
+| Investigate before a non-trivial action | `think first`, `should we act`, `is it possible` | `think-before-act` | One-at-a-time ruling -> adjudication-walkthrough; multi-role review -> expert-panel-review (P2) |
 | Write a failing test first | `write a test`, `red green`, `tdd` | `test-driven-development` | Coverage -> rust-testing (no test-harness skill here) |
 | Reproduce and fix a failure | `fix this`, `debug`, `it does not work` | `debugging-and-error-recovery` | Whether to act -> think-before-act; performance -> none (no performance-optimization skill here) |
 | Review a diff or merge verdict | `review this`, `code review`, `merge verdict` | `code-review-and-quality` | Deep security -> security-hardening |

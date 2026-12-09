@@ -965,3 +965,29 @@ family-indexed and never move again.
 reserved-line and leg-3 grep widened to the full-byte pattern (count remains 7 for v1,
 one per occupied family slot); encoding.md pointer sentence de-numbered. The "8-opcode
 budget" phrasing everywhere refers to the v1 SET SIZE (7), not a number range.
+
+## D31: project.yaml v1 schema — the minimal five-field manifest, no platform dimension (2026-12-09)
+**Status**: accepted (maintainer-ratified, adjudication V4 = A).
+**Context**: the P1 exit requires "an engineer compiles ST from project.yaml", but the
+fields were never ruled (F-4/D2 ruled only the shell: single file + includes hook). This
+is the toolchain crate's first input; ruled now with the reference corpus in hand.
+**Ruling**: five fields — `name` (IEC identifier, `/^[A-Za-z_][A-Za-z0-9_]*$/`,
+consumer-side validated), `version` (semver), `opendiads_version` (toolchain constraint),
+`target.runtime` (single value; the v1 domain has exactly one runtime id), `paths.*`
+(four source dirs with the F-4 includes hook). NO platform field: the platform is a
+property of the shim/deploy artifact, never of the source manifest — one program, one
+image, five platforms is the D24 conclusion written into the file format. Evolution
+path reserved: multi-profile needs (v2+, e.g. simulator-tier vs steel-tier resource
+limits) add a `[profile]` section later (Cargo build-profile precedent), never a
+platform field in the core.
+**Why A over B/C**: B (platform-aware manifest) leaks the deployment dimension into
+compile configuration — a platform-free image paired with platform-varying manifests
+means one program described five times, breaking the tagline at the manifest layer,
+and P1 has zero consumers for the platform matrix. C defers the toolchain's first
+input to implementation week one. A matches the community shape: manifests describe
+sources, not deployments (npm/pypi/IEC practice); target fields appear only where the
+artifact varies with the target (Cargo triples, CODESYS devices) — ours does not.
+The reference corpus's D114 ("Cargo model for IEC") and our F-4 independently arrived
+at the same five-field shape; this ruling adds the D24 platform boundary to it.
+**Impact**: compiler/README gains the schema row; the toolchain crate validates five
+fields with five rules; contract untouched (yaml never enters the image).
