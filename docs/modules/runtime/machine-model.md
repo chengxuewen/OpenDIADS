@@ -25,7 +25,10 @@ The context holds:
 
 The layout (register file inline vs pointer to a caller array) is ruled: the register file
 lives in a caller-provided array (D23, superseding D4's inline form), so one `odi_vm_ctx`
-addresses a shared register block and multiple VM instances coexist. See D23.
+addresses a shared register block and multiple VM instances coexist. See D23. This is the
+enabler for the D24 host personas: the desktop simulator runs N virtual PLCs in one host
+process; the edge management plane addresses one instance; the bare-metal main loop owns
+one instance outright. Same core, per-persona instance counts.
 
 ## 3. Address space
 

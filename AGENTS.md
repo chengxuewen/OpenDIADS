@@ -90,7 +90,8 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
-- D23: odi_vm_ctx register file — pointer to a caller-provided array (2026-12-09)
+- D25: 61499 ECC execution — compiled into instruction stream, host routes events (2026-12-09)
+- D24: cross-platform runtime — freestanding core + platform shims + host personas (2026-12-09)
 - D22: Event queue ordering key — (priority, insertion order) (2026-12-09)
 - D21: 61499 object-model tables live inside the contract image (2026-12-09)
 
@@ -98,7 +99,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers
 
 ### status (last)
-- 2026-12-09: governance port P1+P2 landed; contract spec + D1-D23 rulings; RTE blocked on S-1
+- 2026-12-09: governance port P1+P2 landed; contract spec + D1-D25 rulings; RTE blocked on S-1
 <!-- END:agents-memory -->
 <!-- digest is hand-maintained until a generator owns this region (targets.json:
      hand_maintained_hubs). Update after every new D/PIT/C entry; the gate leg

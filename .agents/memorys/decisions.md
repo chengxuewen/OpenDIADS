@@ -741,3 +741,68 @@ doc contradiction in the transcription-facing design doc.
 section, `product-roadmap/PLAN.md` §9 row 1, `rte-phase1/PLAN.md` open-risk, and D18's
 "D16-vm-ctx unified model" phrase all update to cite D23. `bc.h` (T3) transcribes a reg
 pointer, not an inline array.
+
+## D24: Cross-platform runtime — freestanding C89 core + compile-time platform shim + host personas (2026-12-09)
+**Status**: accepted (maintainer-ratified, adjudication R1 = A). Extends D17's two-tier
+ruling to the full platform matrix.
+**Context**: the donor runtime stack (hal/ 19 docs, hal-ir Rust IR engine) is Linux/desktop
+only; no MCU, Windows, or macOS surface anywhere in the donor corpus. The project brief
+requires the same runtime across MCU bare-metal, FreeRTOS, Linux, Windows, and macOS.
+**Ruling**: three layers.
+1. **Core** (`src/vm.c`, `sched.c`, `hal.c`): strict freestanding C89 — no OS call, no
+   libc file I/O, no malloc. All state behind `odi_vm_ctx` (T-2, D23). Compiles as-is on
+   all five platforms.
+2. **Platform shim** (`ports/<plat>/plat.c`, one per platform: bare-metal, freertos,
+   linux, win32, macos): compile-time-selected, supplies 4-6 functions (init, clock/tick,
+   signal-backend hooks). Never a function-pointer table (GJB switch discipline extends
+   to platform services). Port = include shim, never a core fork (donor "port = include
+   shim" lesson, qpc.md section 4; same shape as QP/C's 16 port dirs).
+3. **Host persona** = a host program linking the core: desktop simulator (Rust host via
+   FFI, D23 register-pointer enables N virtual PLCs in one process), edge management
+   plane (Rust L5 extensions), bare-metal main loop (no management plane, D17).
+Windows/macOS enter the architecture officially as simulator host personas, same core.
+Cross-platform equivalence is proven by cross-target goldens (R-5): same `.hex` must
+produce identical output on every tier.
+**Rejected**: dual runtime (donor Rust stack on desktop) — kills "one program", the whole
+point of the split; `#ifdef` forking the core — the porting lesson explicitly forbids it.
+**Corroboration**: QP/C (in-repo first-hand, qpc.md): frozen umbrella header + 16 port
+shims + switch dispatch + RTC kernel — the closest C precedent in the corpus. Lua
+(lua_State multi-instance), SQLite (VFS), FatFs, zlib, FreeRTOS (portable/), libuv — the
+surviving community shape is uniformly "OS-free core + thin per-platform shim + host
+shell"; no surviving project runs dual runtimes or #ifdef-forks its core. (Community
+items other than QP/C are from model knowledge, not re-verified online this session.)
+**Impact**: architecture.md gains a platform-matrix section; runtime/source-layout.md
+lists the shim files; donor hal/compiler stacks are scoped as reference for the Linux
+persona only. M6 (Windows/Mac absent from architecture docs) closed by this ruling.
+
+## D25: 61499 ECC execution — compiled into the instruction stream, host routes events (2026-12-09)
+**Status**: accepted (maintainer-ratified, adjudication M5 = A).
+**Context**: D21 put the 61499 object-model tables in the image; D22 fixed event-queue
+total order. The un-ruled piece was where ECC (the per-FB state machine: states,
+transitions, actions) *executes*: inside the C89 core, in the host scheduler, or as
+per-event VM runs (M3's RTC shape).
+**Ruling**: ECC is a compile target, not a core mechanism.
+1. The compiler lowers each FB's ECC into the plain instruction stream: state
+   transitions = compare + conditional jump (v1's CMP/JZ/JMP are already exactly this);
+   action bodies = sequential instruction sequences; FB-instance state = signal slots
+   (the D18/TIMER precedent).
+2. The host scheduler routes events using the D21 connection tables: an event arriving
+   at an FB instance becomes "enter the instruction stream at the target state's entry
+   label", then the VM runs one pass to HALT (M3 single-pass + host outer loop). The
+   event router is host-layer code; the C89 core never grows ECC machinery.
+3. MCU tier runs 61499 the same way: same instruction stream, bare-metal minimal event
+   router — compatible with D17's no-management-plane boundary (routing is execution,
+   not management).
+**Why A over B/C**: B (ECC interpreter inside sched.c) turns the skeleton into a second
+interpreter, balloons the GJB review surface, and conflicts with R-10's
+skeleton-first ruling; the full 61499 management plane on MCU contradicts D17. C (host-side
+ECC in Rust) leaves the MCU tier with no ECC executor at all and makes cross-platform
+equivalence un-golden-able (two implementations of the semantics). A adds zero core
+mechanisms and reuses the frozen v1 opcodes as the ECC carrier.
+**Rejected corollary**: "all 61499 semantics live in the C89 core" is explicitly NOT a
+property of this architecture — the router lives host-side by design.
+**Impact**: ECC-to-instruction-stream lowering is the headline v2/v3 compiler engineering
+item; deterministic replay (D22) covers it (same input sequence -> same event sequence ->
+same byte-exact outputs). Community note: 4diac FORTE chose the opposite (runtime ECC
+interpreter) and carries the heavier runtime for it — the compile-side route fits the
+light-core direction (community items are model knowledge, not re-verified online).

@@ -13,6 +13,7 @@
 | `src/sched.c` | T6 | cycle scheduler skeleton |
 | `src/hal.c` | T7 | in-process signal array backend |
 | `tools/asm.c` | T8 | C89 assembler, host-only (R-4) |
+| `ports/<plat>/plat.c` | T-9+ | platform shim, one per platform (D24): init, clock/tick, signal-backend hooks; compile-time-selected, never a function-pointer table |
 
 ## 2. `include/opendiads_bc.h` (T3)
 
@@ -54,6 +55,14 @@ No file-scope mutable state (T-2). Every function takes a ctx.
 Cycle scheduler skeleton only. R-10 asks for the skeleton, not the event tier. WCET
 annotations and 61499 chains are deferred.
 
+**Execution semantics (M3, 2026-12-09)**: the VM is single-pass — one run executes the
+instruction stream until `HALT` or `pc` leaves range (contract-frozen). Cyclicality is
+the host's outer loop (scan = one pass per tick; 61499 event = one pass per event, RTC
+shape), never VM-internal state. The read/compute/write phase split is a compiler output
+convention (donor reference), not core behavior. Cross-pass state lives in the host-owned
+signal array by construction; register re-initialisation is the program's own `LOAD`
+prefix.
+
 ## 6. `src/hal.c` (T7)
 
 In-process signal array backend. Backs `SIG` reads and writes against the host array. No
@@ -64,7 +73,15 @@ external protocol (that is L5).
 C89 assembler, host-only (R-4). Emits the `.hex` from `.asm`. No Python, no Rust. The gate
 regenerates `.hex` from this and diffs.
 
-## 8. What is NOT here
+## 8. Platform shims (D24)
+
+One shim directory per platform (bare-metal, freertos, linux, win32, macos), each a small
+C file supplying the same 4-6 entry points: `plat_init`, clock/tick source, and the
+signal-backend hooks. The build selects the shim at compile time; the core sources never
+see a platform branch. A new platform = a new shim + build config, never a core edit
+(the QP/C lesson).
+
+## 9. What is NOT here
 
 - No protocol drivers (L5).
 - No event tier, no WCET (deferred).

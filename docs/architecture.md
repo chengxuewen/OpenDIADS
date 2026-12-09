@@ -32,6 +32,45 @@ C89 runtime executes them. Once frozen, the two sides evolve independently.
 | C89 runtime has no file-scope mutable state (T-2) | multiple VM instances per process; all state via `odi_vm_ctx *` |
 | Rust binds the header, never mirrors it (T-1/T-2) | `opendiads-bc` constants -> `opendiads-rte-sys` generated FFI -> `opendiads-rte` wrapper |
 | `project.yaml` single file + `includes` (F-4) | one project entry point, no invented format |
+| Cross-platform runtime: freestanding core + compile-time shim + host personas (D24) | same VM on five platforms |
+
+## Platform matrix (D24)
+
+The runtime spans five platform forms with **one** freestanding C89 core:
+
+```
+core    src/vm.c sched.c hal.c      strict freestanding C89, zero OS calls, zero malloc
+shim    ports/<plat>/plat.c          compile-time-selected, 4-6 functions per platform
+                                     (bare-metal, freertos, linux, win32, macos)
+persona = a host program linking the core:
+        desktop simulator (Rust host, FFI; N virtual PLCs via D23) | Windows / macOS / Linux
+        edge management plane (Rust L5 extensions)                  | Linux
+        bare-metal main loop (no management plane, D17)             | MCU / FreeRTOS
+
+Simulator persona (D24, ruled M4 = C): the simulator IS the same C89 core in a Rust host
+process — never its own engine. Its early-P1 form is the golden harness (the .hex/.in ->
+.expected CLI run IS a first simulation); its P1-exit form is the `opendiads-sim` host
+crates: N virtual PLCs (D23 register-pointer), virtual I/O = signal array mapped to UI
+controls (donor panel SignalBridge as reference), observation UI deferred to P2. Fidelity
+is proven, not claimed: cross-target goldens (R-5) make simulator-vs-steel equivalence
+a testable property, closing the roadmap risk "if the simulator ever gets its own engine,
+the tagline becomes marketing".
+```
+
+The port is an include shim, never a core fork (the QP/C lesson, qpc.md section 4).
+
+## 61499 execution model (D25)
+
+ECC is a compile target, not a core mechanism. The compiler lowers each FB's ECC into the
+plain instruction stream (transitions = CMP/JZ/JMP; action bodies = sequential code;
+instance state = signal slots, the D18 precedent). The host scheduler routes events per
+the D21 connection tables: an event becomes "enter at the target state's entry label, run
+one pass to HALT" (M3 single-pass shape). The C89 core never grows ECC machinery; the
+MCU tier runs the same stream with a minimal bare-metal router — routing is execution, not
+a management plane, so D17 holds.
+Equivalence across the matrix is proven by cross-target goldens (R-5): the same `.hex`
+must produce identical output on every tier. "One program. Simulator and steel." is this
+mechanism, not a slogan: the simulator persona and the steel persona run the same VM code.
 
 ## Scheduling model
 

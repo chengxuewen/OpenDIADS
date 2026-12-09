@@ -3,6 +3,14 @@
 > Generated: 2026-07-16
 > Design goal: define the OpenDIADS HAL IR format — the stable interface between ST compiler output and the HAL Runtime
 > Depends on decisions: D10 (communication primitives), D12 (14-type system), D19 (FlatBuffers), D22 (compiler strategy), D24 (runtime FlatBuffers)
+>
+> **Donor reference (2026-12-09, D24/M1 ruling)**: this document describes the donor's
+> Linux/desktop runtime design, ported verbatim for reference. It is NOT the OpenDIADS
+> runtime architecture: OpenDIADS compilers emit the frozen bytecode contract
+> (`docs/contracts/opendiads-bc.md`); the HalProgram/FlatBuffers encoding never enters
+> the contract. Its semantic ideas (typed bindings, constants table, Call/Ret,
+> Timer/Counter, Edge) are being selectively absorbed into contract v2 (D18/D19). The
+> D-ids above are donor decision ids, not local ledger entries.
 
 ---
 

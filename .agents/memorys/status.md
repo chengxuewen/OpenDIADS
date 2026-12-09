@@ -23,7 +23,7 @@ Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9
 Product plan of record: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
-Decisions D1-D23 minted in `.agents/memorys/decisions.md` (D16-D23: 2026-12-09
+Decisions D1-D25 minted in `.agents/memorys/decisions.md` (D16-D25: 2026-12-09
 architecture session; D23 supersedes D4's inline register file).
 
 ## Modules
