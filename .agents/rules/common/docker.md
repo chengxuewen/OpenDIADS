@@ -1,22 +1,49 @@
 # Docker & Network Constraints
 
-> On demand (not mounted in `instructions[]` unless a container workflow is in play).
+> Topic file, loaded on demand (not in opencode.json instructions). Docker, network, and container-specific constraints for OpenDIADS development.
+
+> **Rust→C delivery note (2026-09-11 FFI research)**: musl/embedded targets default to `crt-static` → no cdylib can be produced; `-C target-feature=-crt-static` is required (evidenced in cargo-c troubleshooting); takes effect on the RK3588/Jetson cross rounds.
+
+## Volume Mount Performance
+
+- Bind mounts on macOS (osxfs / VirtioFS) are slow for build-heavy trees. If a full workspace bind-mount makes builds crawl, keep build artifacts (`target/`, `node_modules/`) inside a named volume or the container image, and bind-mount only source.
+- When the container is recreated, tools installed ad-hoc inside it (`apt install` debuggers, profilers) are lost — install debug tooling in the Dockerfile dev target instead of per-container.
 
 ## Container builds
 
-- The native-cargo + npm fallback (R2) exists precisely so a build does not depend on pixi inside a
-  container. Document both paths; never make pixi the only way to build.
-- Do not install debug tools per-container; add them in the Dockerfile dev target.
+- The native-cargo + npm fallback (R2) exists precisely so a build does not depend on pixi inside a container. Document both paths; never make pixi the only way to build.
 
-## Network tooling (bash)
+## Dependency Cache Discipline
 
-- `curl` against local services must use `--noproxy "*"` when an `http_proxy` is set, or localhost
-  requests hang through the proxy.
-- Container tcpdump filters must account for NAT: distinguish traffic by source port, not source IP.
+- Persist the package-manager cache across container rebuilds:
+  - Rust: mount a cargo cache volume (`~/.cargo/registry`, `~/.cargo/git`) or use a bake-stage image.
+  - JS: volume for `~/.npm` or use npm ci with a layer-cached `node_modules`.
+- First full dependency build of a heavy native tree inside Docker can take 15–30 minutes (vs. minutes natively) — cache aggressively, measure against a clean build.
+
+## UDP Port Ranges
+
+- RTC / media worker processes need a dedicated UDP port range. Open the range in `docker-compose` / firewall mapping:
+
+  ```yaml
+  ports:
+    - "<start>-<end>:<start>-<end>/udp"
+  ```
+
+- Default ranges are usually wide for development; for production, narrow the range to the minimum needed for expected concurrent sessions — fewer ports reduce the firewall surface.
+
+## ICE/STUN Required for Local P2P (if using WebRTC)
+
+- WebRTC (even on localhost) requires **ICE negotiation** with STUN to discover candidate pairs. Without a STUN server, localhost connections fail because no candidate pairs are formed.
+- **Development setup**: Run a STUN server locally (`coturn`, `stuntman`), or configure the transport to use a host-loopback ICE candidate.
+- **Common gotcha**: Host and client on the same machine assume localhost WebRTC "just works" — it does not. ICE must be configured explicitly even for loopback.
+- ICE-Lite (server-side) reduces the handshake to one round trip but still requires the client to send a STUN binding request.
+
+## curl / Proxy Pitfalls (host shell)
+
+- When a shell environment has `http_proxy` set, `curl http://127.0.0.1:<port>` walks into the proxy and times out — use `curl --noproxy "*" http://127.0.0.1:<port>/` for local services.
+- Container tcpdump filtering: traffic from the host to a container subnet has its source IP rewritten to the gateway address by NAT — distinguish by source port, not by source IP.
 
 ## Process management
 
-- NEVER `pgrep -f` / `pkill -f` with a pattern that matches your own shell command line (self-kill).
-  Use `pgrep -x <exact-process-name>` or exclude your own PID.
-- Killing + relaunching in one shell command can kill the just-started process; launch with
-  `setsid nohup ... < /dev/null & disown` and verify in a separate call.
+- NEVER `pgrep -f` / `pkill -f` with a pattern that matches your own shell command line (self-kill); use `pgrep -x <exact-process-name>` or exclude your own PID.
+- Killing + relaunching in one shell command can kill the just-started process; launch with `setsid nohup ... < /dev/null & disown` and verify in a separate call.
