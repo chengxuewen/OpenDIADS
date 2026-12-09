@@ -70,3 +70,29 @@ Host-owned in-process array. The image carries **no** signal table (contract §4
 (two goldens). Concurrency is the D28 discipline: one pass is one atomic observation
 window — host writes land between passes, VM writes publish at pass end; the core has no
 lock or barrier, the persona picks the implementation (double buffer, dirty flag, lock).
+
+**I/O binding (V5, 2026-12-09)**: the program stops at the 8-bit index — which index
+maps to which physical point (Modbus register, EtherCAT channel, analog input) is
+host-side per persona: bare-metal compiles a const table, the simulator wires via UI,
+the edge tier reads a deploy artifact. One program, rewired without recompiling the
+program (compile target vs deploy platform is the D31 cut applied to I/O). The v2
+typed binding (D19) is the program-side layer ("S[3] is temperature") — two layers
+that never collide. A toolchain dehydration step (yaml binding -> const-array C
+source) is the identified bridge for representation drift, ruled with the P1-exit
+toolchain verbs.
+
+**The three planes (V6, 2026-12-09)** — how everything beyond digital I/O enters:
+- **Value plane** (signal array): analog values arrive as engineering units (the
+  binding layer does raw->engineering conversion and range clamping host-side;
+  the program sees i32 x10 fixed-point), bus scans deliver slave data into signal
+  slots (the reference corpus's IoImageTable is exactly this shape).
+- **Service plane** (host API): communication sessions, file/diagnostic, PWM and
+  device control — the VM never issues device instructions; needing a service from
+  ST goes through FB native instructions in v2/v3 (the TIMER precedent: state in a
+  signal slot, the service in the host).
+- **Program side gains zero new surface**: v1 unchanged; every new peripheral class
+  = a new FB instruction family + a host backend, core untouched (32-slot family
+  segments ready per D30).
+Honest v1 boundary: before FBs land, a program cannot talk to a device directly —
+the host can pre-poll into signal slots (a real but ugly workaround; the v1 envelope
+has no I/O semantics by ruling).

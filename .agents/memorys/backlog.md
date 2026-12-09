@@ -36,8 +36,9 @@
 | E | RTE repo track | MISRA/GJB licensing probe (R8); C89 skeleton | deferred (separate repo) |
 | F | R-11 feasibility page | cppcheck + gcov negative-result record | owed when the RTE submodule lands (rte-phase1 T13) |
 | G | present-state / vision pages | F-3 split: present page carries only gated claims | owed when present-state content exists (P1 exit) |
-| H | v2 issue register | ARI sub-op policy segments (0x10/0x20, D26); fault-injection golden cases (R5); barrier family into core (M2 deferred); v2/v3 one-ticket-or-two (D20 stated option) | v2 contract design session |
+| H | v2 issue register | ARI sub-op policy segments (0x10/0x20, D26); fault-injection golden cases (R5); barrier family into core (M2 deferred); v2/v3 one-ticket-or-two (D20 stated option); FB ecosystem as the peripheral language face (COM/CNT/PWM/FILE FB families — V6: state in slots, service in host, core untouched) | v2 contract design session |
 | I | RETAIN variables | power-fail persistent variables — zero-core-change option exists (host-persisted signal slots); domain question for the ST compiler | when a real project needs it |
+| J | I/O binding dehydrator | toolchain verb turning a yaml binding into const-array C source (bridges the V5 representation split: bare-metal const vs edge yaml vs simulator UI) | with the P1-exit toolchain build/run verb design |
 
 (A-D re-listed batches already recorded in the Done anchor above; removed 2026-12-09,
 doc-audit, to stop re-proposing landed work. MISRA/JGB typo fixed in the same pass.)

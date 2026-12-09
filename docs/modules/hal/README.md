@@ -37,7 +37,7 @@ D24 three layers (freestanding core / platform shim / host persona) each doc fam
 | Family | Reference artifacts | D24 placement | Note |
 |---|---|---|---|
 | Primitives + amw | `hal-protocol-design.md`, `amw-middleware-design.md` | Signal semantics already live in the C89 core's signal array; RPC/discovery/factory are host-persona extensions | semantic split, not wholesale |
-| I/O mapping + drivers | `io-mapping-design.md` | host persona (L5 armor) | drivers never enter the C89 core |
+| I/O mapping + drivers | `io-mapping-design.md` | host persona (L5 armor); the yaml shape is the edge-tier deploy-artifact precedent for the V5 binding (program stops at the 8-bit index) | drivers never enter the C89 core |
 | Scan/config barriers | `scan-barrier-design.md`, `config-barrier-design.md` | **candidate for the C89 core boundary** — the atomicity discipline multi-VM (D23) needs | deferred to contract v2 design (blocked on v2 shape) |
 | RT memory + threads | `rt-memory-and-scheduling.md`, `thread-scheduling-design.md` | Linux persona configuration (mlockall, PREEMPT_RT, RMS) | outside the core; host config |
 | 14-type system + multilang | `iec-type-system-design.md`, `multi-language-strategy.md`, `protocol-spec-yaml.md` | contract v2 input (D19 typed bindings) | FlatBuffers encoding never enters the contract (M1) |
