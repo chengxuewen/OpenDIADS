@@ -5,9 +5,9 @@
 
 | Layer | Module | Directory | Status |
 |---|---|---|---|
-| L2 | Bytecode contract | `bc/` | spec written; hub |
+| L2 | Bytecode contract | `bc/` | 3 design docs (rationale, encoding, golden) |
 | L1 | Toolchain | `toolchain/` | rulings; per-compiler design open |
-| L3 | Runtime | `runtime/` | machine model absorbed; source layout pinned |
+| L3 | Runtime | `runtime/` | 3 design docs (rationale, machine-model, source-layout) |
 | L4 | Deploy | `deploy/` | two tiers named; L4b shape open |
 | L5 | Host extensions | `host/` | boundary rule set; capability table blocks |
 

@@ -60,9 +60,9 @@ One page per layer; L2/L3 carry real detail, L1/L4/L5 state rulings and open gap
 
 | Layer | Page | What it fixes today |
 |---|---|---|
-| L2 | [`modules/bc/`](modules/bc/README.md) | 12-byte header, 7 opcodes, 4-byte encoding, loader rules (summarises the contract) |
+| L2 | [`modules/bc/`](modules/bc/README.md) | 12-byte header, 7 opcodes, 4-byte encoding, loader rules (3 design docs) |
 | L1 | [`modules/toolchain/`](modules/toolchain/README.md) | six IEC compilers + G-code + DAP ruled; graphical-language lowering open |
-| L3 | [`modules/runtime/`](modules/runtime/README.md) | machine model, `odi_vm_ctx`, `switch` dispatch, source layout T3–T8 |
+| L3 | [`modules/runtime/`](modules/runtime/README.md) | machine model, `odi_vm_ctx`, `switch` dispatch (3 design docs: rational, machine-model, source-layout) |
 | L4 | [`modules/deploy/`](modules/deploy/README.md) | two tiers named; L4b shape open (full program vs acquire-and-report) |
 | L5 | [`modules/host/`](modules/host/README.md) | extension boundary rule; blocked on the L3 capability table |
 

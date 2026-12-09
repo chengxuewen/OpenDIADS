@@ -1,0 +1,60 @@
+# L3 — Machine Model
+
+> Status: design doc. The normative machine model is contract §4; this expands it.
+
+## 1. Registers
+
+16 registers, `r0`..`r15`, each `i32`. The register file lives in `odi_vm_ctx`, not in
+file-scope mutable state (T-2).
+
+Register type is `i32` in Phase 1. `f32`/`f64` need a tagged or banked register file and
+are Phase 2.
+
+## 2. `odi_vm_ctx` structure
+
+The context holds:
+
+| Field | Purpose |
+|---|---|
+| `reg[16]` | the register file |
+| `pc` | instruction index |
+| `flags` | `Z` and future flags |
+| `signal` | the host-owned signal array (pointer) |
+| `code` | the bytecode (pointer) |
+| `code_len` | for bound checks |
+
+The layout (register file inline vs pointer to a caller array) is **open** — it depends on
+the signal-table shape and is decided when `bc.h` is transcribed. See open questions.
+
+## 3. Address space
+
+- **Instructions**: `pc` is an instruction index. `pc < code_len / 4`.
+- **Signals**: `S[0..n]`. `SIG dir=0` reads `r <- S[sig]`; `dir=1` writes `S[sig] <- r`.
+- **Immediate**: `i16`, sign-extended for `LOAD`.
+
+## 4. Execution step
+
+`odi_vm_step` executes **one** instruction. No recursion, no tail call (GJB 5369).
+The step:
+
+1. Fetch `code[pc]`, decode opcode.
+2. Dispatch on opcode (switch).
+3. Advance `pc` unless the opcode is a jump.
+
+Bounds are checked **once** at load against `code_len`; the step trusts the validated code.
+
+## 5. Zero flag
+
+Single flag `Z`, written by `CMP` only. `Z <- (r[ra] == imm)`. `JZ` reads it. No other
+instruction writes `Z`, so the flag is unambiguous.
+
+## 6. Halt
+
+`HALT` stops the program and marks it halted. The VM also halts if `pc` leaves
+`[0, code_len/4)` — that is the safety net for a missing `HALT`.
+
+## 7. Signals
+
+Host-owned in-process array. The image carries **no** signal table (contract §4). The
+8-bit signal index is within the array. Signal **read** and **write** are tested separately
+(two goldens).
