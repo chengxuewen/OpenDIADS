@@ -66,7 +66,7 @@ Assembly (target = instruction index):
 7  HALT
 ```
 
-Bytes: the eight lines of `01 00 05 00` ... `07 00 00 00` are contract §8, not restated
+Bytes: the eight instruction lines are contract §8, not restated
 here (T-1). `code_len` follows from the assembly listing above (8 instructions x 4 bytes).
 
 ## 5. Trace

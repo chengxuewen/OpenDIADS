@@ -82,9 +82,10 @@ for g in tests/golden/*.asm; do
 done
 ctest --output-on-failure
 
-# leg 3 -- opcode budget (R-1: <= 8 for v1; v2 raises it to ~12-14 per D18/D19 --
-# update these numbers in the same change that lands the v2 spec)
-test "$(grep -cE '^\| 0x0[0-9A-F] \|' docs/contracts/opendiads-bc.md)" -le 8
+# leg 3 -- opcode budget (R-1; D30 family-segmented numbering: v1 = 7, one per
+# occupied family slot; v2 fills segment slots per D18/D19 — update in the same
+# change that lands the v2 spec)
+test "$(grep -cE '^\| 0x[0-9A-F][0-9A-F] \|' docs/contracts/opendiads-bc.md)" -le 8
 test "$(grep -cE '^#define ODI_BC_OP_' include/opendiads_bc.h)" -le 8
 ```
 

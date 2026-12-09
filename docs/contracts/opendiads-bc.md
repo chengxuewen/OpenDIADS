@@ -87,32 +87,33 @@ them.
 
 `shortcut: signal indices are 8-bit (max 256 signals); widen when a real project needs more.`
 
-## 5. Opcode table (7 of the 8-opcode budget)
+## 5. Opcode table (v1 base set, family-segmented per D30)
 
 `| opcode | name | operands | meaning |`
 
 | opcode | name | family | operands | meaning |
 |---|---|---|---|---|
-| 0x01 | `LOAD` | data movement | `r`, `imm:i16` | `r[dest] <- imm`, sign-extended |
-| 0x02 | `SIG` | data movement | `dir:u8`, `sig:u8`, `r` | `dir=0` read `r <- S[sig]`; `dir=1` write `S[sig] <- r` |
-| 0x03 | `ARI` | arithmetic | `ra`, `rb`, `sub:u8` | `r[ra] <- r[ra] <op> r[rb]`; sub 0=ADD 1=SUB 2=MUL 3=DIV |
-| 0x04 | `CMP` | arithmetic | `ra`, `imm:i16` | `Z <- (r[ra] == imm)` |
-| 0x05 | `JMP` | control flow | `target:u16` | `pc <- target` |
-| 0x06 | `JZ` | control flow | `target:u16` | if `Z` then `pc <- target` |
-| 0x07 | `HALT` | system | — | stop the program, mark `halted` |
+| 0x10 | `LOAD` | data movement | `r`, `imm:i16` | `r[dest] <- imm`, sign-extended |
+| 0x11 | `SIG` | data movement | `dir:u8`, `sig:u8`, `r` | `dir=0` read `r <- S[sig]`; `dir=1` write `S[sig] <- r` |
+| 0x30 | `ARI` | arithmetic | `ra`, `rb`, `sub:u8` | `r[ra] <- r[ra] <op> r[rb]`; sub 0=ADD 1=SUB 2=MUL 3=DIV |
+| 0x31 | `CMP` | arithmetic | `ra`, `imm:i16` | `Z <- (r[ra] == imm)` |
+| 0x50 | `JMP` | control flow | `target:u16` | `pc <- target` |
+| 0x51 | `JZ` | control flow | `target:u16` | if `Z` then `pc <- target` |
+| 0x70 | `HALT` | system | — | stop the program, mark `halted` |
 
-Reserved: `0x00` and `0x08`..`0xFF` are invalid. A loader MUST reject an unknown opcode
-rather than skip it.
+Reserved: `0x00`-`0x0F` (the moat) and every unassigned family slot are invalid. A
+loader MUST reject an unknown opcode rather than skip it.
 
-**Numbering strategy (D29)**: `0x01`-`0x07` is the frozen v1 base segment —
-never renumbered (goldens lock the bytes). `0x08`-`0x0F` is a permanent dead zone, the
-version moat: high nibble `0x0` marks v1-era codes, `0x1`+ marks post-v2 codes. New
-families get 32-slot segments: `0x10-0x2F` control flow (CALL/RET), `0x30-0x4F` timers,
-`0x50-0x6F` counters/edges, `0x70-0x9F` typed ops + constants, `0xA0-0xCF` future (v3
-IL carrier), `0xD0-0xEF` escape-prefix candidate (reserved, never built until needed).
-The v1 seven carry family annotations in the table above (data-movement / arithmetic /
-control-flow / system) — family semantics without moving numbers. Budget language for
-v2+ is per-segment occupancy, not a single count.
+**Numbering strategy (D30, superseding D29's map)**: every family — including the v1
+seven — sits in its own 32-slot segment; numbers are family-indexed and never move
+again. `0x00`-`0x0F` is the permanent moat: reserved, never used — high nibble `0x0`
+means "reserved", a real opcode always has high nibble `0x1`+. Family map:
+`0x10-0x2F` data movement (LOAD/SIG), `0x30-0x4F` arithmetic (ARI/CMP),
+`0x50-0x6F` control flow (JMP/JZ; v2 CALL/RET joins this segment), `0x70-0x7F` system
+(HALT), `0x80-0x9F` timers (v2), `0xA0-0xBF` counters/edges (v2), `0xC0-0xDF` typed
+ops + constants (v2), `0xE0-0xEF` future (v3 IL carrier), `0xF0-0xFF` escape-prefix
+candidate (reserved, never built until needed). Budget language is per-segment
+occupancy, not a single count.
 
 Deliberate design notes:
 
@@ -130,13 +131,13 @@ Every instruction is exactly 4 bytes. `asm.c` emits them; the VM bounds-checks o
 
 | opcode | byte 0 | byte 1 | byte 2 | byte 3 |
 |---|---|---|---|---|
-| `LOAD` | 0x01 | dest reg | `imm` low | `imm` high |
-| `SIG` | 0x02 | dir (0/1) | signal index | reg |
-| `ARI` | 0x03 | `ra` | `rb` | sub-op |
-| `CMP` | 0x04 | `ra` | `imm` low | `imm` high |
-| `JMP` | 0x05 | target low | target high | 0x00 |
-| `JZ` | 0x06 | target low | target high | 0x00 |
-| `HALT` | 0x07 | 0x00 | 0x00 | 0x00 |
+| `LOAD` | 0x10 | dest reg | `imm` low | `imm` high |
+| `SIG` | 0x11 | dir (0/1) | signal index | reg |
+| `ARI` | 0x30 | `ra` | `rb` | sub-op |
+| `CMP` | 0x31 | `ra` | `imm` low | `imm` high |
+| `JMP` | 0x50 | target low | target high | 0x00 |
+| `JZ` | 0x51 | target low | target high | 0x00 |
+| `HALT` | 0x70 | 0x00 | 0x00 | 0x00 |
 
 Rules the loader MUST enforce:
 
@@ -200,14 +201,14 @@ Assembly:
 Bytes:
 
 ```
-01 00 05 00
-01 01 01 00
-04 00 00 00
-06 06 00 00
-03 00 01 01
-05 02 00 00
-02 01 00 00
-07 00 00 00
+10 00 05 00
+10 01 01 00
+31 00 00 00
+51 06 00 00
+30 00 01 01
+50 02 00 00
+11 01 00 00
+70 00 00 00
 ```
 
 `code_len` is 32 (0x20), so the header line is `4f 44 01 00 20 00 00 00 <sum>`.

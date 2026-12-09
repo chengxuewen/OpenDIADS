@@ -939,3 +939,29 @@ not re-verified online this session.)
 **Impact**: contract §5 gains the numbering-strategy map; the v2 design session's
 first agenda item becomes slot-filling; no current code surface changes (no
 consumers yet beyond spec/golden — both frozen).
+
+## D30: v1 opcodes renumbered by family segment (2026-12-09, supersedes D29's map)
+**Status**: accepted (maintainer-ratified, overriding the freeze-argument on explicit
+instruction). **Supersedes**: D29's "frozen v1 segment, never renumbered" clause (its
+32-slot family-segment map is retained and extended).
+**The correction**: D29 declined renumbering on the grounds that goldens are consumers
+of the old numbers. That was overstated: the RTE repo is not wired (S-1), goldens do
+not exist as artifacts yet — every current consumer is documentation (contract tables,
+worked-example bytes, the leg-3 grep regex). With zero code/golden consumers and no
+implementation ever shipped, the renumber cost is a pure docs sweep — and the
+maintainer ruled the sunk cost irrelevant against a clean family-indexed map forever.
+**Ruling**: all families, including the v1 seven, sit in their own 32-slot segments:
+LOAD=0x10, SIG=0x11 (data movement 0x10-0x2F), ARI=0x30, CMP=0x31 (arithmetic
+0x30-0x4F), JMP=0x50, JZ=0x51 (control flow 0x50-0x6F; v2 CALL/RET joins here),
+HALT=0x70 (system 0x70-0x7F). `0x00-0x0F` is the permanent moat — reserved, never
+used: high nibble `0x0` means reserved, every real opcode has high nibble `0x1`+.
+v2+ segments unchanged from D29: timers 0x80-0x9F, counters/edges 0xA0-0xBF, typed
+ops + constants 0xC0-0xDF, future/v3-IL 0xE0-0xEF, escape-prefix 0xF0-0xFF.
+**Post-renumber discipline**: THIS map is now the freeze — first golden transcribed
+against these numbers; from the moment S-1 wires and the first `.hex` is checked in,
+this table is as unmovable as the old map was claimed to be. Numbers are
+family-indexed and never move again.
+**Impact**: contract §5/§6/§8 updated (tables, encoding rows, worked-example bytes);
+reserved-line and leg-3 grep widened to the full-byte pattern (count remains 7 for v1,
+one per occupied family slot); encoding.md pointer sentence de-numbered. The "8-opcode
+budget" phrasing everywhere refers to the v1 SET SIZE (7), not a number range.
