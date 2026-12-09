@@ -1,31 +1,75 @@
 ---
 name: documentation-and-adrs
-description: "Record decisions and keep docs consistent: D-series entries, architecture/module updates, changelog, and living reference. Use when a decision is made, an architecture surface changes, or docs drift from code."
+description: "Record architecture decisions and keep docs consistent in this repo: D-series entries in .agents/memorys/decisions.md, architecture doc updates, and the sync/gate loop. Use when a non-trivial design decision is made, an architecture doc needs updating, or docs drift from reality."
+type: tooling
+notes: "docs and ADR discipline"
 ---
 
-# documentation-and-adrs — Decision Records & Living Docs
+# Documentation & ADRs (this workspace)
 
-> A decision without a record is a decision that will be re-litigated.
+## Overview
 
-## When
+- This repo records decisions as **D-series entries in `.agents/memorys/decisions.md`** (English, C17) — there is **no separate `docs/adr/` tree** and there should not be one (one source of truth).
+- Architecture narrative lives in `docs/architecture.md`; environment/tasks in `docs/env.md`. `AGENTS.md` is the generated hub (memory digest + skill directory).
+- Edits to memory go through `agent-sync` (the hub regenerates); `gate-agents` asserts consistency.
 
-- A decision is made -> append `D{n}` to `.agents/memorys/decisions.md` (never rewrite history).
-- A convention is established -> `C{n}` in `conventions.md` with a runnable check.
-- Architecture changes -> update `docs/architecture.md` / `docs/modules/`.
-- A plan round is delivered -> status lifecycle + index (`.agents/shell/docs-convention.md`).
+## When to Use
 
-## Format
+- A non-trivial design decision is made (architecture, contract, tooling, process).
+- `docs/architecture.md` no longer matches the code.
+- A decision is superseded and the old entry is now misleading.
 
-- Decision: `## D{n}: title` + status + reason + impact.
-- Convention: `C{n}: "constraint" + check command` (C0: executable).
+## Process (steps + checkpoints + exit)
 
-## Rules
+1. **Decide if it is a real decision** (affects future behavior / is hard to reverse). If yes, continue; if it is a trivial choice, don't record it.
+2. **Write the D-entry** in `.agents/memorys/decisions.md`:
+   ```
+   ## D<N>: <title> (YYYY-MM-DD)
 
-- Append-only; supersede, never delete.
-- Register a docs move in `docs/README.md` in the same commit.
-- Keep `status.md` short; offload history to `history-archive.md`.
+   Context: why this came up.
+   Decision: what was chosen.
+   Consequences / Status: what it implies, and any deferred items.
+   ```
+   (Numbering is contiguous; the next N is the last + 1.)
+3. **Update the architecture doc** (`docs/architecture.md`) if the decision changes the described system.
+4. **Checkpoint**: the decision is findable by grepping `decisions.md`; `docs/architecture.md` no longer contradicts it.
+5. **Regenerate + gate**: `pixi run agent-sync` then `pixi run gate-agents`.
+6. **Exit**: the D-entry exists, the doc is consistent, and the gate is green — with evidence.
 
-## Hand-off
+## Reference anchor drift (append-only)
 
-- Whole-corpus consistency -> `doc-audit` (P2 skill).
-- Draft a proposal -> `openspec-propose` (P2 skill).
+`path:NN` anchors inside a D entry's **Reference** field are snapshots taken at
+adjudication time. `.refinfo/` donors are live clones (PIT-35) - when a re-check
+shows the cited text moved, append a dated note to the SAME Reference line
+(`anchor re-check YYYY-MM-DD: ... at donor HEAD <sha>`; the D71 precedent, and
+the SHA comes from `pixi run refinfo-sync`). NEVER rewrite the original anchor:
+the field is append-only, and a rewrite launders a stale citation into fresh
+truth while silently breaking every reader who verified against the record.
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "I'll remember why" | Session memory ends; the D-entry is the durable record. |
+| "create a new docs/adr/ folder" | That forks the decision source; use `decisions.md`. |
+| "skip the architecture doc" | A code change without a doc update is a contradiction in waiting. |
+| "one big entry covers it" | Atomic entries are retrievable and supersedable. |
+
+## Red Flags
+
+- A non-trivial decision with no D-entry.
+- A parallel ADR tree created next to `decisions.md`.
+- `docs/architecture.md` describing behavior the code no longer has.
+- A superseded decision left without a status note.
+
+## Verification (evidence)
+
+- `grep "^## D<N>" .agents/memorys/decisions.md` returns the new entry.
+- The `docs/architecture.md` diff reflects the change.
+- `pixi run gate-agents` green (hub regenerated).
+
+## References
+
+- `.agents/memorys/decisions.md` — the decision log.
+- `docs/architecture.md`, `docs/env.md`.
+- `doc-audit` — consistency audit across docs.
