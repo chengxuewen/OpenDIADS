@@ -272,3 +272,274 @@ multi-instance embedding once a distributed simulation host appears.
 
 **Open**: `odi_vm_ctx` layout (register file inline vs caller array) settles when the
 header is transcribed; MISRA/GJB licensing remains High risk (whitepaper section 4.5).
+
+## D3: Runtime startup thread model — single-threaded first (2026-12-09)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+
+**Context**: L3 runtime open question L3-2, "single-threaded or thread-pool start?". This
+settles the shape of `odi_vm_ctx` (one ctx per thread vs one global), which in turn fixes
+how `bc.h` is transcribed — the first code deliverable of T3/T4. So it is the head of the
+L3/T3/T4 chain.
+
+**Ruling**: Single-threaded, correctness first. `odi_vm_ctx` is inline in the struct; no
+lock, no concurrency burden. The thread pool is deferred to L4/L5 when real parallelism is
+needed.
+
+**Why A**: R-10 explicitly asks only for a cycle-scheduler *skeleton*; the scheduler is not
+concurrent at this point. Running the bytecode single-threaded first gets a green baseline.
+The rework cost is bounded by the contract (byte format unchanged, only the ctx layout
+moves).
+
+**Rejected**: B (thread pool from the start) — introduces lock and concurrency-correctness
+burden immediately, while R-10 asks for only a skeleton.
+
+**Impact**: `odi_vm_ctx` inline; `bc.h` transcribed with an inline register file; thread
+pool deferred to L4/L5. Re-opens when the scheduler genuinely needs parallelism.
+
+## D4: `odi_vm_ctx` register file layout — inline in the struct (2026-12-09)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+
+**Context**: L3 runtime open question L3-1, "register file inline in the struct or a pointer
+to a caller-provided array?". D3 fixed single-threaded; this fixes the ctx layout, which
+determines the `bc.h` transcription and the `sizeof` surface.
+
+**Ruling**: Register file is inline in `odi_vm_ctx`, not a pointer to a caller array. One
+malloc, no indirection.
+
+**Why A**: D3 is single-threaded with no concurrency, so the inline struct is the simplest
+correct form. The pointer-to-caller-array variant's reuse benefit only appears once multiple
+VM instances coexist, which is Phase 2.
+
+**Rejected**: B (pointer to caller array) — a second allocation and an indirection layer that
+pays off only under multi-instance embedding, which is deferred.
+
+**Impact**: `odi_vm_ctx` holds `reg[16]` by value; `sizeof(odi_vm_ctx)` is fixed; `bc.h`
+declares it inline. Re-opens if multi-instance embedding lands in Phase 2.
+
+## D5: Runtime capability table — static declaration (2026-12-09)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+
+**Context**: L3 runtime open question L3-3, "capability table as static declaration or as
+runtime-injected startup parameters?". This is what L5 extensions bind to.
+
+**Ruling**: Static declaration. The capability table is a compile-time table in the runtime;
+L5 extensions read it.
+
+**Why A**: The extension set (modbus, hart, zenoh, agent) is a fixed known list. A static
+table compiles, is checkable, and needs no startup negotiation. Runtime injection's
+flexibility only pays off when capabilities must be pluggable at run time — a Phase 3+
+concern.
+
+**Rejected**: B (runtime-injected) — adds a startup parameter protocol and runtime validation
+for flexibility the current extension set does not need.
+
+**Impact**: `bc.h`/runtime carries a static capability list; L5 reads it. Re-opens if the
+capability set becomes run-time-discovered.
+
+## D6: L4b — acquire-and-report, not a full program (2026-12-09)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+
+**Context**: L4 deploy open question L4-1, "does L4b run full control programs or
+acquire-and-report only?". This decides whether L4b exists as a runtime tier or as a
+protocol bridge.
+
+**Ruling**: L4b is acquire-and-report only. It is a **protocol bridge to a peer runtime**,
+not a runtime tier.
+
+**Why A**: L4b's role is the MCU minimal system. Running full programs is L4a (Linux/edge).
+Acquire-and-report keeps L4b's shape small.
+
+**Rejected**: B (full program) — the CA burden (memory management, scheduling) is not
+justified for the minimal system.
+
+**Impact**: L4b shape is a protocol bridge; L4a owns full execution. Re-opens if the MCU
+must run real programs.
+
+## D7: L4a packaging form — single process + config file (2026-12-09)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+
+**Context**: L4 deploy open question L4-2, "packaging form for L4a — process layout, init
+system, config file shape?".
+
+**Ruling**: Single process, config file carried alongside. Multi-process isolation is
+deferred until it is actually needed.
+
+**Why A**: P1 target is only "runs end to end". Single process is the simplest correct form;
+the config file keeps the deployment self-describing without an init system.
+
+**Rejected**: B (independent process + env injection) — startup protocol is complex and
+the single-process form already suffices for the current gate.
+
+**Impact**: `deploy/` carries a single-process launch + a config file. Re-opens when
+multi-process deployment is needed.
+
+## D8: L4 degradation list — generated from the L3 capability table (2026-12-09)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+
+**Context**: L4 deploy open question L4-3, "who maintains the reduced-form
+capability-degradation list — hand-written or generated?".
+
+**Ruling**: Generated from the L3 capability table (D5). Never hand-written.
+
+**Why A**: D5 made the capability table a static single source. A hand-written degradation
+list would be a second copy that drifts — exactly the double-write T-1 forbids.
+
+**Rejected**: B (hand-written) — zero tooling, but a guaranteed drift source against the
+static table.
+
+**Impact**: `deploy/` gets a small generator that reads the static capability list. No
+hand-maintained degradation list.
+
+## D9: L1 graphical languages (LD/FBD/SFC) deferred to Phase 2 (2026-12-09)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+
+**Context**: L1 toolchain open question L1-1, "how do the graphical models (LD/FBD/SFC)
+lower to a bytecode meant for straight-line + branch flow?". The Phase-1 contract has 7
+opcodes and expresses ST (assignment, four arithmetic, compare, if, while) directly.
+
+**Ruling**: Phase 1 builds **ST only**. LD/FBD/SFC are deferred to Phase 2.
+
+**Why A**: R-10's completion line asks only for the if/while and signal goldens, and the
+graphical languages were already deferred with the CNC/graphical track. Deferring keeps the
+7-opcode contract intact and lets P0 start immediately.
+
+**Rejected**: B (lower all three to IL first) — a "graphical -> IL -> bytecode" path is the
+right long-term shape, but designing IL now means inventing architecture for a phase that
+has not started. C (add SFC step/transition opcodes) — breaks the ruled 8-opcode budget and
+stops P0.
+
+**Impact**: L1 Phase-1 scope is ST only. The graphical lowering strategy (leaning B:
+graphical -> IL -> bc) is a Phase-2 design task when those compilers start.
+
+## D10: Diagnostic error-code numbering — phase-based segments (2026-12-09)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+
+**Context**: L1 toolchain open question L1-2, "diagnostic error-code numbering scheme?".
+
+**Ruling**: Error codes are numbered `1xxx` (compile) / `2xxx` (link) / `3xxx` (runtime-ish
+phases), by phase, with a stable sub-range per phase.
+
+**Why A**: The roadmap already slices work by phase; error-code segments follow the same
+slice. Same input -> same code.
+
+**Rejected**: B (single global sequence) — simpler, but the phase a code belongs to is not
+recoverable from the number.
+
+**Impact**: The first compiler emits codes in this scheme. Diagnostic codes are stable and
+greppable per phase.
+
+## D11: `--emit-ast` deferred (2026-12-09)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+
+**Context**: L1 toolchain open question L1-4, "does `--emit-ast` exist for debugging?".
+
+**Ruling**: No `--emit-ast` in Phase 1. The compiler stays minimal; diagnostics are located
+by line number only.
+
+**Why A**: Phase 1 needs only to locate the failure to a line. `--emit-ast` is not a
+deliverable requirement, and adding it now expands the maintenance surface.
+
+**Rejected**: B (ship it in Phase 1) — debugging convenience, but extra surface before
+there is a consumer.
+
+**Impact**: `toolchain/` ships no AST dumper. Re-opens when a debug consumer actually
+appears.
+
+## D12: One crate per source language (2026-12-09)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+
+**Context**: L1 toolchain open question L1-3, "one crate per language, or one crate with
+language backends?".
+
+**Ruling**: One crate per source language (`opendiads-st`, `opendiads-il`, `opendiads-ld`,
+...), each emitting L2 bytecode.
+
+**Why A**: The donor's 24-crate workspace proves the shape: each compiler is independent.
+Aligning with that beats saving a few crates.
+
+**Rejected**: B (single crate with backends) — fewer crates, but one crate grows large and
+violates the small-file convention.
+
+**Impact**: `crates/` gets one crate per compiler. Shared lowering helpers, if any, live in
+a small common crate.
+
+## D13: Extension discovery — compile-time registration (2026-12-09)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+
+**Context**: L5 host open question L5-2, "extension discovery: compile-time registration or
+runtime loading?".
+
+**Ruling**: Compile-time registration. Each extension links in; the runtime's static
+capability table (D5) lists what is present.
+
+**Why A**: The extension set is fixed and the capability table is static (D5), so
+compile-time registration is structurally the same choice. Runtime loading would turn a
+settled set back into a dynamic-loading problem with an ABI surface.
+
+**Rejected**: B (runtime `dlopen`-style loading) — no rebuild to add an extension, but adds
+an ABI and a cross-toolchain loading burden the fixed set does not need.
+
+**Impact**: `host/` extensions register at link time; the capability table reflects the
+compile-time set.
+
+## D14: Agent relationship — control-plane supervisor (2026-12-09)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication).
+
+**Context**: L5 host open question L5-3, "agent: control-plane supervisor or a peer
+process?". The donor calls it a supervisor.
+
+**Ruling**: The agent is a control-plane supervisor over the runtime. Runtime is the data
+plane; agent owns lifecycle, configuration, health.
+
+**Why A**: The donor validates the supervisor shape, and the split (control plane vs data
+plane) keeps responsibilities clean.
+
+**Rejected**: B (peer process) — simpler, but loses lifecycle ownership and contradicts the
+donor's proven shape.
+
+**Impact**: `host/agent` is a supervisor over the runtime; it talks to the runtime through
+the same capability boundary, never by reaching into internals.
+
+## D15: D9 premise corrected — IL lowering already exists in the donor (2026-12-09)
+
+**Status**: accepted (append-only correction; supersedes D9's *premise*, not its ruling).
+
+**Supersedes**: D9 ("L1 graphical languages (LD/FBD/SFC) deferred to Phase 2"), specifically
+the stated premise that graphical-language lowering "has to be designed later".
+
+**Context**: D9 was ruled before the compiler domain was read. Reading
+`.refinfo/weftik/docs/modules/compiler/compiler-pipeline-design.md` shows the donor already
+ships the lowering: `LD/FBD/SFC -> IL text -> il-compiler -> HalProgram`. IL
+(Instruction List) is the lineariser. The design D9 assumed did not exist is in fact built.
+
+**What still holds from D9**: Phase 1 ships **ST only**. That stands — it follows from
+R-10 (if/while + signal goldens) and the 7-opcode budget, not from "lowering is undesigned".
+
+**What changes**: the open question is no longer "how do we design graphical lowering" but
+**"does the Phase-1 contract grow to accept the IL subset (needs S/R set-reset semantics),
+or does Phase 1 ship ST-only and IL waits for a contract bump?"** That is a fresh
+adjudication item, not a deferred design task.
+
+**Why this is a correction, not a reversal**: D9's *action* (ST-only in Phase 1) is
+unchanged. Only its *justification* was wrong; the real reason to defer LD/FBD/SFC is the
+contract's opcode budget, not the absence of a lowering design. Recorded here so the wrong
+premise never gets cited again.
+
+**Evidence**: `docs/modules/toolchain/compiler-pipeline.md` §1-§3 (the donor's two lowering
+paths and the concrete LD -> IL mapping table); `docs/modules/toolchain/hal-ir-analysis.md`
+§3 (16-register / flag-on-compare model match).
+
+**Impact**: L1 stays ST-only for Phase 1. A new adjudication item, "IL subset vs ST-only",
+enters the L1 ledger. No code, contract, or gate change.

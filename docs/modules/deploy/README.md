@@ -48,6 +48,6 @@ whole shape. That is why the page does not pretend to describe L4b yet.
 
 ## Open questions
 
-1. L4b: full program vs acquire-and-report (roadmap §9 #4). **Decides the module's shape.**
-2. Packaging/config form for L4a.
-3. Who owns the degradation list (lean: generated).
+1. L4b: acquire-and-report only (D6). L4b is a protocol bridge, not a runtime tier.
+2. Packaging/config form for L4a: single process + config file (D7).
+3. Who owns the degradation list: generated from L3 (D8).

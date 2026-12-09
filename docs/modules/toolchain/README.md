@@ -5,6 +5,13 @@
 > This page states what is **ruled**, what is **missing**, and which decision unlocks each
 > gap. It does not invent design: L1 has rulings but no per-compiler design yet.
 
+## Design documents
+
+| File | What it covers |
+|---|---|
+| [`compiler-pipeline.md`](compiler-pipeline.md) | Six languages, two lowering paths (direct vs via IL); what the donor has |
+| [`hal-ir-analysis.md`](hal-ir-analysis.md) | HAL IR machine model vs our bytecode contract; 16-reg match, 34-vs-7 scale |
+
 ## What is ruled
 
 | Item | Ruling | Source |
@@ -35,6 +42,14 @@ The honest state: **only ST is obviously expressible** in the current 7-opcode c
 (assignment, four arithmetic, compare, if, while). LD/FBD/SFC lowering is an open
 architecture question, not a missing detail. Do not paper over it.
 
+## The core insight (from the compiler domain, this round)
+
+The donor has already built the two-stage lowering the "graphical languages" question asks
+about: **graphical -> IL -> bytecode**. IL is the lineariser. So the question is not "design
+a lowering" but "does our 7-opcode contract grow to accept the IL subset, or ship ST-only
+and let IL wait for a contract bump?" That is the live adjudication (see
+[`compiler-pipeline.md`](compiler-pipeline.md) §7).
+
 ## Dependencies
 
 `bc` (reads the contract; emits bytes). L1 does not depend on L3.
@@ -55,6 +70,6 @@ gate: the emitted .bc must load under the L3 loader's five rules
 
 ## Open questions
 
-1. Graphical-language (LD/FBD/SFC) lowering to the linear bytecode — the real L1 design problem.
-2. Diagnostic code numbering.
-3. One crate per language, or one crate with language backends (lean: per language, matches donor).
+1. Graphical-language (LD/FBD/SFC) lowering to the linear bytecode — deferred to Phase 2 (D9).
+2. Diagnostic code numbering — phase-based segments (D10).
+3. One crate per language — yes (D12).

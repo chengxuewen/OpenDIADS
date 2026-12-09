@@ -1,6 +1,6 @@
 # L5 — Host Extensions
-
-> Status: not started. The integration surface outside the runtime; each extension is a
+2. Compile-time extension discovery (D13).
+3. Agent: control-plane supervisor (D14).
 > separate crate.
 >
 > This page states what is **ruled**, what is **missing**, and what unlocks each gap.
@@ -49,6 +49,6 @@ cargo test -p opendiads-modbus
 
 ## Open questions
 
-1. Capability table shape (shared with L3; blocks all extension work).
-2. Compile-time vs runtime extension discovery (lean: compile-time).
-3. Agent: control-plane supervisor or a peer process (donor says supervisor).
+1. Capability table shape: static declaration in L3 (D5).
+2. Compile-time extension discovery (D13).
+3. Agent: control-plane supervisor (D14).
