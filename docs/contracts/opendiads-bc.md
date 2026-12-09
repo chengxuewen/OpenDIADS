@@ -187,7 +187,9 @@ This case covers `LOAD`, `CMP`, `JZ`, `ARI(SUB)`, `JMP`, `SIG(write)`, `HALT`. S
 
 - No signal table, no channel table, no function table: host-owned, Phase 2. (Ruled by D21:
   when 61499 lands, the object-model tables — FB type / instance / event & data connections /
-  ECC / resource — join the image as normative sections; v1 keeps them out.)
+  ECC / resource — join the image as normative sections; v1 keeps them out. ECC execution is
+  D25: compiled into the instruction stream, host routes events — no ECC machinery ever
+  enters the VM.)
 - No floating point registers, no arrays, no timers/counters/edge detection. (Timers,
   counters, edges enter as VM native ops in v2, per D18/D19.)
 - No version compatibility matrix: version 1 or reject.

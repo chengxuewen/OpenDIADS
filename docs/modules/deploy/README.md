@@ -1,6 +1,8 @@
 # L4 — Deploy
 
-> Status: not started. Package L3 into an environment; same L3, two resource tiers.
+> Status: not started. Package L3 into an environment; the platform matrix (D24) is the
+> tier vocabulary: core + per-platform shim + host persona, spanning bare-metal, FreeRTOS,
+> Linux, Windows, macOS.
 >
 > This page states what is **ruled**, what is **missing**, and what unlocks each gap.
 
@@ -9,6 +11,8 @@
 | Item | Ruling | Source |
 |---|---|---|
 | Two tiers exist: L4a Linux/edge full runtime, L4b MCU/RTOS minimal runtime | yes | architecture.md overview, roadmap §6 |
+| Platform matrix: freestanding core + compile-time shim + host persona (5 platforms) | yes | D24 |
+| 61499 event routing on MCU is execution, not a management plane | yes | D25 |
 | The same bytecode runs on both; L4 does not change L3 semantics | yes | architecture.md overview |
 | "One program. Simulator and steel." holds only if one VM runs both | risk noted | roadmap §8 |
 | L4b executes programs on the C89 VM; no 61499 management plane, no network, no hot update | yes | D17 (supersedes D6) |

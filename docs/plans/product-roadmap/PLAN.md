@@ -119,6 +119,8 @@ Modbus on real hardware.
 
 **Exit**: an engineer compiles ST from `project.yaml`, runs it on the simulator, and
 deploys the same bytecode to one Linux controller — without touching git internals.
+(The simulator persona is ruled D24/M4: same C89 core in a Rust host, never its own
+engine; early-P1 form = the golden harness, P1-exit form = `opendiads-sim` host crates.)
 
 ### P2 — contract alignment
 

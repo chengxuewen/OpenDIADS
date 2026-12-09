@@ -34,6 +34,15 @@ Every ported file is a full translation, not a summary:
 
 Verified with `wc -l`, heading/table counts, and CJK/brand scans over all 41 files.
 
+## Reference status (D24, 2026-12-09)
+
+Donor-ported docs are architecture **reference material**, not OpenDIADS design. The
+OpenDIADS runtime is the freestanding C89 core + platform shims + host personas (D24);
+donor stacks (hal/ middleware, compiler/ HalProgram IR, runtime/ edge-plane designs) map
+onto that matrix per each directory's README placement table. Local rulings live in
+`.agents/memorys/decisions.md` (D1-D25); donor D-ids inside ported prose are donor
+provenance, never local rulings.
+
 ## Authority
 
 Architecture: [`../architecture.md`](../architecture.md).

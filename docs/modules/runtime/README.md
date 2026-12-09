@@ -26,6 +26,11 @@
 
 All eight are full translations (brand normalised to OpenDIADS).
 
+**Donor reference placement (D24/M4)**: the panel and observability docs are reference
+input for the simulator persona's P2 observation UI (never a separate engine — the
+simulator runs the same C89 core, D24). The audit/ipc/hardware/upgrade/alarm/recipe docs
+describe the donor's Linux edge-management persona, not this repo's runtime core.
+
 ## Machine model (summary)
 
 | Item | Value |
@@ -44,6 +49,8 @@ All eight are full translations (brand normalised to OpenDIADS).
 | Startup thread model | Single-threaded first | D3 |
 | `odi_vm_ctx` register layout | Pointer to a caller-provided array | D4, superseded by D23 |
 | Capability table | Static declaration | D5 |
+| Execution semantics | Single-pass VM; cyclicality is the host outer loop | D24 (M3) |
+| 61499 ECC | Compiled into the instruction stream; host routes events | D25 |
 
 ## Dependencies
 
