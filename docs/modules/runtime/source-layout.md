@@ -22,13 +22,15 @@ The one header every side includes. Contents:
 - Opcode enum (`ODI_BC_OP_*`), matching contract §5.
 - Image layout constants (12-byte header fields).
 - Version constant (`ODI_BC_VERSION`).
-- Error codes (R5): two segments, never mixed — `0x01-0x0F` load errors (loader
-  rejects, ctx never enters run state; one per contract §6 rule 1-5) and `0x10+`
-  runtime faults (`ODI_BC_ERR_DIV_ZERO` D26, `ODI_BC_ERR_WATCHDOG` D27, unknown-opcode
-  hit). Single-value `odi_err` in ctx: first fault halts; the ctx is left un-cleaned
-  (pc at the faulting instruction, registers intact) for post-mortem read by the four
-  debug primitives (R4). v2 adds codes to the `0x10+` segment only; the API shape
-  never changes.
+- Error codes (R5, re-zoned after D30): a separate number space from opcodes —
+  `0x81-0x8F` load errors (loader rejects, ctx never enters run state; one per
+  contract §6 rule 1-5) and `0xA1-0xAF` runtime faults (`ODI_BC_ERR_DIV_ZERO` D26,
+  `ODI_BC_ERR_WATCHDOG` D27, unknown-opcode hit). The gap keeps error and opcode
+  literals never confusable (opcode space per D30 owns 0x00-0xFF in its own map;
+  error codes live in their own enum). Single-value `odi_err` in ctx: first fault
+  halts; the ctx is left un-cleaned (pc at the faulting instruction, registers intact)
+  for post-mortem read by the four debug primitives (R4). v2 adds codes to the runtime
+  segment only; the API shape never changes.
 - `extern "C"` guard so C++ hosts can include it.
 
 Transcribed from the contract, not invented. Once it lands, the contract becomes a pointer
@@ -94,6 +96,11 @@ external protocol (that is L5).
 
 C89 assembler, host-only (R-4). Emits the `.hex` from `.asm`. No Python, no Rust. The gate
 regenerates `.hex` from this and diffs.
+
+**Immediate writing (V3, 2026-12-09)**: signed decimals are written directly
+(`CMP r0, -5`); the assembler sign-extends and encodes the i16 complement (`strtol`
+handles the sign natively — zero cost). Hex literals stay available for bit-pattern work;
+the human-facing default is the signed decimal.
 
 ## 8. Platform shims (D24)
 

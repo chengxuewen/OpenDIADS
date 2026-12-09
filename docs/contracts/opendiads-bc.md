@@ -80,7 +80,7 @@ operations as ARI sub-selector variants (0x10 / 0x20 segments of the 256-value b
 **Time semantics (D27, v1 baseline)**: the core tick is **µs, u32, monotonic**,
 injected by the platform shim. Timer comparisons use wrap-safe difference arithmetic
 — `(i32)(now - start) >= dt` — correct across u32 epoch wrap by construction. A
-single-pass watchdog halts with `ODI_BC_ERR_WATCHDOG` on timeout. IEC
+single-pass watchdog halts with `ODI_BC_ERR_WATCHDOG` (error zone 0xA1+) on timeout. IEC
 millisecond-domain literals are compiler-converted (T#5s -> 5_000_000). Absolute
 uptime (u64@µs) and wall-clock time are host-persona concerns; the core never sees
 them.
@@ -96,7 +96,7 @@ them.
 | 0x10 | `LOAD` | data movement | `r`, `imm:i16` | `r[dest] <- imm`, sign-extended |
 | 0x11 | `SIG` | data movement | `dir:u8`, `sig:u8`, `r` | `dir=0` read `r <- S[sig]`; `dir=1` write `S[sig] <- r` |
 | 0x30 | `ARI` | arithmetic | `ra`, `rb`, `sub:u8` | `r[ra] <- r[ra] <op> r[rb]`; sub 0=ADD 1=SUB 2=MUL 3=DIV |
-| 0x31 | `CMP` | arithmetic | `ra`, `imm:i16` | `Z <- (r[ra] == imm)` |
+| 0x31 | `CMP` | arithmetic | `ra`, `imm:i16` | `Z <- (r[ra] == imm)`, imm sign-extended (same i16 rule as `LOAD`) |
 | 0x50 | `JMP` | control flow | `target:u16` | `pc <- target` |
 | 0x51 | `JZ` | control flow | `target:u16` | if `Z` then `pc <- target` |
 | 0x70 | `HALT` | system | — | stop the program, mark `halted` |

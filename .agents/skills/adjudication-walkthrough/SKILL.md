@@ -25,6 +25,8 @@ description: "裁决逐项过 -- one-at-a-time adjudication protocol. Use when t
    - **Impact**: what changes for code / docs / users if chosen
    - **Recommendation**: an explicit stand + one-line reason; if there is no room for debate, say "no-contest"
 4. **Plain language**: no jargon pileup; every paragraph must survive being read aloud to a colleague outside the CMake/compiler domain. Analogies allowed, jargon stacking forbidden.
+5. **Three standard follow-ups are part of the protocol, not scope creep**: when the user asks "说人话" <!-- c1:allow:trigger --> / "in plain language", re-present THE SAME adjudication with analogies, no new options; when the user asks for community/mainstream practice ("社区\主流项目做法?") <!-- c1:allow:trigger -->, add a community-comparison table WITH an evidence-caliber column separating in-repo first-hand from model-knowledge citations, and disclose when online verification was not run; when the user asks for the long-term account ("长远考虑", "最合理优雅方案?") <!-- c1:allow:trigger -->, present the option's evolution across v2/v3+ time horizons before the recommendation. Each follow-up is one message, still one adjudication. # c1:allow:trigger
+6. **A ruling can be challenged and amended without restarting**: the user rejecting the recommendation or proposing amendments ("A, 但是...") <!-- c1:allow:trigger --> is a sub-evaluation of the SAME adjudication -- integrate the amendment, rename the option (A-prime, A-double-prime) rather than silently re-labeling, and re-present the amended option once. When a presented argument is factually wrong (a claimed consumer turns out not to exist), say so plainly and correct the record before re-ruling -- sunk-cost arguments from the presenter are not evidence.
 
 ## Output Template (follow verbatim)
 
@@ -55,6 +57,19 @@ description: "裁决逐项过 -- one-at-a-time adjudication protocol. Use when t
 Reply: Adjudication N -- A / B / C (or state your own take)
 ```
 
+## Queue discipline (before the first adjudication)
+
+1. **Census the topic surface first** (file tree, line counts, skeletons, dead-reference scans) and show the queue map BEFORE adjudication 1: what will be walked, in what order, and each item's unlock/deferral condition.
+2. **Screen for real discretion**: each queued item gets an honest verdict -- no-discretion (mechanical fix; present as no-contest and fix immediately), deferred (has an unlock condition; register in the backlog, do not adjudicate now), or real (adjudicate). Never pad the queue with fake choices; when the queue runs out, say so.
+3. **A number-map ruling ripples**: after any renumbering/re-zoning decision, sweep every consumer of the old literals (tables, worked-example bytes, grep patterns, gate regexes) in the same change -- present the ripple as no-contest follow-ups, not new adjudications.
+
+## Per-ruling landing discipline
+
+1. **Mint or note**: after each A/B/C verdict, decide explicitly whether it mints a D-entry (new architecture principle, spec patch, or override of a prior ruling) or lands as a document annotation only (mechanical application of already-minted rulings). Say which. Spec-level semantic patches to a frozen contract surface always mint.
+2. **Sync chain**: every minted ruling lands in the same exchange: decisions.md entry -> digest/status sync -> all affected docs -> gate green. A ruling that stays unlanded is a hole, not a decision.
+3. **Evidence caliber is declared**: every community comparison carries provenance -- in-repo first-hand (`docs/reference/...`) vs model knowledge; when web search is unavailable, say so once per session and keep the caliber column honest.
+4. **Commit batch**: uncommitted rulings accumulate in one tree; commit per coherent batch (C3 one-fact-per-commit) at natural boundaries, not after every verdict.
+
 ## Closure Protocol
 
 After all adjudications are walked:
@@ -62,6 +77,7 @@ After all adjudications are walked:
 1. **Summary table**: one table with all N adjudications (# / decision / one-line key note);
 2. **Write-back**: record the results in the plan document's adjudication section (or a D-entry), dated, marked "user-adjudicated one by one";
 3. **Open items**: any adjudication the user skipped or deferred is listed EXPLICITLY -- never silently swallowed.
+4. **Session closure**: when the queue is exhausted, state it plainly (real-discretion items done; what remains is deferred with unlock conditions or registered in the backlog), land the final commit, and do not invent further adjudications to keep the protocol alive.
 
 ## Relations to Other Skills
 
@@ -78,3 +94,9 @@ After all adjudications are walked:
 | Pros/cons only for the recommended option | Every option gets paired pros AND cons; cons are not hidden |
 | Jargon pileup ("semantically isomorphic to") | Plain language: "the name says RUST but serves node -- that is technical debt" |
 | Adjudication results not written back | Closure protocol: summary table + plan/D-entry write-back |
+| Follow-up questions treated as new adjudications or scope creep | Rule 5: same adjudication re-presented with the requested depth |
+| User amendments ("A, but...") silently relabeled as a fresh A | Rule 6: rename A-prime, integrate the amendment, re-present once |
+| Inflating the queue with fake choices to keep the session alive | Queue discipline 2: honest screen -- no-discretion items get fixed, deferred items get registered, real items get adjudicated; say when the queue is empty |
+| Community tables citing from memory without a caliber column | Landing discipline 3: first-hand vs model knowledge, disclosed per session |
+| Renumbering rulings that leave old literals half-swept | Queue discipline 3: ripple sweep of every consumer in the same change |
+| Rulings left unlanded ("we will write it down later") | Landing discipline 2: mint-or-note decision said aloud, sync chain green in the same exchange |
