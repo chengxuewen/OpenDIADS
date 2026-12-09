@@ -543,3 +543,28 @@ paths and the concrete LD -> IL mapping table); `docs/modules/toolchain/hal-ir-a
 
 **Impact**: L1 stays ST-only for Phase 1. A new adjudication item, "IL subset vs ST-only",
 enters the L1 ledger. No code, contract, or gate change.
+
+## D16: Dependency-license gate deferred until the first crate lands (2026-12-09)
+
+**Status**: accepted (maintainer-ratified, one-at-a-time adjudication, item A3 = B).
+
+**Context**: `.refinfo/ModuKit` carries a `deny.toml` allow-list plus a `cargo-deny` gate
+leg that turns "GPL is incompatible with our Apache-2.0" from a NOTICE sentence into an
+executable check. OpenDIADS states the GPL boundary in NOTICE but has no machine
+enforcement. The workspace is still empty (`members = []`), so a cargo-deny leg today
+would only ever print skip.
+
+**Ruling**: Add `deny.toml` + a `cargo-deny` gate leg in the same change that lands the
+first crate with a real dependency graph. Do not register the leg while the workspace is
+empty.
+
+**Why B**: C0 requires a check to be observed red once before it is trusted. With no
+crates, cargo-deny can never go red, so the leg would be an unfired check - exactly the
+"minted unfired" anti-pattern ModuKit's own deny.toml warns against.
+
+**Rejected**: A (add now) - green-or-skip with nothing to audit. C (config only, no leg) -
+a half-wired config drifts from any gate that would read it.
+
+**Impact**: NOTICE stays the human statement of the boundary until the first crate. The
+first dependency-adding change must also add `deny.toml` (ModuKit's allow-list shape:
+MIT, Apache-2.0, ISC, Unicode-3.0, BSD-3-Clause, 0BSD; GPL-family absent) and the leg.
