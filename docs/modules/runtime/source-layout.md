@@ -98,6 +98,20 @@ forbidden). The host/DAP side discovers a hit by polling the pause bit and pc at
 pace (~10Hz) -- no callbacks, no function pointers (GJB), no blocking primitives. The
 finite count is the hardware-breakpoint norm (x86 debug registers ship 4).
 
+**Monitor face (D37, 2026-12-10)** — the three-layer IEC debug form, all host-side:
+- **Monitor (IEC monitor mode)**: online reads ride the D35 ring + host snapshot at scan
+  cadence; the compiler symbol table (variable -> register/signal, the DWARF split) is
+  the single source for variable access -- the IDE asks by name, the adapter resolves
+  the index.
+- **Forcing (IEC force)**: the host pins a signal by writing the array in the
+  between-passes load phase (V5/D28); force wins over the physical input, applied by the
+  binding layer's load step (a per-signal force bit is the V5 shape itself). Force/write
+  operations are audit-logged (engineer accountability).
+- **Breakpoints/single-step**: the D36 mechanism, unchanged.
+The 61499 query face (instance enumeration, event counters) is the v2 growth point
+(D21 tables + D22-derived counters); v1 has no in-program FORCE opcode -- forcing is a
+host discipline, never contract surface.
+
 ## 5. `src/sched.c` (T6)
 
 Cycle scheduler skeleton only. R-10 asks for the skeleton, not the event tier. WCET

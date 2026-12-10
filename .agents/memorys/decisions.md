@@ -1120,3 +1120,32 @@ The VM world converges on flag+poll: JVM safepoints, Chrome inspector stepping, 
 breakpoint-in-scan-cycle are the same shape; INT3 belongs to native-code debuggers.
 **Impact**: source-layout R4 note gains the mechanism block (table capacity, pause semantics,
 polling cadence); contract untouched (the debug face is not a frozen-surface item, SS9).
+
+## D37: Variable monitoring and the IEC debug form — three-layer monitor face, host-side forcing, compiler symbol table as the single source (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V13 = A).
+**Context**: the IEC debug form was never ruled against our primitives. IEC 61131-3's debug
+form (tooling-side, per IEC 61131-10): monitor mode (online reads at scan cadence without
+stopping), forcing (pinning a variable to a value, overriding physical input), write
+(online variable writes), breakpoints/single-step. IEC 61499's form: query services
+(instance enumeration, parameter reads) and event counters as observability -- a read-shaped
+protocol, not a breakpoint-shaped one. Every item maps onto an already-ruled mechanism.
+**Ruling**: the monitor face is three layers, all host-side, core untouched. (1) Monitor
+(IEC monitor mode): online reads ride the D35 ring + host snapshot service at scan cadence;
+the compiler symbol table (variable -> register/signal, the DWARF split already ruled) is
+the single source for variable access -- the IDE asks by name, the adapter translates to
+index. (2) Forcing (IEC force): the host pins a signal to a value by writing the signal
+array in the between-passes load phase (V5/D28 discipline) -- force wins over the physical
+input, applied by the binding layer's load step; a per-signal force bit in the binding
+layer is the same shape as the V5 binding itself. Force/write operations are audit-logged
+(engineer accountability). (3) Breakpoints/single-step: D36's table mechanism, unchanged.
+The 61499 query face (instance enumeration, event counters) is the v2 growth point --
+D21's object tables plus D22-derived event counters; zero new design, the query face
+grows out of already-ruled structures. v1 honest boundary: no in-program FORCE opcode
+(forcing is a host discipline, never contract surface).
+**Why A over B/C**: forcing in the core (B) breaks the monitoring-stays-host-side layering
+and adds a FORCE opcode family to the frozen v1 face; monitor-only (C) amputates the
+first-day tool (sensor troubleshooting) from the P1 exit's compile-run-debug triple.
+Community shape: IEC 61131-10 defines exactly this form (online read/force/write);
+CODESYS ships the full triple; 61499 standardises the query/counter face.
+**Impact**: source-layout debug section gains the monitor-face block; observability skill
+cross-referenced; audit face noted for force/write provenance; core and contract untouched.
