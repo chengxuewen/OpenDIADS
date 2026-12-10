@@ -28,21 +28,21 @@ was Chinese) and none are `adapt` (no section added or removed).
 
 | Ported file | Donor source | Mode | Donor lines | Ported lines |
 |---|---|---|---:|---:|
-| `agent/agent-architecture-design.md` | `.refinfo/weftik/docs/modules/agent/agent-architecture-design.md` | translate | 70 | 70 |
+| `agent/agent-architecture-design.md` | `.refinfo/weftik/docs/modules/agent/agent-architecture-design.md` | translate | 70 | 76 (+6: our provenance header) |
 | `cnc/axis-group-design.md` | `.refinfo/weftik/docs/modules/cnc/axis-group-design.md` | translate | 717 | 717 |
 | `cnc/cnc-reference-models.md` | `.refinfo/weftik/docs/modules/cnc/cnc-reference-models.md` | translate | 718 | 718 |
 | `cnc/gcode-compiler-design.md` | `.refinfo/weftik/docs/modules/cnc/gcode-compiler-design.md` | translate | 805 | 805 |
 | `cnc/interpolation-engine-design.md` | `.refinfo/weftik/docs/modules/cnc/interpolation-engine-design.md` | translate | 525 | 525 |
 | `cnc/motion-planner-design.md` | `.refinfo/weftik/docs/modules/cnc/motion-planner-design.md` | translate | 663 | 663 |
 | `compiler/compiler-pipeline-design.md` | `.refinfo/weftik/docs/modules/compiler/compiler-pipeline-design.md` | translate | 132 | 132 |
-| `compiler/hal-ir-design.md` | `.refinfo/weftik/docs/modules/compiler/hal-ir-design.md` | translate | 480 | 480 |
+| `compiler/hal-ir-design.md` | `.refinfo/weftik/docs/modules/compiler/hal-ir-design.md` | translate | 480 | 491 (+11: our scoping banner + notes) |
 | `hal/amw-middleware-design.md` | `.refinfo/weftik/docs/modules/hal/amw-middleware-design.md` | translate | 205 | 205 |
 | `hal/config-barrier-design.md` | `.refinfo/weftik/docs/modules/hal/config-barrier-design.md` | translate | 333 | 334 |
 | `hal/design-decisions.md` | `.refinfo/weftik/docs/modules/hal/design-decisions.md` | translate | 138 | 138 |
 | `hal/error-model-design.md` | `.refinfo/weftik/docs/modules/hal/error-model-design.md` | translate | 565 | 567 |
 | `hal/functional-safety-design.md` | `.refinfo/weftik/docs/modules/hal/functional-safety-design.md` | translate | 160 | 160 |
 | `hal/hal-comparison-analysis.md` | `.refinfo/weftik/docs/modules/hal/hal-comparison-analysis.md` | translate | 270 | 270 |
-| `hal/hal-protocol-design.md` | `.refinfo/weftik/docs/modules/hal/hal-protocol-design.md` | translate | 772 | 774 |
+| `hal/hal-protocol-design.md` | `.refinfo/weftik/docs/modules/hal/hal-protocol-design.md` | translate | 772 | 777 (+5: our notes) |
 | `hal/iec-type-system-design.md` | `.refinfo/weftik/docs/modules/hal/iec-type-system-design.md` | translate | 186 | 186 |
 | `hal/implementation-roadmap.md` | `.refinfo/weftik/docs/modules/hal/implementation-roadmap.md` | translate | 18 | 18 |
 | `hal/industrial-qos-design.md` | `.refinfo/weftik/docs/modules/hal/industrial-qos-design.md` | translate | 316 | 317 |
@@ -55,24 +55,26 @@ was Chinese) and none are `adapt` (no section added or removed).
 | `hal/rt-memory-and-scheduling.md` | `.refinfo/weftik/docs/modules/hal/rt-memory-and-scheduling.md` | translate | 345 | 345 |
 | `hal/scan-barrier-design.md` | `.refinfo/weftik/docs/modules/hal/scan-barrier-design.md` | translate | 191 | 191 |
 | `hal/thread-scheduling-design.md` | `.refinfo/weftik/docs/modules/hal/thread-scheduling-design.md` | translate | 467 | 469 |
-| `hub/hub-architecture-design.md` | `.refinfo/weftik/docs/modules/hub/hub-architecture-design.md` | translate | 54 | 54 |
+| `hub/hub-architecture-design.md` | `.refinfo/weftik/docs/modules/hub/hub-architecture-design.md` | translate | 54 | 60 (+6: our provenance header) |
 | `ld-editor/gap-analysis.md` | `.refinfo/weftik/docs/modules/ld-editor/gap-analysis.md` | translate | 238 | 238 |
 | `runtime/alarm-management-design.md` | `.refinfo/weftik/docs/modules/runtime/alarm-management-design.md` | translate | 47 | 47 |
 | `runtime/audit-logging-design.md` | `.refinfo/weftik/docs/modules/runtime/audit-logging-design.md` | translate | 521 | 521 |
 | `runtime/hardware-requirements.md` | `.refinfo/weftik/docs/modules/runtime/hardware-requirements.md` | translate | 402 | 402 |
 | `runtime/ipc-security-design.md` | `.refinfo/weftik/docs/modules/runtime/ipc-security-design.md` | translate | 495 | 495 |
-| `runtime/observability-design.md` | `.refinfo/weftik/docs/modules/runtime/observability-design.md` | translate | 567 | 567 |
+| `runtime/observability-design.md` | `.refinfo/weftik/docs/modules/runtime/observability-design.md` | translate | 567 | 586 (+19: our D35/V14 notes) |
 | `runtime/panel-architecture-design.md` | `.refinfo/weftik/docs/modules/runtime/panel-architecture-design.md` | translate | 856 | 856 |
 | `runtime/recipe-management-design.md` | `.refinfo/weftik/docs/modules/runtime/recipe-management-design.md` | translate | 40 | 40 |
 | `runtime/upgrade-strategy.md` | `.refinfo/weftik/docs/modules/runtime/upgrade-strategy.md` | translate | 282 | 282 |
 | `studio/iec-project-organization.md` | `.refinfo/weftik/docs/modules/studio/iec-project-organization.md` | translate | 87 | 87 |
 | `studio/plugin-architecture-design.md` | `.refinfo/weftik/docs/modules/studio/plugin-architecture-design.md` | translate | 369 | 369 |
 | `studio/project-organization-design.md` | `.refinfo/weftik/docs/modules/studio/project-organization-design.md` | translate | 54 | 54 |
-| `studio/theia-architecture.md` | `.refinfo/weftik/docs/modules/studio/theia-architecture.md` | translate | 170 | 170 |
+| `studio/theia-architecture.md` | `.refinfo/weftik/docs/modules/studio/theia-architecture.md` | translate | 170 | 173 (+3: our D34/D40 notes) |
 
 ## Files that are ours, not ported
 
 These carry our own rulings and have no donor counterpart:
+
+> Local-column drift: our annotations (rulings/provenance headers) grow ported files; the drift column records it (refreshed 2026-12-10, expert-panel finding).
 
 | File | Nature |
 |---|---|
