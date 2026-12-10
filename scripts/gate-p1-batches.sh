@@ -77,7 +77,7 @@ leg_p1_2_bindgen() {
   # numbers and calls into the C library, so it covers both halves of this batch. bindgen's
   # own generated layout assert is NOT that proof -- it regenerates from the same header
   # and moves with it (measured: an appended field left the build green).
-  if "${CARGO_CMD[@]}" test -p opendiads-rte-sys --test abi_frozen >/dev/null 2>&1; then
+  if "${CARGO_CMD[@]}" cargo test -p opendiads-rte-sys --test abi_frozen >/dev/null 2>&1; then
     say "ok   p1-2 frozen ABI held, C library linked, bindgen >= $BINDGEN_MIN"
   else
     say "FAIL p1-2 ABI drifted or the link failed (run: cargo test -p opendiads-rte-sys)"
@@ -117,7 +117,7 @@ leg_p1_3_wrapper() {
     say "skip p1-3 (crates/opendiads-rte not landed)"
     return 0
   fi
-  if "${CARGO_CMD[@]}" test -p opendiads-rte --test goldens >/dev/null 2>&1; then
+  if "${CARGO_CMD[@]}" cargo test -p opendiads-rte --test goldens >/dev/null 2>&1; then
     say "ok   p1-3 wrapper ABI layout + g001"
   else
     say "FAIL p1-3 wrapper replay (run: cargo test -p opendiads-rte --test goldens)"
@@ -151,7 +151,7 @@ leg_p1_4_frontend() {
   if ! crates_have opendiads-st; then
     say "skip p1-4 (crates/opendiads-st not landed)"; return 0
   fi
-  if "${CARGO_CMD[@]}" test -p opendiads-st --test frontend >/dev/null 2>&1; then
+  if "${CARGO_CMD[@]}" cargo test -p opendiads-st --test frontend >/dev/null 2>&1; then
     say "ok   p1-4 ST front end rejects malformed input with a diagnostic"
   else
     say "FAIL p1-4 ST front end (see cargo test -p opendiads-st --test frontend)"
@@ -171,7 +171,7 @@ leg_p1_6_sim_ring() {
   if ! crates_have opendiads-diag; then
     say "skip p1-6 (crates/opendiads-diag not landed)"; return 0
   fi
-  if "${CARGO_CMD[@]}" test -p opendiads-diag --test ring_drain >/dev/null 2>&1; then
+  if "${CARGO_CMD[@]}" cargo test -p opendiads-diag --test ring_drain >/dev/null 2>&1; then
     say "ok   p1-6 a traced pass writes and the ring drains to text"
   else
     say "FAIL p1-6 ring drain (run: cargo test -p opendiads-diag --test ring_drain)"
@@ -186,7 +186,7 @@ leg_p1_7_cli() {
   fi
   # The suite covers the five rules AND the end-to-end build, which must produce the
   # checked-in g001 bytes: the CLI's artifact and the C assembler's must agree.
-  if "${CARGO_CMD[@]}" test -p opendiads-cli --test project_yaml >/dev/null 2>&1; then
+  if "${CARGO_CMD[@]}" cargo test -p opendiads-cli --test project_yaml >/dev/null 2>&1; then
     say "ok   p1-7 five manifest rules + build produces the golden bytes"
   else
     say "FAIL p1-7 (run: cargo test -p opendiads-cli --test project_yaml)"
@@ -221,7 +221,7 @@ leg_p1_9a_dap() {
   if ! crates_have opendiads-dap-adapter; then
     say "skip p1-9a (crates/opendiads-dap-adapter not landed)"; return 0
   fi
-  if "${CARGO_CMD[@]}" test -p opendiads-dap-adapter >/dev/null 2>&1; then
+  if "${CARGO_CMD[@]}" cargo test -p opendiads-dap-adapter >/dev/null 2>&1; then
     say "ok   p1-9a DAP breakpoint hit, state readable, protocol refusals structured"
   else
     say "FAIL p1-9a DAP (run: cargo test -p opendiads-dap-adapter)"

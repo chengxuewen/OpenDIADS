@@ -43,6 +43,7 @@ p1-6-sim-ring
 p1-7-cli
 p1-8a-shim
 p1-9a-dap
+p1-exit
 commit-shape
 EOF
   exit 0
@@ -94,6 +95,7 @@ run_leg() {
     memory-digest) bash scripts/gate-memory-digest.sh && note "ok memory-digest" || note "FAIL memory-digest" ;;
     doc-recon) bash scripts/gate-doc-recon.sh && note "ok doc-recon" || note "FAIL doc-recon" ;;
     p1-preflight) bash scripts/gate-p1-batches.sh p1-preflight && note "ok p1-preflight" || note "FAIL p1-preflight" ;;
+    p1-exit) bash scripts/gate-p1-exit.sh && note "ok p1-exit" || note "FAIL p1-exit" ;;
     p1-*) bash scripts/gate-p1-batches.sh "$1" && note "ok $1" || note "FAIL $1" ;;
     cargo-check) leg_cargo_check ;;
     cargo-test) leg_cargo_test ;;

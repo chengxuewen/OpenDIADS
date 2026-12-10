@@ -228,16 +228,26 @@ green gate starts lying.
    that as the format, not as noise — an acceptance that is byte-exact on an undocumented
    format is a trap for the Rust emitter. P1-1 owns the decoder and documents the shape.
 
-**The P1 exit predicate, as a runnable command** (replacing the bare three words):
+**The P1 exit predicate, as it actually runs** (`scripts/gate-p1-exit.sh`, leg `p1-exit`):
 ```bash
-cargo run -p opendiads-cli -- build --project examples/g001/project.yaml \
-  && test -f examples/g001/out/g001.hex \
-  && cargo run -p opendiads-cli -- run --image examples/g001/out/g001.hex \
-  && cargo run -p opendiads-cli -- deploy --image examples/g001/out/g001.hex \
-       --target linux-controller-1      # P1-8b, HUMAN-IN-THE-LOOP: flags, does not pass silently
+bash scripts/gate-p1-exit.sh
+#   ok   p1-exit build: built examples/g001/src/g001.st -> examples/g001/build/g001_if_while.hex
+#   ok   p1-exit artifact present (9 lines)
+#   ok   p1-exit artifact is byte-identical to the C-side golden
+#   ok   p1-exit run: signals: [0, 0, 0, 0, 0, 0, 0, 0]
+#   MANUAL p1-exit deploy: needs one Linux controller + a ruled transport (P1-8b)
 ```
-The `examples/g001/` fixture does not exist yet; P1-7 creates it. Until then this block is the
-*target*, labelled as such rather than presented as an executable check.
+Two of the exit's three verbs are gate-able and both pass. The third is a `MANUAL` line, not
+a pass: the deploy leg needs hardware and a transport that no ruling has chosen yet, so
+labeling it green would be the one thing the gate cannot check.
+
+The byte-identity step is the strongest claim the phase can make: the ST compiled by the
+Rust toolchain and the hand-written C assembler produce the SAME image, checksum included.
+
+**A note on three stale details this block used to carry** (corrected 2026-12-10): it named
+`examples/g001/out/` where the CLI writes `build/`, it passed `--image` where the verb takes
+`--project`, and it invoked a `deploy` verb that does not exist. Those are the defects a
+never-executed predicate accumulates; running it once is what found them.
 
 
 Two batches carry a hard prerequisite that is already satisfied and must not be re-derived:
