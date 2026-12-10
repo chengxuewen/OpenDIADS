@@ -16,7 +16,7 @@
 
 | Item | Ruling | Source |
 |---|---|---|
-| Extensions named so far: modbus, hart, zenoh, agent | yes | architecture.md overview |
+| Extensions named so far: modbus, hart, amw-zenoh, agent, runtime-client, dap-adapter, diag | yes | architecture.md overview, AGENTS.md repo role, the V16 crate map (D46) |
 | Each extension is its own crate under `crates/` | yes | roadmap §6 L5; full inventory: [`crates.md`](../crates.md) |
 | Extensions enter through the L3 capability table; no reverse dependency on L3 internals | yes | this module's boundary (T-2 spirit) |
 | Modbus on real hardware is the P1 proof; the rest are P3 | yes | roadmap §7 P1/P3 |
