@@ -26,7 +26,7 @@ Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
 Decisions D1-D52 minted in `.agents/memorys/decisions.md` (D16-D31: 2026-12-09
 architecture session; D32-D52 the 2026-12-10 sessions: pass-boundary, load, debug,
 ring, monitor, API, simulator, config, tiers, CNC, language bridge, fusion, plugins,
-SDK, id registry, IDE, sim tiers, log analysis, phase discipline, plan repair; D23
+SDK, id registry, IDE, sim tiers, log analysis, phase discipline, plan repair, subrepo push; D23
 supersedes D4's inline register file).
 
 ## Modules

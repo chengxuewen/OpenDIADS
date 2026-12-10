@@ -1646,3 +1646,36 @@ one name facing crates.io, and it self-documents there (bytecode is searchable, 
 **Impact**: contract opcode table gains the identifier column; roadmap DAG/batch tables
 gain the nodes above; rte-plan leg-3 rescoped; risk table gains the AI-builder row;
 ~20 mechanical sites; the P2 batch list becomes six.
+
+## D53: RTE subrepo first push — six-file minimal compliance skeleton, permissive license, push != wiring two actions, ports scaffold (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V40 = A+A1).
+**Context**: what the S-1 first push actually carries was never ruled (the RTE remote has
+zero refs). The reference is qpc (in-repo first-hand: GPL-3.0-or-commercial dual license,
+16-port layer, umbrella-header family, per-platform examples, CMake top) -- the mature
+open-source C-library distribution shape. The user's boundary: adding the submodule is a
+SEPARATE ruling, never automatic.
+**Ruling**: the first push is a MINIMAL COMPLIANCE SKELETON, not the P0 deliverable:
+six files -- README.md (positioning + link back to the main repo's docs + quick start),
+LICENSE (permissive single-track: MIT or Apache-2.0 -- the industrial integrated-library
+positioning, D46's C face is exactly "link into commercial firmware", and GPL would
+deter that adopter; the family convention is permissive), .gitignore, SECURITY.md (the
+qpc shape -- a disclosure channel), CMakeLists.txt (the R-9 shape as a stub), and a
+docs/ pointer note (content lives in the main repo -- the single-source discipline).
+Push != wiring: the first push (this skeleton) and `git submodule add` are TWO separate
+maintainer actions; the main repo references NO subrepo path before the gitlink exists;
+the wiring itself is its own adjudication per the user's standing rule. The ports/ tree
+gets a directory scaffold at push time (five platform dirs + README placeholders --
+qpc's 16-port layer is the shape; the shim code is P1+ per D24). The six files are
+PREPARED in the main repo (under docs/plans/rte-phase1/ as attachments) by the AI session;
+the maintainer copies and pushes -- the agent still never touches subrepo git. The
+per-batch cadence after the push: each P0 batch lands as its own commit in the subrepo
+(the git history mirrors the batch table).
+**Why A+A1**: the full-P0-at-push option (B) turns S-1 from a ten-minute maintainer
+action into an engineering event with dangling local code; the empty-repo option (C)
+wastes the first post-S-1 session on repo chores. The qpc shape is copied in form, not
+in scale (20 years vs P0). The permissive license is self-consistent with the ruled
+SDK positioning; the dual-track qpc shape presumes a commercial rail this project has
+no plan for.
+**Impact**: rte-plan P0-0 gains the six-file manifest; the S-1 idle track gains the
+file-preparation task (the first concrete idle-track output); the subrepo's own README
+links back to this repo's contract and docs.

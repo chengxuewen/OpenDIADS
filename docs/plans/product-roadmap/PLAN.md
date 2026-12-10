@@ -115,7 +115,7 @@ Each phase names its exit criterion as a command, because a phase without one is
 **P0 batches (D51, gate+batch discipline)**:
 | Batch | Content | Acceptance |
 |---|---|---|
-| P0-0 | S-1 submodule wiring (maintainer: RTE first push + `git submodule add`) | submodule resolves |
+| P0-0 | S-1 wiring — TWO separate maintainer actions (D53): (a) first push = the six-file compliance skeleton (prepared at rte-phase1/skeleton/: README/LICENSE-MIT/.gitignore/SECURITY/CMake stub/docs pointer + ports scaffold); (b) `git submodule add` = its own adjudication per the standing rule, never automatic; main repo references no subrepo path before the gitlink | submodule resolves; subrepo holds the skeleton commits |
 | P0-1 | Header transcription (T3+T4 types folded, D38 one-include; the CURRENT spec incl. D26-D38 patches + D47 error table) | `grep -c ODI_BC_OP_ == 7`; error zones present |
 | P0-2 | VM + sched + hal (T5-T7; D32 pass boundary, D33 six MUSTs, D36 breakpoint table) | c89 -Werror compile of all three |
 | P0-3 | Assembler + four goldens (T8-T10b; §8a grammar verbatim) | regen-diff byte-exact x4; g003 registers-survive; gneg rejects at load |
@@ -128,6 +128,8 @@ five rules need no header), CLI scaffolding, and a spec-derived stub header for
 opendiads-bytecode/bindgen that is diffed against the real header in one command at wiring
 time (T-3's anti-mirror ruling intact: the stub is a transcription artifact, never a
 second normative source). The single point's dead time becomes the block-period
+
+**DONE (first idle-track output, D53)**: the six-file skeleton + ports scaffold is prepared at `docs/plans/rte-phase1/skeleton/` — the maintainer's copy-and-push payload, ready.
 capacity.
 
 **P2 batches pre-staged (D51/D52; each has minted ammunition)**: FFI hardening (the
