@@ -120,6 +120,19 @@ deploy/pause/resume/force. Multi-language: one thin binding layer per language (
 delivery shape). The version-alignment discipline: bc.h contract version x crate semver
 x image magic align (details with the P2 release batch; law now).
 
+Process-simulation depth (D49): three tiers, each with its own tool. Signal tier (P2,
+D39 tier-3): host-side transfer models into the signal array -- the 80% engineering
+case. Motion tier (P3): the D42 interpolator's simulacrum twin (motor/screw/cylinder
+dynamics, multi-axis). Physical/visual tier (P3+, on demand): the DEFAULT carrier is the
+VisiaEngine family route (Rust+wgpu dual-end -- desktop native + browser wasm, family
+discipline R10 gitlink, mainline never keyed to family health); the preset model library
+(motors/screws/cylinders/gantries/arms/conveyors) is DATA not engine -- glTF assets +
+parameterized kinematics bound to signal slots (yaml, D40). Three.js is the browser-light
+fallback if the wasm tier proves heavy (single stack default; a second 3D stack is a
+re-ruling). Gazebo is an optional external for deep robotics simulation via the same
+signal bridge -- never in the default dependency tree. The full production-site scene =
+all three tiers under one deployment.yaml.
+
 Simulator persona (D24, ruled M4 = C): the simulator IS the same C89 core in a Rust host
 process — never its own engine. Its early-P1 form is the golden harness (the .hex/.in ->
 .expected CLI run IS a first simulation); its P1-exit form is the `opendiads-sim` host

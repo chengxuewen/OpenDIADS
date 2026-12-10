@@ -1490,3 +1490,48 @@ domain-IDE shell (Rodin/Gitpod/Arduino Pro).
 **Impact**: studio README unfreezes with revival conditions (this ruling); backlog Studio
 row updates; D119's CLI-first spirit preserved (P1 zero IDE code). Costs honestly: Electron
 ~300 MB desktop weight (browser mode mitigates), GLSP learning curve, all IDE code is P2+.
+
+## D49: Process-simulation depth tiers — signal, motion, physical/visual; the physical tier's default carrier is the VisiaEngine family route (Rust+wgpu dual-end), Gazebo an optional external, the preset model library is data (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V32 = A-double-prime after two
+user-driven corrections).
+**Context**: the cockpit/production-line simulation question extended D39's tier-3
+(process models) into Gazebo-class territory: a model library (motors, lead screws,
+electric cylinders, gantries, open-chain robot arms, conveyors), a simulated production
+site, PLC/soft-PLC/edge co-simulation. The user challenged the first instinct twice,
+both verified: Gazebo is not cross-platform (Windows experimental, headless-only, no
+binaries -- web-verified) and is not trimmable for second development (ROS-ecosystem
+welded). The user's third proposal is the family project VisiaEngine (.refinfo family,
+continuously polished): Rust kernel + wgpu rendering with Vulkan/Metal/DX12/WebGPU
+backends AND GL/WebGL2 fallback AND a delivered wasm binding (43-entry web example
+wall), C ABI 49 entry points, 7.25 MB native startup, 199 SDD clauses green -- dual-end
+coverage (desktop native high performance + browser via wasm) in one codebase.
+**Ruling**: three depth tiers, each with its own tool (the D34 "protocol is clothes"
+discipline, third application). (1) Signal tier (D39 tier-3, P2): host-side
+transfer-function models injected into the signal array between passes -- the 80%
+engineering case (PID tuning, interlock tests). (2) Motion tier (P3, rides D42's cnc
+library): motor/screw/cylinder dynamics + multi-axis linkage as the interpolator's
+simulacrum twin. (3) Physical/visual tier (P3+, on demand): the DEFAULT carrier is the
+VisiaEngine family route -- Rust+wgpu dual-end (desktop native + browser wasm),
+integrated as an opendiads-sim crate consumer via the family discipline (R10 gitlink,
+mainline never keyed to family health -- the D45 pattern applied to the 3D base); the
+preset model library (motors/screws/cylinders/gantries/arms/conveyors) is DATA not
+engine: glTF assets + parameterized kinematics models bound to signal slots (yaml
+definitions, the D40 single-source discipline; assets are AI-generatable and
+format-portable -- glTF never locks the stack). Three.js is the browser-light fallback
+for Studio-embedded panels if the wasm tier proves heavy at integration time (single
+stack is the default; a second 3D stack is a re-ruling, not a drift). Gazebo is an
+OPTIONAL external for deep robotics simulation (contact dynamics, offline
+programming) -- connected through the same signal bridge (V5/V6 value plane) + zenoh
+when that niche fires; never in the default dependency tree. Production-site
+simulation (the full scene) = all three tiers composed under one deployment.yaml
+declaration.
+**Why A'' over A'/B**: Three.js single-stack (A') wins on ecosystem depth and AI
+corpus richness but caps at the browser (no native desktop tier), drags a JS toolchain
+into a Rust workspace, and forfeits the family polish dividend; Gazebo (B) is
+platform-dead (the user's verified challenges) and ecosystem-welded. The dual-end
+coverage + performance ceiling + family sovereignty + stack isomorphism (Rust/wgpu/pixi
+identical to the main workspace) are four independent arguments for the family route;
+the only hard Three.js argument (asset ecosystem) does not lock anything -- glTF
+assets are stack-portable.
+**Impact**: architecture note; backlog L/M rows note the carrier; crates.md sim row
+annotated; P3+ timing unchanged (on-demand face).
