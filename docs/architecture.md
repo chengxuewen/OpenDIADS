@@ -55,6 +55,15 @@ verified) run under Renode with no hardware, automating the R-5 cross-target gol
 stays out of the mainline (no foreign firmware to boot, Cortex-M board list short,
 peripherals weak where Renode is strong); (3) P2+ process models: host-side signal-level
 plant models injected between passes (V5/V6 value-plane consumers).
+Feature tiering (D41): tiers are a linking decision plus a service-registry decision --
+library level (the low tier links vm+sched+hal; high tiers add cnc/amw/map/fb per the
+whitepaper 4.1 split), protocol level (CAN/PROFINET/Ethernet are L5 personas -- not
+linked = not present), and FB-service level (the V6 service plane is a registry the
+persona declares; referencing an unregistered service is a load error, the D33 shape).
+The tier is declared in platform.yaml and generates the CMake link list (the D40
+single-source discipline applied to tiers). No #ifdef in the core (the Marlin lesson),
+no runtime dynamic loading (MCU reality + no-heap rule).
+
 Simulator persona (D24, ruled M4 = C): the simulator IS the same C89 core in a Rust host
 process — never its own engine. Its early-P1 form is the golden harness (the .hex/.in ->
 .expected CLI run IS a first simulation); its P1-exit form is the `opendiads-sim` host

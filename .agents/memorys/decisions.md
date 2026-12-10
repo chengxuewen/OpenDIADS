@@ -1236,3 +1236,33 @@ Community convergence: STM32CubeMX (UI edits, .ioc text is the source), VS Code 
 (XML profile beneath) -- nobody lets the UI own the truth. **Impact**: studio README and
 roadmap gain the projection note; backlog gains the template-library/form-editor row (P2
 Studio batch); P1 stays CLI+text (the exit needs no UI).
+
+## D41: RTE feature tiers — library-level trimming, persona service registry, platform.yaml tier declaration; no #ifdef in the core, no runtime dynamic loading (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V19 = A).
+**Context**: RTE must fit hardware from tens-of-KB MCUs (IO/PWM/485/PID tier) to
+high-end (motion/interpolation/CAN/PROFINET/Ethernet). The mechanism question: trimming
+features via what? The whitepaper already draws the shape: the 4.1 library-split table
+(vm/fb/sched/map/hal/cnc/amw, each its own .a and header) plus "firmware teams link only
+what they need; a small MCU does not link cnc", plus the A/B/C hardware classes.
+**Ruling**: tiering is a LINKING decision plus a SERVICE-REGISTRY decision, never a
+compile-time #ifdef in the core and never runtime dynamic loading. The VM core is always
+full (8 opcodes, ~20 KB) -- what gets tiered is the world around it. (1) Library level:
+the low tier links vm+sched+hal (the whitepaper's class B: VM + cycle scheduler + minimal
+HAL); high tiers add cnc/amw/map/fb as needed. (2) Protocol level: CAN/PROFINET/Ethernet/
+485 are L5 protocol crates/personas -- not linked = not present. (3) FB-service level: the
+V6 service plane is a registry the persona declares (which service backends exist);
+a program referencing an unregistered service is a load error (the D33 rejection shape).
+The tier is DECLARED in platform.yaml (backlog L) and generates the CMake preset/link
+list -- one text source, both the native persona (resource limits) and the build consume
+it (the D40 single-source discipline applied to tiers). v2 note: opcode families are full
+in the image; service backends are what gets tiered.
+**Why A over B/C**: feature #ifdefs (B) are the Marlin lesson the CNC reference profile
+carries (2000+ Configuration.h items, combinatorial explosion, a 2^n test matrix, GJB/
+MISRA path explosion); runtime dlopen (C) does not exist on MCUs and violates the
+no-heap/no-dynamic-linking iron rule. Community shapes: FreeRTOS trims by deleting source
+files (library level), Zephyr's Kconfig is a compile-time config HEAD outside the core
+sources (the declared-tier text face), LinuxCNC loads HAL components (independently
+compiled units). The whitepaper's own table is the A shape natively.
+**Impact**: architecture/source-layout gains the tiering note; backlog L row extended with
+the tier face (library link list + service registry); v2 load-error semantics for
+unregistered services noted in the V6 plane.
