@@ -70,6 +70,10 @@ mcp-serena = "bash scripts/agents/serena-launch.sh"
 clang = ">=18"
 libclang = ">=18"
 rust = ">=1.85,<2"
+# The CLI the idempotence leg runs. Pinned to the same series as the `bindgen` build-dep in
+# rte-sys/Cargo.toml: a generator the build does not use would validate the wrong thing.
+# conda-forge ships it, so the gate never depends on a manual `cargo install`.
+bindgen-cli = ">=0.73,<0.74"
 
 # clangxx is target-scoped for the same reason the C++ lane is (PIT/VisiaEngine lesson).
 [feature.ffi.target.linux-64.dependencies]

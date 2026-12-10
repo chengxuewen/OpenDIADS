@@ -242,6 +242,32 @@ leg_p2_1_crosscheck() {
   fi
 }
 
+leg_p2_2_idempotence() {
+  # Sabotage: drop --formatter=none, or drop an allowlist so a constant vanishes.
+  if ! crates_have opendiads-rte-sys; then
+    say "skip p2-2 (crates/opendiads-rte-sys not landed)"; return 0
+  fi
+  # Run inside the ffi-spike environment: bindgen-cli and libclang live there by
+  # declaration (pixi.toml), so the leg never depends on a manual install.
+  local out rc
+  if [ -x "$HOME/.pixi/bin/pixi" ]; then
+    out=$("$HOME/.pixi/bin/pixi" run -e ffi-spike bash scripts/batch/gen-bindings.sh --check 2>&1)
+    rc=$?
+  else
+    out=$(bash scripts/batch/gen-bindings.sh --check 2>&1)
+    rc=$?
+  fi
+  if [ "$rc" -eq 0 ]; then
+    say "ok   p2-2 $out"
+    return 0
+  fi
+  case "$out" in
+    skip*) say "skip p2-2 bindgen absent (declared in pixi.toml ffi feature)"; return 0 ;;
+  esac
+  say "FAIL p2-2 $out"
+  return 1
+}
+
 case "$p1" in
   --list)
     cat <<'EOF'
@@ -256,6 +282,7 @@ p1-7-cli
 p1-8a-shim
 p1-9a-dap
 p2-1-crosscheck
+p2-2-idempotence
 EOF
     exit 0
     ;;
@@ -270,5 +297,6 @@ EOF
   p1-8a-shim)      leg_p1_8a_shim ;;
   p1-9a-dap)       leg_p1_9a_dap ;;
   p2-1-crosscheck) leg_p2_1_crosscheck ;;
+  p2-2-idempotence) leg_p2_2_idempotence ;;
   *) say "skip unknown p1 leg $p1"; exit 0 ;;
 esac
