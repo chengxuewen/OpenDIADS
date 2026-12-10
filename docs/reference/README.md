@@ -98,6 +98,11 @@ the code is, its architecture, what we may take, and the **licence boundary**.
 | [`unity`](unity.md) | `.refinfo/Unity` | C, 6,697 LOC | **MIT** | Unit testing framework |
 | [`openplc-runtime`](openplc-runtime.md) | `.refinfo/openplc-runtime` | C/C++ + Python, 42k LOC | **GPLv3 + commercial** | Soft-PLC runtime (IEC 61131-3) |
 | [`openplc-editor`](openplc-editor.md) | `.refinfo/openplc-editor` | TypeScript/TSX, 174k LOC | **GPL-3.0-only** | OpenPLC editor (React + Electron IDE) |
+| [`ulog`](ulog.md) | web (PX4 dev docs) | C++ writer, format spec | **BSD (PX4)** | PX4 flight-log format: self-describing, appendable, dropout-honest |
+| [`rtedbg`](rtedbg.md) | web (GitHub + articles) | C89 target lib + Win host tools | **MIT (RTEdbg)** | Host-side printf: raw records + format ID, decode on PC |
+| [`trice`](trice.md) | web (GitHub + docs) | C macros + Go host CLI | **MIT (trice)** | ID-encoded printf replacement; cumulative ID table |
+| [`mcap`](mcap.md) | web (mcap.dev spec) | container spec, Rust/C++/Py impls | **MIT (mcap)** | Indexed, chunk-compressed robotics log container |
+| [`blackbox`](blackbox.md) | web (betaflight docs) | C (betaflight) | **GPLv3 (betaflight)** | Delta-encoded flight logger: intra/inter/slow/event frames |
 
 ### Licence boundary (CRITICAL)
 
