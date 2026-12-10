@@ -142,6 +142,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "opendiads-dap-adapter"
+version = "0.1.0"
+dependencies = [
+ "opendiads-rte",
+]
+
+[[package]]
 name = "opendiads-diag"
 version = "0.1.0"
 dependencies = [

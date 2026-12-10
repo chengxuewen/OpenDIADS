@@ -1,0 +1,10 @@
+[package]
+name = "opendiads-dap-adapter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "DAP control plane over the running VM (D34/D36/D54 P1-9a)."
+
+[dependencies]
+opendiads-rte = { path = "../opendiads-rte" }

@@ -1,0 +1,54 @@
+# cargo-deny configuration (D16). The allow-list turns "GPL is incompatible with our
+# Apache-2.0" from a NOTICE sentence into a machine check.
+#
+# Census basis: the 32-package graph in Cargo.lock, measured 2026-12-10 by reading each
+# crate's `package.license` out of the local registry cache. The exact strings that
+# appeared, and why each entry is here:
+#
+#   MIT OR Apache-2.0                     13   (MIT leg)
+#   MIT/Apache-2.0                         3   old-style spelling, same dual offer
+#   Unlicense OR MIT                       2   (MIT leg; Unlicense itself is not needed)
+#   BSD-3-Clause                           1   bindgen's deps
+#   Apache-2.0/MIT                         1   old-style spelling
+#   Apache-2.0                             1
+#   ISC                                    1   libloading
+#   MIT                                    1
+#   Apache-2.0 OR MIT                      1
+#   (MIT OR Apache-2.0) AND Unicode-DFS-2016  1   unicode-ident
+#
+# No GPL-family string appeared. If one ever does, this file rejecting it is the point.
+
+[licenses]
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "ISC",
+  "BSD-3-Clause",
+  "Unicode-DFS-2016",
+  "Unicode-3.0",
+  "Unlicense",
+  "0BSD",
+]
+# Old-style `MIT/Apache-2.0` and `Apache-2.0/MIT` are not valid SPDX expressions (the `/`
+# separator predates SPDX). They appear in real published crates and mean "dual offer".
+# Mapping them to one of their legs is honest; widening the allow list would not be.
+# Measured 2026-12-10: exactly four crates in the lock use the slash spelling.
+exceptions = [
+  { name = "bitflags", allow = ["MIT"] },
+  { name = "cexpr", allow = ["Apache-2.0"] },
+  { name = "cfg-if", allow = ["MIT"] },
+  { name = "minimal-lexical", allow = ["MIT"] },
+]
+
+[bans]
+# Left at tool defaults on purpose: cargo-deny is not installed on this host, so
+# duplicate-version and wildcard behaviour is unverifiable here, and minting rules that
+# have never run is the "unfired check" anti-pattern D16 named. The gate leg prints a
+# loud skip instead of a green.
+multiple-versions = "allow"
+wildcards = "allow"
+
+[advisories]
+# The advisory database is fetched at run time; on an offline host the leg skips loudly
+# rather than reporting a clean bill it did not check.
+ignore = []

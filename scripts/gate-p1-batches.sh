@@ -216,14 +216,16 @@ leg_p1_8a_shim() {
 }
 
 leg_p1_9a_dap() {
-  # Sabotage: clear the breakpoint table -> the hit never fires.
+  # Sabotage: ignore the line table when setting breakpoints, or clear the table in
+  # `continue` -- either makes the hit never fire.
   if ! crates_have opendiads-dap-adapter; then
     say "skip p1-9a (crates/opendiads-dap-adapter not landed)"; return 0
   fi
-  if "${CARGO_CMD[@]}" test -p opendiads-dap-adapter --test breakpoint >/dev/null 2>&1; then
-    say "ok   p1-9a DAP breakpoint hit over a running VM"
+  if "${CARGO_CMD[@]}" test -p opendiads-dap-adapter >/dev/null 2>&1; then
+    say "ok   p1-9a DAP breakpoint hit, state readable, protocol refusals structured"
   else
-    say "FAIL p1-9a DAP breakpoint"; return 1
+    say "FAIL p1-9a DAP (run: cargo test -p opendiads-dap-adapter)"
+    return 1
   fi
 }
 

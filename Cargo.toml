@@ -14,6 +14,7 @@ members = [
     "crates/opendiads-st",
     "crates/opendiads-diag",
     "crates/opendiads-cli",
+    "crates/opendiads-dap-adapter",
 ]
 
 [workspace.package]
