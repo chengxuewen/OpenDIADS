@@ -62,3 +62,36 @@
 - **Forbidden**: transcribing an operand grammar from memory when the contract carries a
   normative grammar section (8a); adding a `.expected` file without deriving it from the
   instruction indices the program actually touches.
+
+## PIT-5: pixi capability probes must not run through a login shell; [environments] cannot be reopened (2026-12-10)
+- **Symptom**: `pixi run bash -lc 'echo $CC; which g++'` reported an empty `CC`/`CXX` and
+  no `g++`, which was read as "pixi cannot provide a C++ toolchain". After declaring
+  `gxx_linux-64` in a scratch manifest, `pixi install` succeeded and the compiler was
+  present -- and it is NAMED `x86_64-conda-linux-gnu-g++`, never plain `g++`.
+- **Root cause**: two separate mistakes. (1) `bash -lc` sources `/etc/profile`, which
+  resets `PATH` and discards the environment activation pixi injected; the probe itself
+  manufactured the false negative. (2) The manifest had simply never declared any C/C++
+  dependency, so the default environment was correct in not having one.
+- **Solution**: probe pixi environments with `pixi run bash -c` (no login shell). Declare
+  toolchains explicitly in the manifest -- pixi installs what the manifest asks for and
+  nothing more. Resolve the C++ binary by probing candidates
+  (`x86_64-conda-linux-gnu-g++`, `g++`, `c++`, `clang++`), never by hard-coding `g++`.
+- **Verification**: `pixi run -e cxx-spike bash -c 'echo $CXX'` prints a path inside
+  `.pixi/envs/cxx-spike/bin/`; `lscpu`-independent check `bash 3rdparty/OpenDIADS-RTE/check.sh`
+  reports `ok=11 fail=0` under that environment and a loud skip on a bare host.
+- **Forbidden**: concluding "the tool manager cannot do X" from a probe that ran through a
+  login shell; hard-coding `g++` as the C++ binary name.
+
+## PIT-6: a second [environments] table in pixi.toml is a hard manifest error (2026-12-10)
+- **Symptom**: appending a fresh `[environments]` block with the new `cxx-spike` entry made
+  `pixi install` fail with `redefinition of table 'environments'`; the lock was not
+  regenerated and the environment never appeared.
+- **Root cause**: TOML tables are single-definition. The existing `[environments]` block
+  already existed, so a second header redefines it.
+- **Solution**: append the new environment as a row INSIDE the existing `[environments]`
+  table. Feature blocks (`[feature.cxx...]`) may be new tables; the `[environments]` one
+  may not be reopened.
+- **Verification**: `pixi lock` succeeds and the lock's env list gains the new name
+  (`default`, `serena`, `cxx-spike`); `pixi install -e cxx-spike` creates `.pixi/envs/cxx-spike`.
+- **Forbidden**: adding an environment by opening a second `[environments]` block; assuming
+  a failed `pixi install` changed the lock (it did not).

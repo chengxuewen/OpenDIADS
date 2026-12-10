@@ -39,6 +39,19 @@ test = "cargo test --workspace"
 lint = "cargo clippy --workspace --all-targets -- -D warnings"
 format = "cargo fmt --all -- --check"
 
+# C++ header-compatibility lane (D38's extern "C" promise needs a compiler, not a
+# promise). Kept OUT of `base` deliberately: the C++ toolchain is a spike lane, so the
+# default and serena environments stay byte-identical (measured: adding this feature
+# leaves both environments' package sets untouched in pixi.lock).
+[feature.cxx.dependencies]
+cmake = ">=3.25"        # the RTE build (R-9 declares 3.16 as its floor; this is the tool)
+ninja = "*"
+
+# Target-scoped: win/mac have no gxx_linux-64 candidate and solving them explodes —
+# the same measured lesson VisiaEngine recorded for its xorg/toolchain rows.
+[feature.cxx.target.linux-64.dependencies]
+gxx_linux-64 = ">=13,<14"   # targets: C++98 and C++17 both compile the header (measured)
+
 # Serena MCP (LSP): its own Python 3.13 environment, no `base` feature, so it does
 # not inherit the 3.12 project stack. Provisioned on demand (pixi install -e serena).
 [feature.serena.dependencies]
@@ -50,9 +63,12 @@ serena-agent = "==2.1.0"
 [feature.serena.tasks]
 mcp-serena = "bash scripts/agents/serena-launch.sh"
 
+# Append to THIS table, never open a second [environments] block (redefining the
+# table is a TOML error and pixi refuses to load the manifest — measured).
 [environments]
 default = { features = ["base"] }
 serena = { features = ["serena"], no-default-feature = true }
+cxx-spike = { features = ["cxx"] }
 
 # Activation: keep PATH additions explicit; no implicit env leakage.
 [activation]

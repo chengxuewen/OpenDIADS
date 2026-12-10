@@ -35,7 +35,9 @@ include exactly this). Contents:
   halts; the ctx is left un-cleaned (pc at the faulting instruction, registers intact)
   for post-mortem read by the four debug primitives (R4). v2 adds codes to the runtime
   segment only; the API shape never changes.
-- `extern "C"` guard so C++ hosts can include it.
+- `extern "C"` guard so C++ hosts can include it. Proven, not asserted: the RTE
+  `check.sh` leg 4 compiles the header as C++98 and C++17 under the pixi `cxx-spike`
+  environment (a C++ compiler is deliberately not in the default toolchain).
 
 Transcribed from the contract, not invented. Once it lands, the contract becomes a pointer
 and the header becomes the authority (T-3).

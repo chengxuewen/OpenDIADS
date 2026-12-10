@@ -88,6 +88,13 @@ Two facts worth carrying forward rather than rediscovering:
   3.16 floor is the declared minimum, not what was exercised.
 - `gneg_checksum` is excluded from the regen loop by stem pattern: a deliberately
   corrupted image must not regenerate, so diffing it is a category error.
+- **leg 4 (C++ header compatibility)** landed after the P0 close, because D38's
+  `extern "C"` promise is a claim about a consumer that does not exist yet in code: a
+  promise with no compiler behind it is a promise nobody checked. `bash check.sh` under
+  the pixi environment `cxx-spike` reports ok=11; on a host with no C++ compiler the leg
+  prints a loud SKIP and the command that fixes it, never a silent green. Sabotage proof:
+  a field named `class` (legal C89, illegal C++) reddens leg 4 while legs 1-3 stay green —
+  the leg measures C++ compatibility, not general strictness.
 
 ## Acceptance commands
 
