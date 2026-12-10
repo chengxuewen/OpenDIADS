@@ -15,6 +15,16 @@
 
 | [`plugin-architecture-design.md`](plugin-architecture-design.md) | 369 | PluginRegistry four-layer architecture (deprecated) |
 
+Project model (V35, 2026-12-10): one project = one business unit (the D114 Cargo-model
+folder: project.yaml + Programs/FBs/Functions/GVL; four-layer decoupling -- logic code /
+IO mapping (config/) / tasks / hardware target). Device differences NEVER fork the
+project: one .hex compiles once, N deployment artifacts adapt it (deployment.yaml per
+device + platform.yaml tier -- the V5/D40 yaml family; `config/` holds the IO mapping
+layer D114 reserved). Simulator config = platform.yaml; HAL = the binding layer +
+per-device deploy artifact; scripts/extensions land in-project (D43 external
+functions). Multi-device = multi deploy artifacts, not multi projects -- the One-
+program discipline at the project level.
+
 Graphical editors (V31, 2026-12-10): the LD/FBD/SFC editors ride React Flow (the
 donor-validated route -- its editing core reached commercial grade per the gap analysis)
 with the PLC-semantic layer (rungs/branches/contacts/coils, FB wiring) built on top in

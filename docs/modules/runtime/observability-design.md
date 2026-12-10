@@ -555,6 +555,17 @@ ulog, rtedbg, trice, mcap, blackbox) is the ammunition for that ruling; their co
 discipline is already law here: raw records + ID + timestamp on the target, all
 formatting/compression/rendering on the host. The core gains nothing over the D35 ring.
 
+**Transport and mapping (V34, 2026-12-10)**: each tier rides its own pipe -- the MCU
+tier reuses the D34 GDB-stub serial channel (framed record stream; realtime carries the
+low-rate summary only -- error codes/watchdog events -- while the full dump is pulled
+post-mortem via the ctx-read primitive), the Linux/desktop tiers ride the D44 zenoh
+diagnostic topic (full-rate realtime), and any tier accepts an offline dump file.
+The log-to-name mapping never lives on the device: the D37 compiler symbol table ships
+beside the .hex as the sidecar (`.hex` + `.symbols` deployed as one batch -- the V5
+deploy-artifact family); the analysis face = dump + symbol table + timestamps, three
+inputs, human-readable view. Bandwidth IS the tier: MCU realtime = summaries, full
+dumps post-mortem; desktop = full realtime.
+
 ---
 
 ## 7. Per-Module Integration Matrix
