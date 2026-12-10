@@ -19,10 +19,11 @@
 
 Plus our own layers that the reference tree has no counterpart for:
 
-| Directory | Layer | What |
+| Directory / file | Layer | What |
 |---|---|---|
 | [`bc/`](bc/) | L2 | Bytecode contract design docs (the hub; no such layer in the reference tree) |
 | [`deploy/`](deploy/) | L4 | Deployment rulings |
+| [`crates.md`](crates.md) | all | The Rust workspace crate map (L1→L5 inventory, pre-code authoritative) |
 
 ## Translation discipline
 

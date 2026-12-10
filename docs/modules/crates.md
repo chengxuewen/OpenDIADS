@@ -1,0 +1,57 @@
+# Crate Map — the Rust workspace inventory (L1→L5)
+
+> Status: design doc. The map exists before the code: `crates/` is not started (P1).
+> This is the table the first week of product code copies into `Cargo.toml`; every crate
+> name here is frozen at creation time (a crate that has not landed yet may still adjust
+> its name in a minted note, never by silent drift).
+> Layer roles: see `docs/architecture.md` (five-layer map). This file is the inventory.
+
+## 1. The full crate map
+
+| Layer | Crate | What | Ruling anchor |
+|---|---|---|---|
+| L1 toolchain | `opendiads-st` | ST → bytecode (the only P1 frontend) | D9/D12, roadmap §6 |
+| L1 toolchain | `opendiads-il` | IL frontend/lineariser (internal IR; user-facing never) | D12/D15/D20 |
+| L1 toolchain | `opendiads-ld` | LD → IL (P2+) | D12/D15 |
+| L1 toolchain | `opendiads-fbd` | FBD → IL (P2+) | D12/D15 |
+| L1 toolchain | `opendiads-sfc` | SFC → IL (P2+) | D12/D15 |
+| L1 toolchain | `opendiads-gcode` | G-code frontend (CNC group, P2+) | roadmap |
+| L1 toolchain | `opendiads-bc` | contract constants + byte emission (reads `docs/contracts/opendiads-bc.md`) | T-2 layer 1 |
+| L2/L3 runtime | `opendiads-rte-sys` | generated raw FFI binding `opendiads_bc.h` (bindgen-generated, never hand-written — T-1) | T-2 layer 2 |
+| L2/L3 runtime | `opendiads-rte` | safe wrapper (ctx direct field access = offset reads, D38) | T-2 layer 3 |
+| L2/L3 runtime | `opendiads-sim` | simulator persona (P1 exit: golden harness early form → sim host crate) | M4, roadmap |
+| L5 host | `opendiads-dap-adapter` | DAP control plane for Theia/IDE tier | D34 |
+| L5 host | `opendiads-diag` | diagnostics + drain: ring drain to text/JSON, err/ctx post-mortem reads, audit trail for force/write (D37) | V14, D32/D35/D37 |
+| L5 host | `opendiads-agent` | agent extension | AGENTS.md repo role |
+| L5 host | `opendiads-runtime-client` | runtime client extension | AGENTS.md repo role |
+| L5 host | `opendiads-amw-zenoh` | zenoh-backed AMW extension | AGENTS.md repo role |
+| L5 host | `opendiads-modbus` | Modbus protocol extension | AGENTS.md repo role |
+| L5 host | `opendiads-hart` | HART protocol extension | AGENTS.md repo role |
+| L4a deploy | (deploy-artifact tools; names ruled with the P1-exit toolchain verbs) | binding dehydrator (yaml → const array), image packaging | V5, backlog J |
+
+## 2. Naming and placement discipline
+
+- `opendiads-<domain>` lowercase hyphenated; one crate per language / per protocol / per persona.
+- L5 extensions are each their own crate under `crates/` (host README ruling).
+- Dependency edges: every compiler crate depends on `opendiads-bc`; `opendiads-rte-sys`
+  depends on bindgen + the header (bind, never mirror — T-1); `opendiads-rte` wraps
+  `rte-sys`; L5 crates stay independent of each other.
+- Cross-platform hosting (Linux/macOS/Windows/Android): the Rust wrapper layer needs
+  **zero change** per platform — each platform is a D24 shim (`ports/<plat>/plat.c`,
+  compile-time-selected) plus a bindgen run under that platform's toolchain.
+- `opendiads-diag` naming note: "diag" over "log" because the crate's face is the
+  diagnostics triple (err read, ctx post-mortem, ring events) plus the audit trail,
+  with logging as one sub-face (V14 drain).
+
+## 3. Verification
+
+```bash
+# crate-name drift check (C0): every crates/*/Cargo.toml name appears in this map
+for d in crates/*/; do
+  n=$(grep -m1 '^name' "$d/Cargo.toml" | cut -d'"' -f2)
+  grep -q "$n" docs/modules/crates.md || echo "UNMAPPED: $n"
+done
+```
+
+Red/green observed at first `crates/` landing; until then the map is the authoritative
+pre-code inventory.
