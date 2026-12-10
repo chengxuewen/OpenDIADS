@@ -1,6 +1,6 @@
 # Agent Governance Port — PLAN
 
-> Status: ⏳ planned | date: 2026-12-08 | supersedes: (none) | recovery anchor: initial draft, no prior plan
+> Status: ✅ delivered (P1+P2 landed 2026-12-08/09; P3 product-bound remains trigger-based) | date: 2026-12-08 | supersedes: (none) | recovery anchor: initial draft, no prior plan
 >
 > Scope: agent governance only — files, configuration, scripts, MCP, agents, rules, skills,
 > memory, hooks, gates, CI. Product code, contracts, ABI, wire, packaging are OUT.

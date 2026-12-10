@@ -39,7 +39,7 @@
 | R-11 | **B** | Light compliance probe: run `cppcheck` and `gcov`, record what they cannot prove, write one feasibility page. |
 | T-1 | **B** -> superseded by T-2 | Rust side binds `bc.h` rather than mirroring it by hand. |
 | T-2 | **C** | Three layers: `opendiads-bc` (constants), `opendiads-rte-sys` (generated raw FFI), `opendiads-rte` (safe wrapper). Invariant: **no file-scope mutable state in the C runtime**; all state through `odi_vm_ctx *`. |
-| T-3 | **A** | Before the submodule lands: write a Markdown spec, not a second header. |
+| T-3 | **A** | Before the submodule lands: write a Markdown spec, not a second header. Transcription (graph T3) reads the CURRENT spec incl. the D26-D38 semantic patches (arithmetic/time/concurrency/pass-boundary/load/API/ABI) -- not the pre-session text. |
 | T-4 | **B** | Spec covers only what R-10 needs; opcode table in a greppable fixed format; contains one complete hex example. |
 | T-5 | **B** | Land two docs (spec + this plan) plus a D-series entry; no code, no git, no commit. |
 

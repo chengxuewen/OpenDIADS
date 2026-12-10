@@ -120,15 +120,39 @@ Modbus on real hardware.
 **Exit**: an engineer compiles ST from `project.yaml`, runs it on the simulator, and
 deploys the same bytecode to one Linux controller — without touching git internals.
 (The simulator persona is ruled D24/M4: same C89 core in a Rust host, never its own
-engine; early-P1 form = the golden harness, P1-exit form = `opendiads-sim` host crates.)
+engine; early-P1 form = the golden harness, P1-exit form = `opendiads-sim` host crates.
+The minimal diagnostics face lands with the sim: the D35 ring + the V14 drain to
+text/JSON -- `opendiads-diag` rides the same batch.)
+
+#### P1 dependency DAG (the execution map for the first post-S-1 session)
+
+```text
+S-1 (submodule wired) ──> RTE T3 bc.h ──> T4 types ──> T5 vm ──> T6 sched ──> T7 hal ──> T8 asm ──> T9/T10 goldens ──> T11 check ──> T12 CMake ──> T13 probe   [P0 vertical slice]
+                                     |
+                                     +--> opendiads-bc / rte-sys / rte crates (T-2 three layers; bindgen binds bc.h)
+                                     +--> opendiads-st (ST compiler, reads project.yaml D31)
+                                     +--> opendiads-sim (golden harness -> sim host; ring D35 + diag drain V14 ride along)
+                                     +--> opendiads-dap-adapter (DAP control plane; binds the same rte wrapper)
+                                     +--> opendiads-modbus on real hardware (P1 last leg)
+CLI verbs build/run (F-4 shell) knit the crates into the P1 exit flow.
+```
+
+**P1 exit acceptance (executable)**:
+```bash
+opendiads build            # compiles ST from project.yaml -> .hex        (exit 0, artifact exists)
+opendiads run              # runs the .hex on the simulator, golden-harness form
+<deploy verb>              # deploys the same .hex to one Linux controller (modbus leg last)
+```
+P0 exit acceptance lives in `../rte-phase1/PLAN.md` acceptance commands (already executable). P2/P3 exits
+gain their command blocks when those phases open (the same C0 discipline applied forward).
 
 ### P2 — contract alignment
 
 The Rust side binds the header rather than mirroring it: `opendiads-bc` (constants),
 then `opendiads-rte-sys` (generated raw FFI), then `opendiads-rte` (safe wrapper).
 Cross-check against the reference repo in place (F-2). Thinnest LSP layer: ST
-hover/goto/diagnostic (F-5). Cross-target golden (x86 vs STM32) once hardware or QEMU
-exists (R-5).
+hover/goto/diagnostic (F-5) -- the D46 SDK dev face. Cross-target golden (x86 vs STM32) once hardware or Renode CI
+exists (R-5; D39 tier-2 -- QEMU is out of the mainline).
 
 **Exit**: bidirectional golden frames pass; the same `.hex` produces identical output from
 two independent implementations.
