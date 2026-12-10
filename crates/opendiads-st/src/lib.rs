@@ -11,10 +11,12 @@
 
 pub mod ast;
 pub mod lexer;
+pub mod lower;
 pub mod parser;
 
 pub use ast::{BinOp, CmpOp, Designator, Expr, Program, Stmt};
 pub use lexer::{Lexer, Token, TokenKind};
+pub use lower::{lower, lower_image, LowerError};
 pub use parser::{parse, Diagnostic};
 
 /// Parses `source`, returning the program or every diagnostic found.

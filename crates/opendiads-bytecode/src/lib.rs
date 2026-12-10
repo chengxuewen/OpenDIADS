@@ -104,6 +104,18 @@ pub const ODI_BC_OP_JZ: u8 = 0x51;
 /// Stop the program, mark `halted`.
 pub const ODI_BC_OP_HALT: u8 = 0x70;
 
+/// The register file size (contract 4: r0..r15, each i32).
+pub const ODI_BC_REG_COUNT: usize = 16;
+
+/// `ARI` sub-selector: add.
+pub const ODI_BC_ARI_ADD: u8 = 0;
+/// `ARI` sub-selector: subtract.
+pub const ODI_BC_ARI_SUB: u8 = 1;
+/// `ARI` sub-selector: multiply.
+pub const ODI_BC_ARI_MUL: u8 = 2;
+/// `ARI` sub-selector: divide (zero divisor is the 0xA1 fault, D26).
+pub const ODI_BC_ARI_DIV: u8 = 3;
+
 /// The seven opcode constants as a table, for the gate leg and for dispatch.
 pub const ODI_BC_OPCODES: [(u8, &str); 7] = [
     (ODI_BC_OP_LOAD, "ODI_BC_OP_LOAD"),
