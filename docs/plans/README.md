@@ -6,5 +6,5 @@
 | Slug | Status | Purpose |
 |---|---|---|
 | `agent-governance-port` | ⏳ planned | Port agent governance (files/config/scripts/MCP/agents/rules/skills) from `.refinfo/` donors into the empty OpenDIADS repo. See [PLAN.md](agent-governance-port/PLAN.md). |
-| `rte-phase1` | ⛔ blocked | RTE Phase 1: bytecode contract, C89 VM, C89 assembler, two goldens. Blocked on the manually-wired submodule (S-1). See [PLAN.md](rte-phase1/PLAN.md). |
+| `rte-phase1` | ⛔ blocked | RTE track: the P0 vertical slice (six batches + implementation manual + failure protocol; four goldens) and the RTE-side P1 nodes. Blocked on the manually-wired submodule (S-1). See [PLAN.md](rte-phase1/PLAN.md). |
 | `product-roadmap` | ✅ ruled | Product altitude: positioning, scenarios, five-layer capability map, P0-P3 phasing, risk. See [PLAN.md](product-roadmap/PLAN.md). |
