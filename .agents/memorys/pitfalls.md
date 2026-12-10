@@ -95,3 +95,36 @@
   (`default`, `serena`, `cxx-spike`); `pixi install -e cxx-spike` creates `.pixi/envs/cxx-spike`.
 - **Forbidden**: adding an environment by opening a second `[environments]` block; assuming
   a failed `pixi install` changed the lock (it did not).
+
+## PIT-7: bindgen's layout test is self-consistent, not drift-detecting (2026-12-10)
+- **Symptom**: appending a `u32` field to `opendiads_bc.h` and rebuilding
+  `opendiads-rte-sys` produced NO error, although the struct's size and every later field
+  offset moved. bindgen 0.73 does emit a layout assert, so the ABI looked protected.
+- **Root cause**: bindgen generates the assert FROM the same header run, so both sides move
+  together (`size_of::<odi_vm_ctx>() - Nusize` where `N` is regenerated each time). It is a
+  self-consistency check. Under edition 2024 it is also emitted as a const-eval array-index
+  assert rather than a `#[test]`, so `cargo test` reports zero layout tests and looks empty.
+  Turning on `.layout_tests(true)` explicitly made it WORSE (suppressed the const form); the
+  CLI flag is `--no-layout-tests` because the default is on.
+- **Solution**: state the frozen numbers independently. `crates/opendiads-rte-sys/tests/
+  abi_frozen.rs` pins size 56, align 8, and all eleven field offsets as literals, plus the
+  D23 pointer-not-inline property, and calls into the C library to prove the link.
+- **Verification**: inserting one field before `pause` reddens THREE of those tests and
+  nothing else; removing it returns 4/4 green.
+- **Forbidden**: treating a bindgen-generated layout assert as ABI drift protection; assuming
+  `cargo test` output ending in `0 passed` means no layout check exists.
+
+## PIT-8: a build script that needs libclang breaks the plain cargo legs (2026-12-10)
+- **Symptom**: `check.sh cargo-check` went red with "Unable to find libclang" the moment the
+  `rte-sys` crate joined the workspace, while the same test passed under an explicit
+  `LIBCLANG_PATH=...` prefix.
+- **Root cause**: libclang lives in the pixi `ffi-spike` environment by design (D54 keeps
+  spikes out of `base`), and a bare `cargo build` inherits no `LIBCLANG_PATH`. The gate legs
+  run cargo directly, so they never saw the spike's exports.
+- **Solution**: `build.rs` discovers the library itself -- when `LIBCLANG_PATH` is unset it
+  probes `.pixi/envs/ffi-spike/lib` then `default/lib` and sets the variable before bindgen
+  runs. The default environment stays clean and the plain legs work.
+- **Verification**: `bash scripts/check.sh cargo-test` passes with no `LIBCLANG_PATH` in the
+  environment; `p1-2-bindgen` reports the frozen ABI held.
+- **Forbidden**: adding libclang to the `base` feature to make a build script work (that
+  drags the spike into every environment, exactly what D54 split it out to avoid).

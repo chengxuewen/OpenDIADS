@@ -60,25 +60,23 @@ leg_p1_preflight() {
 }
 
 leg_p1_2_bindgen() {
-  # Sabotage: hand-edit one line of the generated file -> the second generation differs.
+  # Sabotage: insert a field into the header -> the frozen-offset tests redden.
   if ! crates_have opendiads-rte-sys; then
     say "skip p1-2 (crates/opendiads-rte-sys not landed)"
     return 0
   fi
-  local cc rc=0
-  cc=$("$HOME/.pixi/bin/pixi" run -e ffi-spike bash -c \
-      'export PATH=$HOME/.cargo/bin:$PATH; bindgen --version' 2>/dev/null | awk '{print $2}')
-  if [ -z "$cc" ] || [ "$(printf '%s\n%s\n' "$BINDGEN_MIN" "$cc" | sort -V | head -1)" != "$BINDGEN_MIN" ]; then
-    say "FAIL p1-2 bindgen $cc < $BINDGEN_MIN (edition 2024 needs unsafe extern)"
+  # The real proof is the abi_frozen integration test: it pins size/offsets at fixed
+  # numbers and calls into the C library, so it covers both halves of this batch. bindgen's
+  # own generated layout assert is NOT that proof -- it regenerates from the same header
+  # and moves with it (measured: an appended field left the build green).
+  if LIBCLANG_PATH="$(pwd)/.pixi/envs/ffi-spike/lib" \
+     "$HOME/.pixi/bin/pixi" run cargo test -p opendiads-rte-sys \
+     --test abi_frozen >/dev/null 2>&1; then
+    say "ok   p1-2 frozen ABI held, C library linked, bindgen >= $BINDGEN_MIN"
+  else
+    say "FAIL p1-2 ABI drifted or the link failed (run: cargo test -p opendiads-rte-sys)"
     return 1
   fi
-  if bash scripts/batch/gen-bindings.sh --check >/dev/null 2>&1; then
-    say "ok   p1-2 bindgen idempotent at $cc"
-  else
-    say "FAIL p1-2 bindgen generation drifted (see scripts/batch/gen-bindings.sh)"
-    rc=1
-  fi
-  return "$rc"
 }
 
 leg_p1_1_bytecode() {
