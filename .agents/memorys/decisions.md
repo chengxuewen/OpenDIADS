@@ -1535,3 +1535,38 @@ the only hard Three.js argument (asset ecosystem) does not lock anything -- glTF
 assets are stack-portable.
 **Impact**: architecture note; backlog L/M rows note the carrier; crates.md sim row
 annotated; P3+ timing unchanged (on-demand face).
+
+## D50: Log analysis face — own format as the source of truth, MCAP as export interchange, self-built analysis UI, PlotJuggler/Foxglove Desktop optional externals; immune to the closed-source turn (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V33 = A-prime after three user
+corrections).
+**Context**: the backlog-K unlock ("when a Foxglove-need consumer exists") fired with this
+question. Three user corrections, all verified: (1) Foxglove went closed-source (2024-03,
+the 2.0 turn -- the open-source edition discontinued; @foxglove/studio-base embedding
+route is dead code), (2) our ring records are not MCAP-isomorphic (fixed-length seq
+records vs schema-ified messages -- a conversion layer is mandatory), (3) MCU diag dumps
+are neither DDS nor MCAP (bare-metal has no filesystem). The user's fork-the-last-open-
+version amendment was evaluated and folded: the v1 codebase is a dead branch (no
+upstream) whose panel components are deeply coupled to its internal abstractions --
+whole-base fork is a maintenance debt exceeding the dividend; reference-corpus use plus
+per-leaf-component extraction (if a specific panel proves expensive to self-build) is
+the cost/risk-optimal cut.
+**Ruling**: three layers. (1) The own format is the source of truth: the D35 ring dump
+(its .odiag serialized form) is what the analysis face reads natively -- zero conversion,
+fastest path, and the only form the MCU tier can produce anyway. (2) Export
+interchange, not runtime: the diag crate converts ring dumps / serial streams to MCAP
+(once a consumer wants Foxglove/PlotJuggler) and CSV -- MCAP is an EXIT, never the
+runtime format; ecosystem compatibility without ecosystem dependency (the closed-source
+turn cannot hurt us). (3) Analysis UI is self-built in the Studio: React + lightweight
+libraries (uPlot-class charts, a self-built timeline/replay control, Web-standard video
+decoding MSE/WebCodecs) -- the V31 "framework + AI-built domain layer" ruling's fourth
+application; PLC-specific views (ladder-state timelines, signal-vs-scan overlays) are
+ours alone anyway. PlotJuggler and Foxglove Desktop read exported MCAP as optional
+externals. Video frames ride the D44 media plane into MCAP schema-ified messages on
+export. Large-file streaming performance is designed into the converter (chunked lazy
+reads) -- honest one-batch engineering at P2+.
+**Why A'**: closing the closed-source risk (self-built UI + MCAP-as-export), the own
+format as truth (MCU-native, faster, no dependency), and the AI-strong-zone argument
+(chart components are patterned React code -- a fork of dead code is AI-negative
+baggage). **Impact**: backlog K row updated (the container choice resolves to MCAP-as-
+export with the own format as truth); diag crate's face widens (production drain +
+consumer analysis/converter); crates.md note; P1 code unchanged.

@@ -21,7 +21,7 @@
 | L2/L3 runtime | `opendiads-rte` | safe wrapper (ctx direct field access = offset reads, D38) | T-2 layer 3 |
 | L2/L3 runtime | `opendiads-sim` | simulator persona (P1 exit: golden harness early form → sim host crate); P2+ tiers: Renode backend (steel-tier CI; Renode's own Linux-boot demos verified this session -- our shim builds ride it P2+) + host-side process models (D39) + the D49 depth tiers: signal (P2) -> motion (P3, D42 twin) -> physical/visual (P3+, VisiaEngine family route -- Rust+wgpu dual-end, glTF model library as data) | M4, roadmap, D39 |
 | L5 host | `opendiads-dap-adapter` | DAP control plane for Theia/IDE tier | D34 |
-| L5 host | `opendiads-diag` | diagnostics + drain: ring drain to text/JSON, err/ctx post-mortem reads, audit trail for force/write (D37) | V14, D32/D35/D37 |
+| L5 host | `opendiads-diag` | diagnostics + drain + analysis: ring drain (.odiag own format = truth), err/ctx post-mortem reads, audit trail (D37), MCAP/CSV export converters, analysis read/subscribe/replay API for the Studio face (D50) | V14, D32/D35/D37, D50 |
 | L5 host | `opendiads-agent` | agent extension | AGENTS.md repo role |
 | L5 host | `opendiads-runtime-client` | runtime client extension -- the SDK command face: deploy/pause/resume/force over the D44 bridge (D46) | AGENTS.md repo role, D46 |
 | L5 host | `opendiads-amw-zenoh` | zenoh-backed AMW extension | AGENTS.md repo role |

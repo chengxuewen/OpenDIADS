@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D50: log analysis face — own format truth, MCAP export interchange, self-built UI (2026-12-10)
 - D49: process-simulation tiers — signal/motion/physical; VisiaEngine family carrier, glTF models as data (2026-12-10)
 - D48: Studio IDE form — Theia shell, staged disclosure, dual rendering; P1 zero-IDE (2026-12-10)
 - D47: adjudication-id registry — M/R/V session table, error-code table homed in contract, ctx rows (2026-12-10)

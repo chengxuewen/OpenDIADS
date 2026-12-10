@@ -25,7 +25,7 @@ five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
 Decisions D1-D47 minted in `.agents/memorys/decisions.md` (D16-D31: 2026-12-09
 architecture session; D32-D47 pass-boundary, load, debug, ring, monitor, API, simulator,
-config, tiers, CNC, language bridge, fusion, plugins, SDK, id registry, IDE form, sim tiers: 2026-12-10;
+config, tiers, CNC, language bridge, fusion, plugins, SDK, id registry, IDE form, sim tiers, log analysis: 2026-12-10;
 D23 supersedes D4's inline register file).
 
 ## Modules
