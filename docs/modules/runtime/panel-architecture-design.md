@@ -3,7 +3,7 @@
 > Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
 
 
-> ⛔ **D117 (2026-09-23)**: This document is a **contract-side** document. AUDEDeck and the Studio HMI designer have been removed from the repository; the Panel implementation is maintained by an **external project**, and this document serves as its implementation reference. The contract-side constraint on this repository is in `openspec/specs/hmi-spec.md` (IPC 0x16/0x17/0x18 + Config Barrier + Role::Hmi).
+> ⛔ **D117 (2026-09-23)**: This document is a **contract-side** document. AUDEDeck and the Studio HMI designer have been removed from the repository; the Panel implementation is maintained by an **external project**, and this document serves as its implementation reference. The contract-side constraint on this repository is in `the donor's hmi-spec (not ported; donor-only reference)` (IPC 0x16/0x17/0x18 + Config Barrier + Role::Hmi).
 
 **Generated**: 2026-07-19
 **Revised**: 2026-07-21
@@ -11,7 +11,7 @@
 > ℹ️ 2026-07 point-in-time record: Studio has migrated to Theia (D71). ⛔ After D117, `AUDEDeck` and `packages/studio-core/` in this document are **logical component names**, referring to the corresponding implementation of the external Panel project, and no longer represent paths in this repository (the application described in the old text "provided by 3rdparty/AUDEDeck/" has been deleted; "@opendiads/deck-core" is a naming draft that never landed, the actual package was formerly studio-core).
 
 **Dependency decisions**: D64 (Role::HMI), D65 (Panel independent process principle, ⛔ ownership superseded by D117), D66 (Transport layer), D68 (HMI layout deployment), D62 (SignalBridge Hybrid), D63 (cycle-boundary batch), D17 (Config Barrier)
-**Reference**: `docs/modules/runtime/ipc-security-design.md`, `docs/superpowers/specs/2026-07-21-studio-theia-migration-design.md`
+**Reference**: `docs/modules/runtime/ipc-security-design.md`, `the donor's studio-theia-migration spec (not ported; donor-only reference)`
 **Design goal**: AUDEDeck runs the HMI layout as an independent operator process, distinct from the Studio designer
 |           Studio IDE                 │      │       AUDEDeck          │
 │   (developer tool — offline design)  │      │   (operator tool — online monitoring)  │

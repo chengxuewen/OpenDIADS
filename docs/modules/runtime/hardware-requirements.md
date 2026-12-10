@@ -402,4 +402,4 @@ sudo update-grub && sudo reboot
 - `docs/modules/hal/latency-validation.md` — latency validation methodology
 - `docs/modules/hal/rt-memory-and-scheduling.md` — RT memory management
 - `docs/modules/runtime/observability-design.md` — monitoring hardware health through metrics
-- `docs/plans/p0-milestone-roadmap.md` — RT validation in the M2/M3 milestones
+- `the donor's p0-milestone-roadmap (not ported; donor-only reference)` — RT validation in the M2/M3 milestones

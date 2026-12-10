@@ -19,7 +19,7 @@
 | L1 toolchain | `opendiads-bc` | contract constants + byte emission (reads `docs/contracts/opendiads-bc.md`) | T-2 layer 1 |
 | L2/L3 runtime | `opendiads-rte-sys` | generated raw FFI binding `opendiads_bc.h` (bindgen-generated, never hand-written — T-1) | T-2 layer 2 |
 | L2/L3 runtime | `opendiads-rte` | safe wrapper (ctx direct field access = offset reads, D38) | T-2 layer 3 |
-| L2/L3 runtime | `opendiads-sim` | simulator persona (P1 exit: golden harness early form → sim host crate); P2+ tiers: Renode backend (steel-tier CI, Linux boots verified) + host-side process models (D39) | M4, roadmap, D39 |
+| L2/L3 runtime | `opendiads-sim` | simulator persona (P1 exit: golden harness early form → sim host crate); P2+ tiers: Renode backend (steel-tier CI; Renode's own Linux-boot demos verified this session -- our shim builds ride it P2+) + host-side process models (D39) | M4, roadmap, D39 |
 | L5 host | `opendiads-dap-adapter` | DAP control plane for Theia/IDE tier | D34 |
 | L5 host | `opendiads-diag` | diagnostics + drain: ring drain to text/JSON, err/ctx post-mortem reads, audit trail for force/write (D37) | V14, D32/D35/D37 |
 | L5 host | `opendiads-agent` | agent extension | AGENTS.md repo role |

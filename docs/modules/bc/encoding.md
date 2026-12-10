@@ -89,6 +89,6 @@ here (T-1). `code_len` follows from the assembly listing above (8 instructions x
 
 ## 6. Opcodes this case covers
 
-`LOAD`, `CMP`, `JZ`, `ARI(SUB)`, `JMP`, `SIG(write)`, `HALT` — six of seven plus the write
+`LOAD`, `CMP`, `JZ`, `ARI(SUB)`, `JMP`, `SIG(write)`, `HALT` — all seven v1 mnemonics
 direction of `SIG`. Signal **read** (`SIG dir=0`) is the second golden (`g002_*`), required
 by R-10, deliberately not folded in here.

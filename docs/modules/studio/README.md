@@ -10,8 +10,9 @@
 | [`project-organization-design.md`](project-organization-design.md) | 54 | Device / Cell / Factory deployment topology |
 | [`theia-architecture.md`](theia-architecture.md) | 170 | Theia 1.73, Electron + Browser, napi-rs bridge; the DAP adapter over UDS is the reference shape for the IDE-tier debug control plane (D34) |
 
-Configuration ergonomics (D40): yaml family is the single source of truth; the Studio form editor is its projection (schema-generated forms reading and writing the same yaml; the Theia bridge's file verbs are the groundwork); a templates/ library gives out-of-box starts (copy, never a blank slate). The UI is never a second source.
 | [`plugin-architecture-design.md`](plugin-architecture-design.md) | 369 | PluginRegistry four-layer architecture (deprecated) |
+
+Configuration ergonomics (D40): yaml family is the single source of truth; the Studio form editor is its projection (schema-generated forms reading and writing the same yaml; the Theia bridge's file verbs are the groundwork); a templates/ library gives out-of-box starts (copy, never a blank slate). The UI is never a second source.
 
 All four are full translations (brand normalised to OpenDIADS).
 

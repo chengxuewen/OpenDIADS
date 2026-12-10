@@ -52,7 +52,7 @@ The OpenDIADS LD editor is currently a **single-file, topological, pure-editing*
 | CODESYS | Commercial (soft PLC) | CODESYS official, `docs/reference/codesys.md`, ref-codesys skill |
 | OpenPLC Editor | Open source (v3 Beremiz / v4 Electron) | `docs/reference/openplc.md`, GitGlab Autonomy-Logic/openplc-editor |
 | Siemens TIA Portal | Commercial (S7-1200/1500) | `docs/reference/siemens.md`, `ld-editor-ui-spec.md` |
-| cdilga/ladder-logic-editor | Open source (ST↔LD) | `docs/reference/ladder-logic-editor.md` |
+| cdilga/ladder-logic-editor | Open source (ST↔LD) | `the donor's ladder-logic-editor reference (not ported; see ld-editor-ui-spec.md)` |
 
 Method: feature list per vendor (elements / editing UX / branches / navigation / online / export) → item-by-item comparison with OpenDIADS → identify cross-vendor consensus gaps → formulate remediation plan.
 
@@ -237,5 +237,5 @@ The following are already marked as planned in the task list / memory, correspon
 - `docs/reference/openplc.md` — OpenPLC product analysis (v3 Beremiz / v4 Electron)
 - `docs/reference/codesys.md` — CODESYS product analysis
 - `docs/reference/ld-editor-ui-spec.md` — LD editor UI spec (CODESYS/TwinCAT/TIA/OpenPLC)
-- `docs/reference/ladder-logic-editor.md` — cdilga/ladder-logic-editor reference (ST↔LD bidirectional conversion + simulation)
+- `the donor's ladder-logic-editor reference (not ported; see ld-editor-ui-spec.md)` — cdilga/ladder-logic-editor reference (ST↔LD bidirectional conversion + simulation)
 - `theia-extensions/OpenDIADS-ld-editor/` — current LD editor source

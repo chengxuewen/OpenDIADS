@@ -21,7 +21,7 @@ The context holds:
 
 | Field | Purpose |
 |---|---|
-| `reg[16]` | the register file |
+| `reg *` | pointer to the caller-provided 16-entry register block (D23) |
 | `pc` | instruction index |
 | `flags` | `Z` and future flags |
 | `err` | single-value error enum (R5): first fault writes it and halts; post-fault the ctx is left un-cleaned for post-mortem read (pc at the faulting instruction, register snapshot intact) |
