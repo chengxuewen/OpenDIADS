@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D48: Studio IDE form — Theia shell, staged disclosure, dual rendering; P1 zero-IDE (2026-12-10)
 - D47: adjudication-id registry — M/R/V session table, error-code table homed in contract, ctx rows (2026-12-10)
 - D46: SDK face — dual-surface delivery, DAP/LSP extensions, version-alignment discipline (2026-12-10)
 - D45: plugin hosting — layered reuse: protocol fixed (D43 table), host scene-dependent, ModuKit optional (2026-12-10)

@@ -1,6 +1,9 @@
-# Studio — frozen (reference D119)
+# Studio — ruled (D48), P2+ implementation
 
-> Status: reference ported, frozen with the IDE route (D119). Reference only.
+> Status: reference ported; the IDE route is RULED (D48: Theia shell + staged disclosure
+> + dual rendering -- P1 stays zero-IDE per the D119 CLI-first spirit; the freeze lifts
+> for P2+ implementation batches).
+
 
 ## Ported reference docs (4)
 

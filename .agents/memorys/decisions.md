@@ -1461,3 +1461,32 @@ failure mode caught live twice this session).
 **Impact**: contract §4/§6 gain the tables; ~25 mechanical sites fixed; 23 ported files
 gain provenance headers; check.sh gains the doc-reconciliation leg (red/green observed);
 rte-plan gains the g003 and bad-checksum golden task rows.
+
+## D48: Studio IDE form — Theia shell, staged disclosure, dual rendering; P1 zero-IDE holds (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V30 = A).
+**Context**: the IDE face needed its full ruling: stack (Theia vs VS Code extension vs
+self-built), feature set (editing/LSP/debug/monitor/HMI/project tree), form (desktop vs
+browser), scenario mapping. The facts: D119 froze the IDE route for CLI-first; the donor's
+theia-architecture doc walks a napi-rs bridge to implementation depth (34 verbs, DAP over
+UDS, dual rendering); gap-analysis shows the editing core already at commercial grade
+while the engineering faces (project tree/online debug/export) are the real gaps.
+**Ruling**: Theia shell + staged disclosure + dual rendering. Stack: Theia (Electron +
+Browser dual modes) + React Flow (LD canvas, donor-validated) + GLSP (graphical editing,
+in-family precedent); the napi-rs bridge shape from the reference is the bridge blueprint.
+Feature staging: P2 = shell + ST text + thin LSP (F-5) + DAP debug (D34 mapping); P3 =
+LD/FBD/SFC graphical editing (the donor's editing core carries over) + HMI designer
+(OmniLet family) + monitor face (D37) + deployment projection (D40). Form: desktop +
+browser dual (Theia native); the browser mode is the remote-cockpit UI carrier (D44
+WebRTC video + HMI panels). P1 stays zero-IDE (CLI-first per D119 holds -- the IDE never
+enters the critical path). The feature stack's seven layers (edit/semantic/debug/monitor/
+project-tree/HMI/deploy panel) are each already ruled -- this ruling is their shell
+homing, not a new design.
+**Why A over B/C**: a pure VS Code extension cannot host the HMI/SCADA full-screen face
+or the cockpit scenario, and would redo the napi-rs bridge depth the donor already walked;
+a self-built shell rebuilds editor/debug-UI/plugin-system -- three heavy engineering
+problems the family solved by choosing Theia. Domain-IDE convergence: CODESYS self-build
+(full stack), 4diac = Eclipse shell + domain editors, Theia ecosystem = the standard
+domain-IDE shell (Rodin/Gitpod/Arduino Pro).
+**Impact**: studio README unfreezes with revival conditions (this ruling); backlog Studio
+row updates; D119's CLI-first spirit preserved (P1 zero IDE code). Costs honestly: Electron
+~300 MB desktop weight (browser mode mitigates), GLSP learning curve, all IDE code is P2+.
