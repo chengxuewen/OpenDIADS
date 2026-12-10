@@ -160,20 +160,22 @@ leg_p1_4_frontend() {
 }
 
 leg_p1_6_sim_ring() {
-  # Sabotage: truncate the ring to zero slots -> the drain finds no record.
-  if grep -qE 'odi_ring_(init|read)' "$RTE/include/opendiads_bc.h" 2>/dev/null; then
-    say "ok   p1-6 D35 ring API present in the core header"
-  else
-    say "skip p1-6 (D35 ring not in the core yet -- D54 adds it to this batch)"
-    return 0
+  # Sabotage: drop ring.c from the build script -> the drain test fails to link.
+  if [ ! -f "$RTE/src/ring.c" ] || [ ! -f "$RTE/include/opendiads_ring.h" ]; then
+    say "skip p1-6 (D35 ring not in the core yet)"; return 0
   fi
-  if ! crates_have opendiads-sim; then
-    say "skip p1-6 (crates/opendiads-sim not landed)"; return 0
+  # The ring's own RTE-side assertions (D35: monotonicity + tear discard are RTE tests).
+  if ! bash "$RTE/check.sh" >/dev/null 2>&1; then
+    say "FAIL p1-6 the RTE gate is red (run: bash $RTE/check.sh)"; return 1
   fi
-  if "${CARGO_CMD[@]}" test -p opendiads-sim --test ring_drain >/dev/null 2>&1; then
-    say "ok   p1-6 sim runs a pass and drains one ring record"
+  if ! crates_have opendiads-diag; then
+    say "skip p1-6 (crates/opendiads-diag not landed)"; return 0
+  fi
+  if "${CARGO_CMD[@]}" test -p opendiads-diag --test ring_drain >/dev/null 2>&1; then
+    say "ok   p1-6 a traced pass writes and the ring drains to text"
   else
-    say "FAIL p1-6 ring drain"; return 1
+    say "FAIL p1-6 ring drain (run: cargo test -p opendiads-diag --test ring_drain)"
+    return 1
   fi
 }
 

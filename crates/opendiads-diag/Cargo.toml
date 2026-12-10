@@ -1,0 +1,13 @@
+[package]
+name = "opendiads-diag"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Diagnostics: the D35 ring drain and the V14 text/JSON export."
+
+[dependencies]
+opendiads-rte-sys = { path = "../opendiads-rte-sys" }
+
+[dev-dependencies]
+opendiads-st = { path = "../opendiads-st" }
