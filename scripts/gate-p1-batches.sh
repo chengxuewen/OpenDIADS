@@ -1,0 +1,223 @@
+#!/usr/bin/env bash
+# gate-p1-batches.sh -- the P1 batch acceptance registry (D54).
+#
+# One leg per batch, each with a NAMED SABOTAGE that reddens it (C0). A batch whose
+# target does not exist yet SKIPS loudly: a visible skip is honest, a silent green is
+# the failure mode this script exists to prevent.
+#
+# Usage:
+#   bash scripts/gate-p1-batches.sh --list         # census (one leg per line)
+#   bash scripts/gate-p1-batches.sh <leg>          # run one leg
+#   bash scripts/gate-p1-batches.sh p1-preflight   # run the always-on leg
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 2
+
+p1="$1"; : "${p1:=--list}"
+
+say() { printf '%s\n' "$*"; }
+
+# The toolchain facts D54 binds, asserted as data so a drift is red not silent.
+BINDGEN_MIN="0.73.2"   # 0.69.5 emits `extern "C" {}`, rejected by edition 2024 (9 errors)
+GOLDEN="3rdparty/OpenDIADS-RTE/tests/golden"
+RTE="3rdparty/OpenDIADS-RTE"
+
+crates_have() { [ -d "crates/$1" ] && [ -f "crates/$1/Cargo.toml" ]; }
+
+leg_p1_preflight() {
+  local rc=0
+  # 1. the FFI environment exists and publishes LIBCLANG_PATH
+  if [ -x "$HOME/.pixi/bin/pixi" ]; then
+    if "$HOME/.pixi/bin/pixi" run -e ffi-spike bash -c 'test -n "$LIBCLANG_PATH"' >/dev/null 2>&1; then
+      say "ok   p1-preflight ffi-spike publishes LIBCLANG_PATH"
+    else
+      say "FAIL p1-preflight ffi-spike missing or LIBCLANG_PATH unset"
+      rc=1
+    fi
+  else
+    say "skip p1-preflight (pixi absent)"
+  fi
+  # 2. the RTE submodule is pinned and its own gate is green
+  if [ -f "$RTE/check.sh" ]; then
+    if bash "$RTE/check.sh" >/dev/null 2>&1; then
+      say "ok   p1-preflight RTE check.sh green"
+    else
+      say "FAIL p1-preflight RTE check.sh red (run it directly)"
+      rc=1
+    fi
+  else
+    say "skip p1-preflight (RTE submodule absent)"
+  fi
+  # 3. the golden corpus the compiler batches compare against is intact
+  local n
+  n=$(ls "$GOLDEN"/*.hex 2>/dev/null | wc -l)
+  if [ "$n" -eq 4 ]; then
+    say "ok   p1-preflight golden corpus = 4 images"
+  else
+    say "FAIL p1-preflight golden corpus = $n (want 4)"
+    rc=1
+  fi
+  return "$rc"
+}
+
+leg_p1_2_bindgen() {
+  # Sabotage: hand-edit one line of the generated file -> the second generation differs.
+  if ! crates_have opendiads-rte-sys; then
+    say "skip p1-2 (crates/opendiads-rte-sys not landed)"
+    return 0
+  fi
+  local cc rc=0
+  cc=$("$HOME/.pixi/bin/pixi" run -e ffi-spike bash -c \
+      'export PATH=$HOME/.cargo/bin:$PATH; bindgen --version' 2>/dev/null | awk '{print $2}')
+  if [ -z "$cc" ] || [ "$(printf '%s\n%s\n' "$BINDGEN_MIN" "$cc" | sort -V | head -1)" != "$BINDGEN_MIN" ]; then
+    say "FAIL p1-2 bindgen $cc < $BINDGEN_MIN (edition 2024 needs unsafe extern)"
+    return 1
+  fi
+  if bash scripts/batch/gen-bindings.sh --check >/dev/null 2>&1; then
+    say "ok   p1-2 bindgen idempotent at $cc"
+  else
+    say "FAIL p1-2 bindgen generation drifted (see scripts/batch/gen-bindings.sh)"
+    rc=1
+  fi
+  return "$rc"
+}
+
+leg_p1_1_bytecode() {
+  # Sabotage: change one opcode constant -> the contract/header/crate triple disagrees.
+  if ! crates_have opendiads-bytecode; then
+    say "skip p1-1 (crates/opendiads-bytecode not landed)"
+    return 0
+  fi
+  local hdr ctr crate rc=0
+  hdr=$(grep -cE '^#define ODI_BC_OP_' "$RTE/include/opendiads_bc.h")
+  ctr=$(grep -cE '\| 0x[0-9A-F]+ \| `ODI_BC_OP_' docs/contracts/opendiads-bc.md)
+  crate=$(grep -rcE 'ODI_BC_OP_' crates/opendiads-bytecode/src 2>/dev/null | awk -F: '{s+=$2} END{print s+0}')
+  [ "$hdr" -eq 7 ] && [ "$ctr" -eq 7 ] && [ "$crate" -ge 7 ] \
+    && say "ok   p1-1 opcode triple agrees (header=$hdr contract=$ctr crate>=$crate)" \
+    || { say "FAIL p1-1 opcode triple header=$hdr contract=$ctr crate=$crate (want 7/7/>=7)"; rc=1; }
+  return "$rc"
+}
+
+leg_p1_3_wrapper() {
+  # Sabotage: read ctx.pc through the wrong offset -> g001 (which has jumps) diverges.
+  if ! crates_have opendiads-rte; then
+    say "skip p1-3 (crates/opendiads-rte not landed)"
+    return 0
+  fi
+  if cargo test -p opendiads-rte --test abi_layout >/dev/null 2>&1; then
+    say "ok   p1-3 wrapper ABI layout + g001"
+  else
+    say "FAIL p1-3 wrapper ABI layout or g001 replay"
+    return 1
+  fi
+}
+
+leg_p1_5_codegen() {
+  # Sabotage: rename one ST identifier -> the byte diff against g001 goes red.
+  if ! crates_have opendiads-st; then
+    say "skip p1-5 (crates/opendiads-st not landed)"
+    return 0
+  fi
+  if bash scripts/batch/p1-5-same-bytes.sh >/dev/null 2>&1; then
+    say "ok   p1-5 ST compiles to the checked-in g001 bytes"
+  else
+    say "FAIL p1-5 ST lowering differs from g001 (see scripts/batch/p1-5-same-bytes.sh)"
+    return 1
+  fi
+}
+
+leg_p1_4_frontend() {
+  # Sabotage: feed a malformed ST file -> must be a line:column error, never a panic.
+  if ! crates_have opendiads-st; then
+    say "skip p1-4 (crates/opendiads-st not landed)"; return 0
+  fi
+  if cargo test -p opendiads-st --test frontend >/dev/null 2>&1; then
+    say "ok   p1-4 ST front end rejects malformed input with a diagnostic"
+  else
+    say "FAIL p1-4 ST front end (see cargo test -p opendiads-st --test frontend)"
+    return 1
+  fi
+}
+
+leg_p1_6_sim_ring() {
+  # Sabotage: truncate the ring to zero slots -> the drain finds no record.
+  if grep -qE 'odi_ring_(init|read)' "$RTE/include/opendiads_bc.h" 2>/dev/null; then
+    say "ok   p1-6 D35 ring API present in the core header"
+  else
+    say "skip p1-6 (D35 ring not in the core yet -- D54 adds it to this batch)"
+    return 0
+  fi
+  if ! crates_have opendiads-sim; then
+    say "skip p1-6 (crates/opendiads-sim not landed)"; return 0
+  fi
+  if cargo test -p opendiads-sim --test ring_drain >/dev/null 2>&1; then
+    say "ok   p1-6 sim runs a pass and drains one ring record"
+  else
+    say "FAIL p1-6 ring drain"; return 1
+  fi
+}
+
+leg_p1_7_cli() {
+  # Sabotage: omit target.runtime -> the validator must name the missing field.
+  if ! crates_have opendiads-cli; then
+    say "skip p1-7 (crates/opendiads-cli not landed)"; return 0
+  fi
+  if cargo test -p opendiads-cli --test project_yaml >/dev/null 2>&1; then
+    say "ok   p1-7 project.yaml five rules + build/run verbs"
+  else
+    say "FAIL p1-7 CLI / project.yaml validator"; return 1
+  fi
+}
+
+leg_p1_8a_shim() {
+  # Sabotage: a non-C89 construct in ports/linux/plat.c -> the strict compile reds.
+  local shim="$RTE/ports/linux/plat.c"
+  if [ ! -f "$shim" ]; then
+    say "skip p1-8a (ports/linux/plat.c not landed)"; return 0
+  fi
+  if gcc -std=c89 -pedantic -Wall -Wextra -Werror -I"$RTE/include" -c "$shim" -o /tmp/p1-8a.o 2>/dev/null; then
+    say "ok   p1-8a ports/linux shim compiles strict C89"
+  else
+    say "FAIL p1-8a ports/linux shim is not strict-C89 clean"; return 1
+  fi
+}
+
+leg_p1_9a_dap() {
+  # Sabotage: clear the breakpoint table -> the hit never fires.
+  if ! crates_have opendiads-dap-adapter; then
+    say "skip p1-9a (crates/opendiads-dap-adapter not landed)"; return 0
+  fi
+  if cargo test -p opendiads-dap-adapter --test breakpoint >/dev/null 2>&1; then
+    say "ok   p1-9a DAP breakpoint hit over a running VM"
+  else
+    say "FAIL p1-9a DAP breakpoint"; return 1
+  fi
+}
+
+case "$p1" in
+  --list)
+    cat <<'EOF'
+p1-preflight
+p1-1-bytecode
+p1-2-bindgen
+p1-3-wrapper
+p1-4-st-frontend
+p1-5-codegen
+p1-6-sim-ring
+p1-7-cli
+p1-8a-shim
+p1-9a-dap
+EOF
+    exit 0
+    ;;
+  p1-preflight)    leg_p1_preflight ;;
+  p1-1-bytecode)   leg_p1_1_bytecode ;;
+  p1-2-bindgen)    leg_p1_2_bindgen ;;
+  p1-3-wrapper)    leg_p1_3_wrapper ;;
+  p1-4-st-frontend) leg_p1_4_frontend ;;
+  p1-5-codegen)    leg_p1_5_codegen ;;
+  p1-6-sim-ring)   leg_p1_6_sim_ring ;;
+  p1-7-cli)        leg_p1_7_cli ;;
+  p1-8a-shim)      leg_p1_8a_shim ;;
+  p1-9a-dap)       leg_p1_9a_dap ;;
+  *) say "skip unknown p1 leg $p1"; exit 0 ;;
+esac

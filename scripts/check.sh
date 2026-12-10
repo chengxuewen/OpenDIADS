@@ -32,6 +32,16 @@ doc-recon
 cargo-check
 cargo-test
 cargo-lint
+p1-preflight
+p1-1-bytecode
+p1-2-bindgen
+p1-3-wrapper
+p1-4-st-frontend
+p1-5-codegen
+p1-6-sim-ring
+p1-7-cli
+p1-8a-shim
+p1-9a-dap
 commit-shape
 EOF
   exit 0
@@ -81,6 +91,8 @@ run_leg() {
     provenance) bash scripts/gate-provenance.sh && note "ok provenance" || note "FAIL provenance" ;;
     memory-digest) bash scripts/gate-memory-digest.sh && note "ok memory-digest" || note "FAIL memory-digest" ;;
     doc-recon) bash scripts/gate-doc-recon.sh && note "ok doc-recon" || note "FAIL doc-recon" ;;
+    p1-preflight) bash scripts/gate-p1-batches.sh p1-preflight && note "ok p1-preflight" || note "FAIL p1-preflight" ;;
+    p1-*) bash scripts/gate-p1-batches.sh "$1" && note "ok $1" || note "FAIL $1" ;;
     cargo-check) leg_cargo_check ;;
     cargo-test) leg_cargo_test ;;
     cargo-lint) leg_cargo_lint ;;

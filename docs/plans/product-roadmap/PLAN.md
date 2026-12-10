@@ -136,8 +136,9 @@ capacity.
 layers themselves are P1 content; P2 = F-2 cross-check + bindgen idempotence) ->
 LSP+SDK face -> Renode CI cross-target (prerequisites ride this batch: ports shims +
 the platform.yaml schema) -> log-analysis face (converter/API first; the UI rides the
-Studio batch) -> compiler track (LD/FBD/SFC via IL linearisation; the IL crate's P1
-membership recorded: ST lowers through IL, D15) -> Studio shell -> release batch
+Studio batch) -> compiler track (LD/FBD/SFC via IL linearisation, D15/D20; ST compiles
+DIRECT and does not route through IL -- D15 says so, and the pipeline doc shows
+ST -> HalProgram direct) -> Studio shell -> release batch
 (crates.io publish + the D46 version-alignment discipline). The licence-or-abandon
 compliance adjudication rides the P2 OPENING batch (D52 -- it decides the P3 split).
 P3 batches split at gate opening (61499 / CNC / fusion / physical-sim / compliance).
@@ -182,25 +183,62 @@ opendiads deploy           # deploys the same .hex to one Linux controller
 P0 exit acceptance lives in `../rte-phase1/PLAN.md` acceptance commands (already executable). P2/P3 exits
 gain their command blocks when those phases open (the same C0 discipline applied forward).
 
-#### P1 batches (V42, D51 discipline: each batch leaves the workspace compilable and gated)
+#### P1 batches (D54, D51 discipline: each batch leaves the workspace compilable and gated)
 
-Nine batches. Ordering follows the dependency DAG above, with two deliberate reorderings:
+Ten batch SLOTS, P1-0 .. P1-9, two of them split into a gateable half and a manual half
+(P1-8a/b, P1-9a/b) so twelve rows carry ten slots. **P1-0 is already landed** (the FFI
+toolchain, `ffi-spike`); the remaining nine slots are open. Ordering follows the dependency DAG above, with two
+deliberate reorderings:
 the bindgen toolchain lands FIRST because `rte-sys` cannot exist without libclang (measured:
 this host has none, and the pixi default environment does not declare one), and `ports/linux`
 moves ahead of the deploy leg it serves (D24: the deploy leg needs the shim, not the reverse).
 
-| Batch | Content | Acceptance (executable) |
-|---|---|---|
-| **P1-0** | The FFI toolchain: a `ffi` feature + `ffi-spike` environment carrying `clang`, `libclang`; `LIBCLANG_PATH` set through that environment's activation | `pixi run -e ffi-spike bash -c 'test -f "$LIBCLANG_PATH/libclang.so" -o -f "$LIBCLANG_PATH/libclang-cpp.so" '`; a scratch `bindgen` run over the real header exits 0 |
-| **P1-1** | `opendiads-bytecode` (constants + byte emission, reads the contract) | every `ODI_BC_OP_*` value equals the header's; emitted bytes for g001 reproduce the checked-in `.hex` exactly |
-| **P1-2** | `opendiads-rte-sys`: bindgen-generated raw FFI, never hand-written (T-1) | bindgen idempotence (D38): two consecutive generations byte-identical; the crate compiles |
-| **P1-3** | `opendiads-rte`: safe wrapper (ctx field access as offset reads, D38) | the wrapper loads g002's image and reproduces its `.expected` signal array in an integration test |
-| **P1-4** | `opendiads-st`: lexer/parser/AST/type-check (the D52 idle-track front end, now a crate) | a valid ST subset file parses to an AST; a malformed one reports a line:column diagnostic, with both cases as tests |
-| **P1-5** | `opendiads-st` codegen: AST -> bytecode, no IL in this path (D15: ST compiles direct) | ST equivalent of g001 compiles to the SAME bytes as the checked-in `.hex` -- the strongest possible compiler test |
-| **P1-6** | `opendiads-sim` + `opendiads-diag` (D24: the same C89 core in a Rust host; D35 ring + V14 drain) | `opendiads run`-equivalent entry runs a pass and drains one ring record to text |
-| **P1-7** | `opendiads-cli` + `project.yaml` (D31 five fields, five rules) | `opendiads build` reads a five-field manifest and emits a `.hex`; an invalid manifest fails with the offending field named |
-| **P1-8** | `ports/linux` shim (D24) + the deploy leg | the shim builds under `-std=c89 -pedantic -Werror`; `opendiads deploy` reaches one Linux controller (HUMAN-IN-THE-LOOP, D52) |
-| **P1-9** | `opendiads-dap-adapter` + `opendiads-modbus` | DAP breakpoint hit against a running VM (D36 acceptance); a Modbus read against real hardware |
+| Batch | Content | Gate leg | Sabotage that reddens it |
+|---|---|---|---|
+| **P1-0** ✅ | FFI toolchain: `ffi` feature + `ffi-spike` env, `clang`/`libclang`, `LIBCLANG_PATH` published by activation | `p1-preflight` | remove `ffi` from the env → LIBCLANG_PATH unset |
+| **P1-1** | `opendiads-bytecode`: constants from the contract + ASCII-hex image decode (the `.hex` reader no other row owns) | `p1-1-bytecode` | change one opcode constant → header/contract/crate triple disagrees |
+| **P1-2** | `opendiads-rte-sys`: bindgen 0.73.2+ (`--formatter=none`), generation script, **and the C89 library compile+link** (`cc` build-dep over the submodule) | `p1-2-bindgen` | hand-edit one generated line → the second generation differs |
+| **P1-3** | `opendiads-rte`: safe wrapper (offset reads, D38/D23) | `p1-3-wrapper` | read `ctx.pc` at the wrong offset → g001 (has JMP/JZ) diverges |
+| **P1-4** | `opendiads-st` front end: lexer/parser/AST/type-check | `p1-4-st-frontend` | a malformed ST file must produce a line:column error, not a panic |
+| **P1-5** | `opendiads-st` codegen: AST -> bytecode, canonical lowering rules written on one page FIRST | `p1-5-codegen` | rename one ST identifier → byte diff vs g001 |
+| **P1-6** | `opendiads-sim` + `opendiads-diag` + **the D35 ring in the C89 core** (it exists nowhere today) | `p1-6-sim-ring` | truncate the ring to zero slots → the drain finds nothing |
+| **P1-7** | `opendiads-cli` + `project.yaml` (D31 five fields/five rules) — **build AND run** (the draft left `run` unowned) | `p1-7-cli` | omit `target.runtime` → the validator names the field |
+| **P1-8a** | `ports/linux` shim — gateable half | `p1-8a-shim` | drop `-pedantic` → the C89 compile still passes but the flag check reds |
+| **P1-8b** | deploy leg — HUMAN-IN-THE-LOOP, **not gateable** | *(manual)* | n/a — closed by a signed run record, never by a green leg |
+| **P1-9a** | `opendiads-dap-adapter` — DAP breakpoint over a running VM | `p1-9a-dap` | clear the breakpoint table → the hit never fires |
+| **P1-9b** | `opendiads-modbus` — HUMAN-IN-THE-LOOP against real hardware | *(manual)* | n/a — same |
+
+Ten gateable legs plus two manual rows. The manual rows are named as manual on purpose: a
+hardware predicate cannot be observed red-then-green, and pretending otherwise is how a
+green gate starts lying.
+**Three technical bindings the split depends on — measured, not assumed:**
+
+1. **bindgen must be >= 0.73.2 with `--formatter=none`.** Version 0.69.5 emits `extern "C" {}`,
+   which edition 2024 rejects with nine `extern blocks must be unsafe` errors — and this
+   workspace is `edition = "2024"` (`Cargo.toml:14`). 0.73.2 emits `unsafe extern "C" {}` and
+   compiles clean; the C-derived identifiers then need
+   `#![allow(non_camel_case_types, non_snake_case, non_upper_case_globals)]` so the gate's
+   `-D warnings` stays green. `--formatter=none` is mandatory: with rustfmt on PATH the output
+   is 6972 bytes, without it 5165 — the byte count is NOT an invariant, idempotence is.
+2. **`deny.toml` + the `cargo-deny` leg land with P1-2**, the first crate with a real
+   dependency graph. D16's trigger condition ("the first dependency-adding change") finally
+   fires there; `Cargo.lock` is committed from P1-1 onward.
+3. **The `.hex` corpus has an undocumented trailing space per line** (`asm.c` emits `"%02x "`
+   unconditionally; `cat -A` shows it). Whichever crate decodes or re-emits `.hex` must treat
+   that as the format, not as noise — an acceptance that is byte-exact on an undocumented
+   format is a trap for the Rust emitter. P1-1 owns the decoder and documents the shape.
+
+**The P1 exit predicate, as a runnable command** (replacing the bare three words):
+```bash
+cargo run -p opendiads-cli -- build --project examples/g001/project.yaml \
+  && test -f examples/g001/out/g001.hex \
+  && cargo run -p opendiads-cli -- run --image examples/g001/out/g001.hex \
+  && cargo run -p opendiads-cli -- deploy --image examples/g001/out/g001.hex \
+       --target linux-controller-1      # P1-8b, HUMAN-IN-THE-LOOP: flags, does not pass silently
+```
+The `examples/g001/` fixture does not exist yet; P1-7 creates it. Until then this block is the
+*target*, labelled as such rather than presented as an executable check.
+
 
 Two batches carry a hard prerequisite that is already satisfied and must not be re-derived:
 
@@ -214,15 +252,15 @@ Two batches carry a hard prerequisite that is already satisfied and must not be 
   `/etc/profile`, resets PATH, and silently discards the environment activation -- the
   probe manufactures its own false negative (PIT-5, measured here).
 
-**P1 exit acceptance** (unchanged from the exit definition above, restated as the nine
-batches make it concrete): `opendiads build` -> `opendiads run` -> `opendiads deploy`, with
-no git internals touched by the engineer. The deploy leg flags human-in-the-loop.
+**P1 exit acceptance**: the exit is reached at **P1-9**; P1-10 onward (DAP/Modbus) is
+post-exit hardening and adds nothing to the exit predicate. The command block above is the
+predicate; its ticket is D54 and its executable form lands with P1-8 (repair note below).
 
 ### P2 — contract alignment
 
 The T-2 three layers (bc/rte-sys/rte) are P1 content (the P1 exit runs the sim and
 DAP on them; D52 homing); P2 hardens them: cross-check against the reference repo in
-place (F-2) + bindgen idempotence (the D38 acceptance). Thinnest LSP layer: ST
+place (F-2) + bindgen idempotence (D54 -- D38 itself is the ABI ruling and does not state it). Thinnest LSP layer: ST
 hover/goto/diagnostic (F-5) -- the D46 SDK dev face. Cross-target golden (x86 vs STM32) once hardware or Renode CI
 exists (R-5; D39 tier-2 -- QEMU is out of the mainline).
 

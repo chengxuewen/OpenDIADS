@@ -205,7 +205,7 @@ MC/DC) + the licensing question handed to the P2-opening adjudication (D52).
 
 | Item | Why deferred |
 |---|---|
-| Rust emitter (`opendiads-bytecode`) | No consumer until Phase 2 contract alignment; writing it now is the double-write T-1 forbids. |
+| Rust emitter (`opendiads-bytecode`) | **Superseded by D54**: the crate is P1-1, and it is NOT a hand-written second copy -- it reads the contract for constants and owns the `.hex` decoder. The T-1 double-write concern is answered by direction: `rte-sys` (P1-2) generation is the raw FFI source, `bytecode` holds the contract-level constants; the P1-1 leg asserts header/contract/crate agree, so a drift is red. |
 | `opendiads-rte-sys` + wrapper | Bound after `vm.c` reaches the R-10 completion line, so the API is not frozen by an unwritten implementation (T-2). |
 | 61499, zenoh, fleet management | F-3: positioning commitment, not Phase-1 deliverable. |
 | Cross-target golden (x86 vs STM32) | R-5: needs hardware or Renode CI; Phase 2 (D39). |

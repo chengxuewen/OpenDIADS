@@ -1679,3 +1679,41 @@ no plan for.
 **Impact**: rte-plan P0-0 gains the six-file manifest; the S-1 idle track gains the
 file-preparation task (the first concrete idle-track output); the subrepo's own README
 links back to this repo's contract and docs.
+
+## D54: P1 batch split + the acceptance-repair batch — ten batches, executable per-batch legs, three missing DAG nodes (2026-12-10)
+**Status**: accepted (maintainer-ratified; the user ruled "fix the batch" after a four-lens
+expert panel review of the P1 plan).
+**Context**: P1 was the only phase with prose and a DAG but no batch table, and it is the
+largest block (nine crates + the ST compiler + the CLI + the deploy leg). A first draft
+split it and then a four-lens panel (correctness / evidence / ABI / gate-discipline) found
+the split *unexecutable*: ten rows but the text said nine; the only row with a literal
+command (P1-0) red on a PATH detail its own footnote named; no row's acceptance registered
+anywhere in the 16-leg gate; the exit block un-runnable (`opendiads` does not exist,
+`./opendiads.sh build` exits 127); and two rows (P1-3, P1-6) whose acceptance depended on
+prerequisites no row builds -- the linked C89 library and the D35 ring.
+**Ruling**: P1 is TEN batches, P1-0 .. P1-9. P1-0 (the bindgen FFI toolchain) is landed;
+P1-1..P1-9 are open. Every batch carries exactly one acceptance that is a registered gate
+leg (`scripts/batch/p1-<n>.sh` + a `check.sh` entry) with a named sabotage that reddens it.
+Three DAG nodes are added that the draft assumed into existence: (1) the C89 static library
+compile-and-link into the Rust build, owned by P1-2 (bindings alone do not link -- bindgen
+emits no library); (2) the D35 ring in the C89 core, owned by P1-6 (it exists nowhere today:
+`grep -c ring src/*.c` is 0/0/0); (3) the `opendiads run` verb, whose producer falls in the
+seam between the draft's P1-6 ("run-equivalent") and P1-7 ("build only") -- P1-7 is widened
+to emit AND run. Two hardware rows are split into a gate-able half and a human-in-the-loop
+half (P1-8/P1-9), because a hardware predicate cannot be observed red-then-green.
+**Toolchain bindings the split depends on, measured not assumed**: bindgen must be 0.73.2+
+(`--formatter=none`) because 0.69.5 emits `extern "C" {}` which edition 2024 rejects with 9
+errors (`extern blocks must be unsafe`); 0.73.2 emits `unsafe extern "C" {}` and compiles
+clean, with a module-level `#![allow(non_camel_case_types, non_snake_case,
+non_upper_case_globals)]` for the C-derived identifiers. The byte count is NOT an invariant
+(6972 formatted vs 5165 raw) -- idempotence is, and only with `--formatter=none` pinned.
+`deny.toml` + the cargo-deny leg land with P1-2, the first crate with a real dependency
+graph (D16's trigger, finally firing). `Cargo.lock` is committed from P1-1 onward.
+**Why not defer the repair to batch time**: D51's whole point is that a batch is a milestone
+with its own acceptance; a table whose acceptances are prose re-invents the improvisation
+D51 exists to prevent. The repair is small (one plan section, one gate-leg family, three
+added DAG nodes) and it is cheapest now, before the first crate exists.
+**Impact**: roadmap P1 section rewritten; D47's registry gains the V42 -> D54 mapping in
+spirit -- V42 was cited before it was minted, which is the exact dangling-id class D47 kills;
+this entry is its anchor. The rte-phase1 deferred table's stale "Rust emitter: no consumer
+until Phase 2" line is corrected in the same pass (it contradicted P1-1).
