@@ -39,3 +39,20 @@ ledger (source path, mode, line counts) lives in `docs/modules/PROVENANCE.md`.
 
 All code under `.refinfo/` is read-only reference material and is NOT part of this
 product's source distribution.
+
+------------------------------------------------------------------------------
+COMPLIANCE STANCE (D55)
+
+This project does NOT claim conformance to MISRA C:2004, GJB 5369-2005, or any other
+software safety standard, and nothing in this repository should be read as such a claim.
+
+What does exist is a machine-checked SUBSET of the structural constraints those standards
+impose on a C runtime -- no allocator on the real-time path, no function-pointer dispatch
+tables, no recursion in the VM step, strict C89 on every core translation unit, no C99
+comments, and compile-time width assertions. Those are enforced by `scripts/gate-gjb-subset.sh`
+and each rule carries a sabotage that reddens it.
+
+That subset is a code-quality property, not a compliance verdict. A real conformance
+determination requires a licensed toolchain (LDRA/Polyspace class) and, for GJB 5369, a
+reading of the standard text itself: the C89 basis recorded in the whitepaper is marked
+UNCERTAIN because it came from a secondary source.

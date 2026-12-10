@@ -1717,3 +1717,31 @@ added DAG nodes) and it is cheapest now, before the first crate exists.
 spirit -- V42 was cited before it was minted, which is the exact dangling-id class D47 kills;
 this entry is its anchor. The rte-phase1 deferred table's stale "Rust emitter: no consumer
 until Phase 2" line is corrected in the same pass (it contradicted P1-1).
+
+## D55: Compliance stance — no conformance claim, but a machine-checked subset (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V43 = A+C).
+**Context**: the whitepaper names GJB 5369-2005 and MISRA C:2004 as target standards, but
+the P0 feasibility probe recorded a NEGATIVE result: cppcheck 1.90 has no MISRA rule set,
+gcov gives line coverage only (no MC/DC), and the commercial toolchains that could produce a
+verdict are not licensed here. The whitepaper itself marks the C89 basis of GJB 5369 as
+UNCERTAIN -- read from a secondary explanation, never the standard text. So the project was
+pointing at a standard it had not verified, with no instrument to verify it.
+**Ruling**: two parts, both required, and neither substitutes for the other.
+(1) **No conformance claim.** OpenDIADS does not claim MISRA C:2004 or GJB 5369 conformance
+and will not imply it. NOTICE and the present-state docs say so explicitly. The whitepaper's
+target-standard paragraph stands as a POSITIONING statement, with the UNCERTAIN marker kept.
+(2) **A machine-checked subset.** The GJB constraints that are structurally checkable are
+pinned as gate legs (`scripts/gate-gjb-subset.sh`, leg `gjb-subset`): no allocator in the
+core, no function-pointer dispatch table, the step does not recurse, every core translation
+unit is strict-C89 clean, no `//` comments, and the fixed-width assertions are present. Each
+rule carries a named sabotage that reddens it, and all six were observed red before trust.
+**Why A+C, not B (buy a tool)**: purchasing an LDRA/Polyspace-class tool is the maintainer's
+decision, not an agent's, and it must not be made before the standard's C89 basis is confirmed
+against the actual text -- otherwise the money buys conformance to a standard we mis-identified.
+**Why not A alone**: the subset rules cost almost nothing and they are the difference between
+"the code happens to satisfy GJB today" and "the code cannot silently stop satisfying it".
+That is a quality property independent of any compliance claim, which is why it survives even
+if the compliance question is later reopened.
+**Impact**: `docs/compliance-probe.md` gains the stance section; the roadmap's P3 compliance
+batch is rewritten from "the compliance gate" to "the subset gate, already landed"; NOTICE
+gains the explicit non-claim sentence. P3 splits into four tracks, not five.

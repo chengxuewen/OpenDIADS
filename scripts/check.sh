@@ -27,6 +27,7 @@ entry
 manifest
 license
 deps
+gjb-subset
 provenance
 memory-digest
 doc-recon
@@ -91,6 +92,7 @@ run_leg() {
     manifest) leg_manifest ;;
     license) bash scripts/gate-license.sh && note "ok license" || note "FAIL license" ;;
     deps) bash scripts/gate-deps.sh && note "ok deps" || note "FAIL deps" ;;
+    gjb-subset) bash scripts/gate-gjb-subset.sh > /tmp/gjb.log 2>&1 && note "ok gjb-subset" || { tail -6 /tmp/gjb.log; note "FAIL gjb-subset"; } ;;
     provenance) bash scripts/gate-provenance.sh && note "ok provenance" || note "FAIL provenance" ;;
     memory-digest) bash scripts/gate-memory-digest.sh && note "ok memory-digest" || note "FAIL memory-digest" ;;
     doc-recon) bash scripts/gate-doc-recon.sh && note "ok doc-recon" || note "FAIL doc-recon" ;;

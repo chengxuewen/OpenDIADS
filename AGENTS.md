@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D55: compliance stance — no conformance claim, but a machine-checked subset (2026-12-10)
 - D54: P1 split into ten batches + acceptance repair — executable per-batch legs, three added DAG nodes (2026-12-10)
 - D53: RTE subrepo first push — six-file skeleton, MIT, push != wiring, ports scaffold (2026-12-10)
 - D52: plan-fabric repair — FFI homing, P1 exit completion, compiler-track batch, idle track, identifier home (2026-12-10)

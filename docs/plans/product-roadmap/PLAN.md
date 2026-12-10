@@ -141,7 +141,9 @@ DIRECT and does not route through IL -- D15 says so, and the pipeline doc shows
 ST -> HalProgram direct) -> Studio shell -> release batch
 (crates.io publish + the D46 version-alignment discipline). The licence-or-abandon
 compliance adjudication rides the P2 OPENING batch (D52 -- it decides the P3 split).
-P3 batches split at gate opening (61499 / CNC / fusion / physical-sim / compliance).
+**RESOLVED (D55):** no conformance claim + a machine-checked subset, landed as the
+`gjb-subset` leg. P3 therefore splits into FOUR tracks (61499 / CNC / fusion / physical-sim),
+not five; the compliance track became a code-quality gate rather than a phase.
 
 ### P1 — the toolchain becomes usable
 
@@ -277,13 +279,15 @@ exists (R-5; D39 tier-2 -- QEMU is out of the mainline).
 **Exit**: bidirectional golden frames pass; the same `.hex` produces identical output from
 two independent implementations.
 
-### P3 — distributed, then compliance
+### P3 — distributed, then motion
 
 61499 application/resource/device mapping, real zenoh transport, cross-node clock sync.
-Then CNC motion migration to C89 and the MISRA/GJB compliance gate.
+Then CNC motion migration to C89. The MISRA/GJB question is settled (D55): no conformance
+claim, and the structural subset is already gate-enforced rather than deferred to a phase.
 
 **Exit**: two nodes, one signal, one golden proving cross-node determinism. And a
-compliance gate that is either real (a licensed tool) or explicitly abandoned.
+motion track that runs G-code on the same VM. A conformance determination, if it is ever
+wanted, is a purchase plus a standard-text reading, not a phase exit.
 
 ## 8. Where the risk actually is
 
@@ -302,7 +306,7 @@ compliance gate that is either real (a licensed tool) or explicitly abandoned.
 | # | Question | Blocking? |
 |---|---|---|
 | 1 | `odi_vm_ctx` layout | resolved: register file is a pointer to a caller-provided array (D23) | no |
-| 2 | MISRA/GJB: licence purchased, or the compliance gate dropped? | no, but decides P3's shape |
+| 2 | ~~MISRA/GJB: licence purchased, or the compliance gate dropped?~~ | RESOLVED (D55): neither -- no claim is made, and the checkable subset is a gate leg |
 | 3 | Trademark classes 9 / 42 (whitepaper 1.2) | no |
 | 4 | MCU scope | resolved: executes programs, no management/network/hot update (D17) | no |
 
