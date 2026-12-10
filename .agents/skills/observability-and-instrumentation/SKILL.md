@@ -66,6 +66,8 @@ invent a parallel telemetry gate.
 ## References (read on demand)
 
 - reference `observability.rs` — ring, counters, snapshot/events (no local source yet).
+  - D35 (memory): the C89 ring shape -- single writer, fixed records with leading sequence
+    numbers, host-side snapshot with tear-discard. No locks, no atomics, no heap on the RT path.
 - reference `logger.rs` — structured logger (no local source yet).
 - reference `debug_reader.rs` — read-only reader (no local source yet).
 - `scripts/demo-wave2-reader.sh` — executable reader proof.

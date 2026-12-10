@@ -1074,3 +1074,28 @@ RSP wrapped in DAP; wasm tooling picks per layer. The PLC world has no standard 
 are proprietary) -- borrow the adjacent industry's standard answer.
 **Impact**: source-layout R4 note gains the DAP<->primitive mapping table; the ring's role
 as debug data plane is now ruled (control/data plane split); core and contract untouched.
+
+## D35: Observability ring shape — single ring, single writer, sequence-numbered records, host-side snapshot (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V11 = A).
+**Context**: D34 ruled the ring is the debug data plane (mid-scan reads without stopping), but the
+ring's own shape was never ruled. The reference corpus SS6.3 is the in-repo precedent: a
+lock-free single-writer ring (Rust, UnsafeCell, RT-safe zero allocation) whose single consumer
+is the Prometheus exporter -- de facto SPSC. The C89 core has no Vec, no atomics, no unsafe --
+the shape must be re-expressed for C89.
+**Ruling**: one ring, one writer. The C89 scan-loop side owns a fixed-size array of fixed-size
+records, a wrap index, and a write count -- no locks, no atomics (C89), no heap on the RT path
+(single-writer structure discipline replaces atomics; volatile hints keep the compiler from
+eliding reads). Every record's first field is a monotonically increasing sequence number;
+writers are O(1) unconditionally and never block on any reader. Readers live host-side (Rust
+L5): snapshot into a caller-provided preallocated buffer, then discard any record whose
+sequence shows a jump or discontinuity (the LTTng tear-discard rule). The D28 philosophy
+extended: the writer owns the data, readers take snapshots.
+**Why A over B/C**: per-consumer rings (B) multiply memory and write cost by consumer count and
+reopen the D28 observation-window definition; a heap sidecar (C) puts malloc on the RT path
+(whitepaper iron rule) and widens the GJB review surface. Community convergence: LTTng relay
+channels and ETW are single-buffer multi-reader with snapshot reads; the per-reader ring is
+the minority shape. Tear protection via sequence numbers is the LTTng-validated C89-friendly
+translation of the Rust design's atomic guarantees.
+**Impact**: observability-design SS6.3 gains the C89 translation note; the observability skill
+gains the D35 reference line; ring tests are RTE-side (monotonicity + no-tear assertions),
+not golden frames.

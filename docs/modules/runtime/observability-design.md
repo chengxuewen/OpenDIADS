@@ -532,6 +532,14 @@ impl<T: Copy, const N: usize> RingBuffer<T, N> {
 }
 ```
 
+**C89 translation (D35, 2026-12-10)**: in the RTE core this ring is a fixed-size array of
+fixed-size records + wrap index + write count -- no locks, no atomics (C89), no heap on the
+RT path; single-writer structure discipline replaces the atomics. Every record's first field
+is a monotonically increasing sequence number; readers live host-side (Rust L5) and
+snapshot into preallocated buffers, discarding records whose sequence jumps or is
+discontinuous (tear-discard, the LTTng rule). The writer is O(1) unconditionally and never
+blocks on a reader.
+
 ---
 
 ## 7. Per-Module Integration Matrix
