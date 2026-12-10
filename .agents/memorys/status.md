@@ -20,7 +20,7 @@ Agent-governance port: **P1 skeleton + P2 core landed** (product code not starte
 RTE Phase 1: **P0 vertical slice COMPLETE (2026-12-10)** — T3-T13 done; submodule wired
 @ 083934e, P0-1..P0-6 landed as six subrepo commits (2ee52c3..b554450); the subrepo's own
 `bash check.sh` is ok=9 fail=0 bare and ok=11 fail=0 under the pixi `cxx-spike` environment.
-P1: **ten batch slots ruled (D54)**, P1-0 landed — clang+libclang in `ffi-spike`, LIBCLANG_PATH
+P1: **ten batch slots ruled (D54)**; P1-0, the workspace scaffold, P1-1 and P1-2 landed — clang+libclang in `ffi-spike`, LIBCLANG_PATH
 published by activation. Ten gate legs registered (`scripts/gate-p1-batches.sh`, wired into
 `check.sh`); each carries a named sabotage. Three DAG nodes added that the first draft assumed:
 the C89 compile+link (P1-2), the D35 ring (P1-6), and the `opendiads run` producer (P1-7).
