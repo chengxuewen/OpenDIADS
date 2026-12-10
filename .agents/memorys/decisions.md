@@ -991,3 +991,30 @@ The reference corpus's D114 ("Cargo model for IEC") and our F-4 independently ar
 at the same five-field shape; this ruling adds the D24 platform boundary to it.
 **Impact**: compiler/README gains the schema row; the toolchain crate validates five
 fields with five rules; contract untouched (yaml never enters the image).
+
+## D32: Pass boundary semantics — entry restart, state retention, err latch (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V8 = A).
+**Context**: M3 ruled cyclicality is the host's outer loop (scan = one pass per tick), but the
+pass boundary itself was never written down: when the outer loop calls the second pass,
+pc sits at the last HALT, Z holds a stale CMP, `halted` is set, `err` may be latched —
+which of these reset, which persist had no normative home. sched.c writes this loop in
+week one after S-1; without a rule there is nothing to transcribe. This is the mirror
+hole of D28 (D28 ruled in-pass atomicity, not inter-pass linkage).
+**Ruling**: at the start of every pass the host resets `pc=0`, `Z=0`, `halted=0`. Registers
+and the signal array persist across passes (re-initialisation is the program's own `LOAD`
+prefix — the M3 convention made normative). `err` is a latch: once a fault (including the
+D27 watchdog timeout) is written, the ctx executes no further pass; resuming execution
+after a fault requires the host to re-load/re-arm the image — the cold-restart lifecycle
+action, distinct from per-pass resets. Cross-pass register retention is golden-testable
+(a multi-pass golden: run twice, assert registers survived and pc re-entered).
+**Why A over B/C**: B (full re-init per pass, registers cleared) contradicts the M3 LOAD-prefix
+convention, kills cross-pass accumulation patterns, and matches no community precedent —
+no system full-clears per scan. C (persona's choice) forks behaviour across hosts on the
+same .hex, breaking the one-program claim, and leaves nothing golden-testable (C0).
+A is the IEC scan model verbatim: every scan re-executes from the program entry while
+variables persist across scans (CODESYS/CODESYS-warm, wasm call-entry + persistent linear
+memory, LinuxCNC servo thread + persistent HAL pins are the same shape).
+**Impact**: contract §4 gains the pass-boundary paragraph; machine-model §2 and the
+source-layout M3 note gain the reset table; golden-format gains the multi-pass witness
+row (g003, with the first S-1 goldens); the watchdog linkage is now closed end-to-end
+(timeout -> err latch -> host decision to reload).

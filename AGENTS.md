@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D32: pass boundary semantics — entry restart, state retention, err latch (2026-12-10)
 - D31: project.yaml v1 schema — minimal five-field manifest, no platform field (2026-12-09)
 - D30: v1 opcodes renumbered by family segment, moat 0x00-0x0F (2026-12-09, supersedes D29 map)
 - D29: v2 opcode numbering — frozen base segment + version moat + 32-slot family segments (2026-12-09)

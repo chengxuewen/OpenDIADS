@@ -36,6 +36,17 @@ enabler for the D24 host personas: the desktop simulator runs N virtual PLCs in 
 process; the edge management plane addresses one instance; the bare-metal main loop owns
 one instance outright. Same core, per-persona instance counts.
 
+**Pass-boundary reset table (D32)** — what resets, what persists, per pass start:
+
+| Item | Per-pass | Why |
+|---|---|---|
+| `pc` | reset to 0 | every scan re-executes from program entry (IEC scan model) |
+| `Z` | reset to 0 | a stale flag read before any CMP is a latent bug amplifier |
+| `halted` | reset to 0 | the previous pass's HALT is not the next pass's business |
+| registers | persist | cross-pass accumulation lives here (M3 LOAD-prefix convention) |
+| signal array | persist | the scan-exchange medium itself (D28) |
+| `err` | latch | a faulted ctx runs no further pass; recovery = host re-load (cold restart) |
+
 ## 3. Address space
 
 - **Instructions**: `pc` is an instruction index. `pc < code_len / 4`.

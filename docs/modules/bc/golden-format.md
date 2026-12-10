@@ -54,6 +54,7 @@ them separately (R-10):
 |---|---|
 | `g001_*` | control flow: `LOAD`, `CMP`, `JZ`, `ARI(SUB)`, `JMP`, `SIG(write)`, `HALT` (the if/while case) |
 | `g002_*` | signal read: `SIG dir=0`, the direction `g001_*` deliberately omits |
+| `g003_*` | multi-pass (D32): run the same case twice in one harness; assert registers survived the first pass and pc re-entered at 0 (Z/halted reset, err clean) |
 
 ## 4. How the gate consumes them (three legs, R-2)
 

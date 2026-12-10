@@ -68,6 +68,13 @@ publish at pass end. This is real-PLC scan sampling — inputs latch at the scan
 mid-scan changes land next pass. Concurrency protection is a host-persona choice (lock,
 double buffer, ISR dirty-flag); the core carries no mechanism.
 
+**Pass boundary (D32)**: at the start of every pass the host resets `pc=0`, `Z=0`,
+`halted=0`. Registers and the signal array persist across passes — re-initialisation is
+the program's own `LOAD` prefix. `err` is a latch: a faulted ctx (including the D27
+watchdog timeout) executes no further pass; resuming after a fault requires the host to
+re-load the image (the cold-restart lifecycle action — distinct from the per-pass
+resets above).
+
 **Arithmetic semantics (D26, v1 baseline)**: ADD/SUB/MUL wrap in two's complement,
 bit-exact on every platform (C89 implementations use unsigned intermediates). DIV
 truncates toward zero (the C99 rule; closes C89's implementation-defined gap);

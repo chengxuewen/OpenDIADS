@@ -81,6 +81,10 @@ shape), never VM-internal state. The read/compute/write phase split is a compile
 convention (reference material), not core behavior. Cross-pass state lives in the host-owned
 signal array by construction; register re-initialisation is the program's own `LOAD`
 prefix.
+**Pass boundary (D32, 2026-12-10)**: the outer loop resets `pc`/`Z`/`halted` at each pass
+start; registers and signals persist; `err` latches — a faulted ctx (watchdog timeout
+included) runs no further pass, and the only recovery is the host re-loading the image.
+The watchdog linkage is closed end-to-end: timeout -> err latch -> host decision.
 
 **Watchdog (D27)**: the scheduler skeleton carries a single-pass timeout — a pass that
 exceeds its budget halts with `ODI_BC_ERR_WATCHDOG`. The clock is the shim-injected µs
