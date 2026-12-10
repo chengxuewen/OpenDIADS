@@ -108,15 +108,18 @@ them.
 ## 5. Opcode table (v1 base set, family-segmented per D30)
 
 
-| opcode | name | family | operands | meaning |
-|---|---|---|---|---|
-| 0x10 | `LOAD` | data movement | `r`, `imm:i16` | `r[dest] <- imm`, sign-extended |
-| 0x11 | `SIG` | data movement | `dir:u8`, `sig:u8`, `r` | `dir=0` read `r <- S[sig]`; `dir=1` write `S[sig] <- r` |
-| 0x30 | `ARI` | arithmetic | `ra`, `rb`, `sub:u8` | `r[ra] <- r[ra] <op> r[rb]`; sub 0=ADD 1=SUB 2=MUL 3=DIV |
-| 0x31 | `CMP` | arithmetic | `ra`, `imm:i16` | `Z <- (r[ra] == imm)`, imm sign-extended (same i16 rule as `LOAD`) |
-| 0x50 | `JMP` | control flow | `target:u16` | `pc <- target` |
-| 0x51 | `JZ` | control flow | `target:u16` | if `Z` then `pc <- target` |
-| 0x70 | `HALT` | system | — | stop the program, mark `halted` |
+| opcode | name | C identifier | family | operands | meaning |
+|---|---|---|---|---|---|
+| 0x10 | `LOAD` | `ODI_BC_OP_LOAD` | data movement | `r`, `imm:i16` | `r[dest] <- imm`, sign-extended |
+| 0x11 | `SIG` | `ODI_BC_OP_SIG` | data movement | `dir:u8`, `sig:u8`, `r` | `dir=0` read `r <- S[sig]`; `dir=1` write `S[sig] <- r` |
+| 0x30 | `ARI` | `ODI_BC_OP_ARI` | arithmetic | `ra`, `rb`, `sub:u8` | `r[ra] <- r[ra] <op> r[rb]`; sub 0=ADD 1=SUB 2=MUL 3=DIV |
+| 0x31 | `CMP` | `ODI_BC_OP_CMP` | arithmetic | `ra`, `imm:i16` | `Z <- (r[ra] == imm)`, imm sign-extended (same i16 rule as `LOAD`) |
+| 0x50 | `JMP` | `ODI_BC_OP_JMP` | control flow | `target:u16` | `pc <- target` |
+| 0x51 | `JZ` | `ODI_BC_OP_JZ` | control flow | `target:u16` | if `Z` then `pc <- target` |
+| 0x70 | `HALT` | `ODI_BC_OP_HALT` | system | — | stop the program, mark `halted` |
+
+The C identifier column is the gate's counting anchor (D52): leg-3 counts rows in THIS
+table, not any `| 0x.. |` shape anywhere in the file.
 
 Reserved: `0x00`-`0x0F` (the moat) and every unassigned family slot are invalid. A
 loader MUST reject an unknown opcode rather than skip it.

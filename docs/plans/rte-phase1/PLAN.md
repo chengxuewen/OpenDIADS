@@ -13,7 +13,7 @@
 | RTE repo state | remote exists, **zero refs** (empty); first commit must be pushed before `git submodule add` |
 | C compiler | `gcc 9.4.0` host; pixi env also ships `x86_64-conda-linux-gnu-gcc`; `-std=c89 -pedantic` verified working |
 | Rust side | blocked on the same submodule (bindgen needs `opendiads_bc.h`) |
-| Gate today | ok=8 skip=4 fail=0; cargo legs SKIP with `members = []` (expected, not a defect) |
+| Gate today | ok=12 skip=4 fail=0 (16 legs registered; cargo legs SKIP with `members = []`, expected) |
 
 ## Ruling ledger (this round)
 
@@ -35,7 +35,7 @@
 | R-7 | **C** | `vm_run()` keeps `switch` dispatch with sectioned helpers; no function-pointer arrays (GJB). |
 | R-8 | **C** | `types.h` = minimal fixed-width set + timestamp + signal slot; width assertions per whitepaper 4.3. |
 | R-9 | **A** | Minimal standalone CMake 3.16: one static library, `enable_testing()`, one `add_test` per golden. No install/package config. |
-| R-10 | **B** | Completion line = contract + types + vm + sched skeleton + hal array backend + **two** goldens (control flow, signal read/write). V3: a negative-imm case rides the goldens (locks sign-extension + D26 wrap + cross-platform i16 complement in one fixture). |
+| R-10 | **B** | Completion line = contract + header (types folded, D38) + vm + sched skeleton + hal array backend + **four** goldens (control flow, signal read/write, multi-pass D32, checksum-negative D33). V3: a negative-imm case rides the goldens (locks sign-extension + D26 wrap + cross-platform i16 complement in one fixture). |
 | R-11 | **B** | Light compliance probe: run `cppcheck` and `gcov`, record what they cannot prove, write one feasibility page. |
 | T-1 | **B** -> superseded by T-2 | Rust side binds `bc.h` rather than mirroring it by hand. |
 | T-2 | **C** | Three layers: `opendiads-bc` (constants), `opendiads-rte-sys` (generated raw FFI), `opendiads-rte` (safe wrapper). Invariant: **no file-scope mutable state in the C runtime**; all state through `odi_vm_ctx *`. |
@@ -50,7 +50,7 @@ T1  spec           docs/contracts/opendiads-bc.md            done (this round)
 T2  submodule      maintainer: push first commit, submodule add    blocked on maintainer
   |
   +-> T3  include/opendiads_bc.h   transcribed from the spec
-  +-> T4  include/types.h          minimal widths + odi_ts + odi_signal
+  +-> T4  (folded into bc.h)       minimal widths + odi_ts + odi_signal (D38: one include header; types.h may exist as internal convenience, public face is bc.h)
   +-> T5  src/vm.c                 switch + sectioned helpers, odi_vm_ctx
   +-> T6  src/sched.c              cycle scheduler skeleton
   +-> T7  src/hal.c                in-process signal array
@@ -87,8 +87,8 @@ ctest --output-on-failure
 # leg 3 -- opcode budget (R-1; D30 family-segmented numbering: v1 = 7, one per
 # occupied family slot; v2 fills segment slots per D18/D19 — update in the same
 # change that lands the v2 spec)
-test "$(grep -cE '^\| 0x[0-9A-F][0-9A-F] \|' docs/contracts/opendiads-bc.md)" -le 8
-test "$(grep -cE '^#define ODI_BC_OP_' include/opendiads_bc.h)" -le 8
+test "$(grep -cE 'ODI_BC_OP_(LOAD|SIG|ARI|CMP|JMP|JZ|HALT)' docs/contracts/opendiads-bc.md)" -eq 7   # D52: identifier-bearing rows (D47 error rows excluded by the OP_ form)
+test "$(grep -cE '^#define ODI_BC_OP_' include/opendiads_bc.h)" -eq 7
 ```
 
 The spec-side count runs in the main repo; the header-side count runs in the RTE repo.

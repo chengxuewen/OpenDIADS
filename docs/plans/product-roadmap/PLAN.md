@@ -104,7 +104,7 @@ Each phase names its exit criterion as a command, because a phase without one is
 | Bytecode contract frozen (7 opcodes, 4-byte fixed instructions) | R-1, R-6, T-4 |
 | C89 VM, `switch` dispatch, no file-scope mutable state | R-7, T-2 |
 | C89 assembler, no other language in the RTE repo | R-4 |
-| Two golden frames: control flow, signal read/write | R-3, R-10 |
+| Four golden frames: control flow, signal read/write, multi-pass, checksum-negative | R-3, R-10, D32/D33 |
 | Three-part gate: strict C89 compile, byte diff, opcode budget | R-2 |
 | Compliance probe recorded, not gated | R-11 |
 
@@ -122,9 +122,23 @@ Each phase names its exit criterion as a command, because a phase without one is
 | P0-4 | Three-part gate + CMake (T11+T12) | `bash check.sh` green |
 | P0-5 | Compliance probe page (T13; cppcheck+gcov record) | page exists with negative results recorded |
 
-**P2 batches pre-staged (D51; each has minted ammunition)**: FFI three layers ->
-LSP+SDK face -> Renode CI cross-target -> log-analysis face -> Studio shell. P3 batches
-split at gate opening (61499 / CNC / fusion / physical-sim / compliance).
+**S-1 idle track (D52, licensed while the submodule pends)**: the ST compiler's
+header-free front end (lexer/parser/AST/type-check), the project.yaml validator (D31's
+five rules need no header), CLI scaffolding, and a spec-derived stub header for
+opendiads-bc/bindgen that is diffed against the real header in one command at wiring
+time (T-3's anti-mirror ruling intact: the stub is a transcription artifact, never a
+second normative source). The single point's dead time becomes the block-period
+capacity.
+
+**P2 batches pre-staged (D51/D52; each has minted ammunition)**: FFI hardening (the
+layers themselves are P1 content; P2 = F-2 cross-check + bindgen idempotence) ->
+LSP+SDK face -> Renode CI cross-target (prerequisites ride this batch: ports shims +
+the platform.yaml schema) -> log-analysis face (converter/API first; the UI rides the
+Studio batch) -> compiler track (LD/FBD/SFC via IL linearisation; the IL crate's P1
+membership recorded: ST lowers through IL, D15) -> Studio shell -> release batch
+(crates.io publish + the D46 version-alignment discipline). The licence-or-abandon
+compliance adjudication rides the P2 OPENING batch (D52 -- it decides the P3 split).
+P3 batches split at gate opening (61499 / CNC / fusion / physical-sim / compliance).
 
 ### P1 — the toolchain becomes usable
 
@@ -149,23 +163,28 @@ S-1 (submodule wired) ──> RTE T3 bc.h ──> T4 types ──> T5 vm ──>
                                      +--> opendiads-sim (golden harness -> sim host; ring D35 + diag drain V14 ride along)
                                      +--> opendiads-dap-adapter (DAP control plane; binds the same rte wrapper)
                                      +--> opendiads-modbus on real hardware (P1 last leg)
-CLI verbs build/run (F-4 shell) knit the crates into the P1 exit flow.
+                                     +--> opendiads-cli (the build/run/deploy verbs' host; D52)
+                                     +--> ports/linux shim (D24 -- the Linux deploy needs it; D52)
+CLI verbs build/run (F-4 shell) knit the crates into the P1 exit flow; the deploy leg
+is human-in-the-loop (hardware provisioning).
 ```
 
 **P1 exit acceptance (executable)**:
 ```bash
-opendiads build            # compiles ST from project.yaml -> .hex        (exit 0, artifact exists)
-opendiads run              # runs the .hex on the simulator, golden-harness form
-<deploy verb>              # deploys the same .hex to one Linux controller (modbus leg last)
+opendiads build            # compiles ST from project.yaml -> .hex (exit 0, artifact exists)
+opendiads run              # runs the .hex on the sim host crates (the P1-exit form)
+opendiads deploy           # deploys the same .hex to one Linux controller
+                           # HUMAN-IN-THE-LOOP (D52): the deploy leg needs the ports/linux
+                           # shim node below + real hardware provisioned -- flag before the leg
 ```
 P0 exit acceptance lives in `../rte-phase1/PLAN.md` acceptance commands (already executable). P2/P3 exits
 gain their command blocks when those phases open (the same C0 discipline applied forward).
 
 ### P2 — contract alignment
 
-The Rust side binds the header rather than mirroring it: `opendiads-bc` (constants),
-then `opendiads-rte-sys` (generated raw FFI), then `opendiads-rte` (safe wrapper).
-Cross-check against the reference repo in place (F-2). Thinnest LSP layer: ST
+The T-2 three layers (bc/rte-sys/rte) are P1 content (the P1 exit runs the sim and
+DAP on them; D52 homing); P2 hardens them: cross-check against the reference repo in
+place (F-2) + bindgen idempotence (the D38 acceptance). Thinnest LSP layer: ST
 hover/goto/diagnostic (F-5) -- the D46 SDK dev face. Cross-target golden (x86 vs STM32) once hardware or Renode CI
 exists (R-5; D39 tier-2 -- QEMU is out of the mainline).
 
@@ -184,6 +203,8 @@ compliance gate that is either real (a licensed tool) or explicitly abandoned.
 
 | Risk | Severity | Why it bites |
 |---|---|---|
+| The builder is an AI agent across session boundaries (no community precedent; the PIT ledger proves the failure classes already occur) | **High** | Mitigated by the governance layer (memory files, C0 negative proof, per-batch acceptance) -- but it is the largest unproven assumption; each batch's acceptance command is the session-continuity anchor |
+| No calendar forcing function (scope-only gates cannot force descoping) | Medium | Batch acceptance commands are the de-facto cadence; a per-batch "ship or trim" rule may be minted at P1 opening |
 | Misplaced ambition | **High** | Rows 4-6 of section 5 are the narrative but not the code. Selling the platform before P1 exists is the failure mode. |
 | Bytecode contract drift | **High** | One byte of layout drift breaks both sides. Mitigated by two implementations + goldens, not by discipline. |
 | Compliance gate empty | **High** | `cppcheck` 1.90 does not implement MISRA C:2004. R-11 records a negative result honestly. |

@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D52: plan-fabric repair — FFI homing, P1 exit completion, compiler-track batch, idle track, identifier home (2026-12-10)
 - D51: phase discipline — four gates unchanged, batches inside gates, per-batch acceptance (2026-12-10)
 - D50: log analysis face — own format truth, MCAP export interchange, self-built UI (2026-12-10)
 - D49: process-simulation tiers — signal/motion/physical; VisiaEngine family carrier, glTF models as data (2026-12-10)

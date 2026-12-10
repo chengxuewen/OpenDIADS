@@ -1594,3 +1594,50 @@ phase homes and half-finishes the V27 batch discipline. Gate+batch is the Zephyr
 ROS2-distro shape (release gates + feature lists inside).
 **Impact**: roadmap §7 gains the batch sections; backlog rows stay as the batch
 ledger; the P0 batch map is the first post-S-1 session's execution chart.
+
+## D52: Plan-fabric repair — FFI phase homing, the P1 exit completion, the compiler-track P2 batch, the S-1 idle track, the compliance decision point, the ODI_BC_OP_ identifier home (2026-12-10)
+**Status**: accepted (maintainer-ratified, 5-lens panel merge = A).
+**Context**: the plan panel (correctness/risk/completeness/honesty/community) found the batch
+table healthy but the fabric around it failing its own C0 standard: the FFI three layers
+double-booked P1/P2 across four texts, the P0 leg-3 gate command red-as-written against the
+current spec, the P1 exit unproducible from its own DAG, the compiler track D9 promised for
+Phase 2 without a batch, three repo-role crates never scheduled, the version/release batch
+never enumerated, and the S-1 single point carrying 100% of product code with its idle-time
+cost never priced.
+**Ruling** (six parts):
+1. **FFI homing**: the T-2 three layers (opendiads-bc / rte-sys / rte) are P1 content --
+the P1 exit cannot run the sim or the DAP adapter without them. The P2 texts (roadmap
+P2 section, D51's P2 batch #1, rte-plan's deferred table) are corrected to read "P1
+completes the layers; P2's first batch is their hardening + cross-check vs the
+reference repo (F-2) + bindgen idempotence (D38 acceptance)".
+2. **P1 exit completion**: the DAG gains the missing nodes -- a CLI crate
+(`opendiads-cli`, the build/run/deploy verbs' host; name rides the crate map's next
+update), the ports/linux shim node (D24 -- the Linux controller deploy needs it), and
+the deploy leg is honestly marked HUMAN-IN-THE-LOOP (hardware availability is an
+assumption; the exit block's placeholder verb becomes `opendiads deploy` with the
+hardware-provisioning caveat written beside it). The sim's exit-block wording drops the
+"golden-harness form" stale phrase (the P1-exit form is the sim host crates).
+3. **Compiler track P2 batch**: D9's Phase-2 promise gets its batch -- the P2 batch list
+gains "compiler track (LD/FBD/SFC via IL linearisation + the IL crate's P1-membership
+recorded: ST lowers through IL, D15)" as a sixth pre-staged batch.
+4. **S-1 idle track opened**: while S-1 pends, unblocked work IS licensed -- the ST
+compiler's header-free front end (lexer/parser/AST/type-check), the project.yaml
+validator (D31 five rules -- needs no header), CLI scaffolding, and a spec-derived
+stub-header track for opendiads-bc/bindgen that is diffed against the real header at
+wiring time in one command (the T-3 anti-mirror ruling stays intact: the stub is a
+transcription artifact, never a second normative source). The idle cost the risk lens
+priced is now priced in the plan.
+5. **Compliance decision point**: the licence-or-abandon adjudication gets a home --
+the P2 OPENING batch carries it (not P3: the split P3a/P3b depends on its answer; the
+consequence analysis of the abandon branch is written then).
+6. **Identifier home**: the contract's opcode table gains the C identifier form --
+`ODI_BC_OP_LOAD`, `ODI_BC_OP_SIG`, ... (7 rows, matching the ODI_BC_ERR_* pattern
+already homed) -- so the gate greps and the header transcription both have their anchor;
+leg-3's regex is rescoped to the opcode table section (the D47 error rows are no longer
+miscounted).
+**Why A**: every blocking finding (FFI double-booking, the red command, the unproducible
+exit) is a pre-S-1 fix; the idle track converts the single point's dead time into the
+only capacity available during the block.
+**Impact**: contract opcode table gains the identifier column; roadmap DAG/batch tables
+gain the nodes above; rte-plan leg-3 rescoped; risk table gains the AI-builder row;
+~20 mechanical sites; the P2 batch list becomes six.
