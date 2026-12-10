@@ -133,6 +133,14 @@ name = "opendiads-bytecode"
 version = "0.1.0"
 
 [[package]]
+name = "opendiads-rte"
+version = "0.1.0"
+dependencies = [
+ "opendiads-bytecode",
+ "opendiads-rte-sys",
+]
+
+[[package]]
 name = "opendiads-rte-sys"
 version = "0.1.0"
 dependencies = [

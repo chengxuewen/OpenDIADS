@@ -128,3 +128,35 @@
   environment; `p1-2-bindgen` reports the frozen ABI held.
 - **Forbidden**: adding libclang to the `base` feature to make a build script work (that
   drags the spike into every environment, exactly what D54 split it out to avoid).
+
+## PIT-9: the C loader keeps a pointer into the caller's image buffer (2026-12-10)
+- **Symptom**: the first `step` on every golden through the safe wrapper faulted with
+  `ODI_BC_ERR_OP_UNKNOWN` (0xA3) even though the image decoded correctly and
+  `odi_vm_load` returned 0. A standalone trace of the same load showed a valid ctx
+  (`ctx.code` first byte 0x11, `code_len` 28) and executed fine.
+- **Root cause**: `odi_vm_load` stores a pointer to the code SEGMENT inside the caller's
+  buffer (`ctx.code = seg`). The wrapper built `Image` in `from_hex`, passed
+  `image.image.as_ptr()`, then let the `Image` drop when `load` returned -- so `ctx.code`
+  pointed at freed heap. The standalone trace passed only because its `img` outlived the
+  call. This is exactly the D23 hazard in reverse: the register file is caller-owned, and
+  so is the image.
+- **Solution**: `Vm` owns the bytes (`_image: Box<[u8]>`), cloned into a box before the
+  load call. The field is never read; its only job is ownership, so it is named with a
+  leading underscore and documented.
+- **Verification**: all six `opendiads-rte` golden tests pass, including g001's loop and
+  g003's two-pass persistence; before the fix, all six faulted on the first step.
+- **Forbidden**: letting a decoded image live only for the duration of the `odi_vm_load`
+  call; assuming a successful load means the buffer may be freed.
+
+## PIT-10: a breakpoint is persistent, so a resume loop pauses forever (2026-12-10)
+- **Symptom**: after a breakpoint fired at pc 4 and `resume` cleared the pause flag, the
+  g001 test never halted: the loop kept returning to pc 4 and pausing again.
+- **Root cause**: D36 makes the breakpoint a pc-equality stop held in the ctx table. Clear
+  the pause flag and the next arrival at the same pc pauses again -- correct behaviour, a
+  wrong test.
+- **Solution**: `Vm::clear_breakpoints()` empties the table through the ctx (the host owns
+  it per D36), and the test clears before resuming. The `resume` doc now says so.
+- **Verification**: the breakpoint test asserts pause at pc 4, clears, resumes, halts, and
+  ends with S[0] == 0.
+- **Forbidden**: treating `resume` as "run past this breakpoint once"; it only clears the
+  pause flag.

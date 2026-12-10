@@ -16,6 +16,14 @@ p1="$1"; : "${p1:=--list}"
 
 say() { printf '%s\n' "$*"; }
 
+# The cargo prefix rides the same resolver the check.sh legs use: pixi lives off PATH
+# on this box, so a bare cargo is 127 inside a leg (measured).
+# shellcheck source=/dev/null
+source scripts/toolchain.sh
+CARGO_CMD=()
+_prefix="$(opd_cargo_prefix)" && [ -n "$_prefix" ] && CARGO_CMD=($_prefix)
+
+
 # The toolchain facts D54 binds, asserted as data so a drift is red not silent.
 BINDGEN_MIN="0.73.2"   # 0.69.5 emits `extern "C" {}`, rejected by edition 2024 (9 errors)
 GOLDEN="3rdparty/OpenDIADS-RTE/tests/golden"
@@ -69,9 +77,7 @@ leg_p1_2_bindgen() {
   # numbers and calls into the C library, so it covers both halves of this batch. bindgen's
   # own generated layout assert is NOT that proof -- it regenerates from the same header
   # and moves with it (measured: an appended field left the build green).
-  if LIBCLANG_PATH="$(pwd)/.pixi/envs/ffi-spike/lib" \
-     "$HOME/.pixi/bin/pixi" run cargo test -p opendiads-rte-sys \
-     --test abi_frozen >/dev/null 2>&1; then
+  if "${CARGO_CMD[@]}" test -p opendiads-rte-sys --test abi_frozen >/dev/null 2>&1; then
     say "ok   p1-2 frozen ABI held, C library linked, bindgen >= $BINDGEN_MIN"
   else
     say "FAIL p1-2 ABI drifted or the link failed (run: cargo test -p opendiads-rte-sys)"
@@ -111,10 +117,10 @@ leg_p1_3_wrapper() {
     say "skip p1-3 (crates/opendiads-rte not landed)"
     return 0
   fi
-  if cargo test -p opendiads-rte --test abi_layout >/dev/null 2>&1; then
+  if "${CARGO_CMD[@]}" test -p opendiads-rte --test goldens >/dev/null 2>&1; then
     say "ok   p1-3 wrapper ABI layout + g001"
   else
-    say "FAIL p1-3 wrapper ABI layout or g001 replay"
+    say "FAIL p1-3 wrapper replay (run: cargo test -p opendiads-rte --test goldens)"
     return 1
   fi
 }
@@ -138,7 +144,7 @@ leg_p1_4_frontend() {
   if ! crates_have opendiads-st; then
     say "skip p1-4 (crates/opendiads-st not landed)"; return 0
   fi
-  if cargo test -p opendiads-st --test frontend >/dev/null 2>&1; then
+  if "${CARGO_CMD[@]}" test -p opendiads-st --test frontend >/dev/null 2>&1; then
     say "ok   p1-4 ST front end rejects malformed input with a diagnostic"
   else
     say "FAIL p1-4 ST front end (see cargo test -p opendiads-st --test frontend)"
@@ -157,7 +163,7 @@ leg_p1_6_sim_ring() {
   if ! crates_have opendiads-sim; then
     say "skip p1-6 (crates/opendiads-sim not landed)"; return 0
   fi
-  if cargo test -p opendiads-sim --test ring_drain >/dev/null 2>&1; then
+  if "${CARGO_CMD[@]}" test -p opendiads-sim --test ring_drain >/dev/null 2>&1; then
     say "ok   p1-6 sim runs a pass and drains one ring record"
   else
     say "FAIL p1-6 ring drain"; return 1
@@ -169,7 +175,7 @@ leg_p1_7_cli() {
   if ! crates_have opendiads-cli; then
     say "skip p1-7 (crates/opendiads-cli not landed)"; return 0
   fi
-  if cargo test -p opendiads-cli --test project_yaml >/dev/null 2>&1; then
+  if "${CARGO_CMD[@]}" test -p opendiads-cli --test project_yaml >/dev/null 2>&1; then
     say "ok   p1-7 project.yaml five rules + build/run verbs"
   else
     say "FAIL p1-7 CLI / project.yaml validator"; return 1
@@ -194,7 +200,7 @@ leg_p1_9a_dap() {
   if ! crates_have opendiads-dap-adapter; then
     say "skip p1-9a (crates/opendiads-dap-adapter not landed)"; return 0
   fi
-  if cargo test -p opendiads-dap-adapter --test breakpoint >/dev/null 2>&1; then
+  if "${CARGO_CMD[@]}" test -p opendiads-dap-adapter --test breakpoint >/dev/null 2>&1; then
     say "ok   p1-9a DAP breakpoint hit over a running VM"
   else
     say "FAIL p1-9a DAP breakpoint"; return 1

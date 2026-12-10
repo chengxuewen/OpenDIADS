@@ -24,6 +24,8 @@ pub struct Image {
     pub code_sum: u32,
     /// The code segment proper, `code_len` bytes of fixed-width instructions.
     pub code: Vec<u8>,
+    /// The whole image, header included: `odi_vm_load` takes the IMAGE, not the segment.
+    pub image: Vec<u8>,
 }
 
 /// Everything that can go wrong decoding a `.hex` image.
@@ -183,7 +185,7 @@ pub fn parse_image(text: &str) -> Result<Image, HexError> {
     if code.len() != code_len as usize {
         return Err(HexError::CodeLenMismatch { declared: code_len, actual: code.len() });
     }
-    Ok(Image { version: bytes[2], code_len, code_sum, code })
+    Ok(Image { version: bytes[2], code_len, code_sum, code, image: bytes })
 }
 
 /// Encodes bytes back into the `.hex` shape `asm.c` produces: four bytes per line, each
