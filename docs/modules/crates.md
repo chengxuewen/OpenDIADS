@@ -16,7 +16,7 @@
 | L1 toolchain | `opendiads-fbd` | FBD → IL (P2+) | D12/D15 |
 | L1 toolchain | `opendiads-sfc` | SFC → IL (P2+) | D12/D15 |
 | L1 toolchain | `opendiads-gcode` | G-code frontend (CNC group, P3 per D42) | roadmap, D42 |
-| L1 toolchain | `opendiads-bc` | contract constants + byte emission (reads `docs/contracts/opendiads-bc.md`) | T-2 layer 1 |
+| L1 toolchain | `opendiads-bytecode` | bytecode contract's Rust face: constants + byte emission + bindgen idempotence baseline (reads `docs/contracts/opendiads-bc.md`; the name self-documents on crates.io -- the bc.h/ODI_BC_* family stays internal identifiers) | T-2 layer 1, V38 naming |
 | L2/L3 runtime | `opendiads-rte-sys` | generated raw FFI binding `opendiads_bc.h` (bindgen-generated, never hand-written — T-1) | T-2 layer 2 |
 | L2/L3 runtime | `opendiads-rte` | safe wrapper (ctx direct field access = offset reads, D38) | T-2 layer 3 |
 | L2/L3 runtime | `opendiads-sim` | simulator persona (P1 exit: golden harness early form → sim host crate); P2+ tiers: Renode backend (steel-tier CI; Renode's own Linux-boot demos verified this session -- our shim builds ride it P2+) + host-side process models (D39) + the D49 depth tiers: signal (P2) -> motion (P3, D42 twin) -> physical/visual (P3+, VisiaEngine family route -- Rust+wgpu dual-end, glTF model library as data) | M4, roadmap, D39 |
@@ -34,7 +34,7 @@
 
 - `opendiads-<domain>` lowercase hyphenated; one crate per language / per protocol / per persona.
 - L5 extensions are each their own crate under `crates/` (host README ruling).
-- Dependency edges: every compiler crate depends on `opendiads-bc`; `opendiads-rte-sys`
+- Dependency edges: every compiler crate depends on `opendiads-bytecode`; `opendiads-rte-sys`
   depends on bindgen + the header (bind, never mirror — T-1); `opendiads-rte` wraps
   `rte-sys`; L5 crates stay independent of each other.
 - The SDK is dual-surface (D46): C via the RTE repo's three CMake consumption modes,

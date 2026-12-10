@@ -125,7 +125,7 @@ Each phase names its exit criterion as a command, because a phase without one is
 **S-1 idle track (D52, licensed while the submodule pends)**: the ST compiler's
 header-free front end (lexer/parser/AST/type-check), the project.yaml validator (D31's
 five rules need no header), CLI scaffolding, and a spec-derived stub header for
-opendiads-bc/bindgen that is diffed against the real header in one command at wiring
+opendiads-bytecode/bindgen that is diffed against the real header in one command at wiring
 time (T-3's anti-mirror ruling intact: the stub is a transcription artifact, never a
 second normative source). The single point's dead time becomes the block-period
 capacity.
@@ -158,7 +158,7 @@ text/JSON -- `opendiads-diag` rides the same batch.)
 ```text
 S-1 (submodule wired) ──> RTE T3 bc.h ──> T4 types ──> T5 vm ──> T6 sched ──> T7 hal ──> T8 asm ──> T9/T10 goldens ──> T11 check ──> T12 CMake ──> T13 probe   [P0 vertical slice]
                                      |
-                                     +--> opendiads-bc / rte-sys / rte crates (T-2 three layers; bindgen binds bc.h)
+                                     +--> opendiads-bytecode / rte-sys / rte crates (T-2 three layers; bindgen binds bc.h)
                                      +--> opendiads-st (ST compiler, reads project.yaml D31)
                                      +--> opendiads-sim (golden harness -> sim host; ring D35 + diag drain V14 ride along)
                                      +--> opendiads-dap-adapter (DAP control plane; binds the same rte wrapper)

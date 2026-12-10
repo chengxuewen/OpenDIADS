@@ -30,7 +30,7 @@ C89 runtime executes them. Once frozen, the two sides evolve independently.
 | C89 first (F-1) | the contract is defined before an implementation can define it |
 | No reference code ported in (F-2) | the reference projects are read-only; cross-checks run against them in place |
 | C89 runtime has no file-scope mutable state (T-2) | multiple VM instances per process; all state via `odi_vm_ctx *` |
-| Rust binds the header, never mirrors it (T-1/T-2) | `opendiads-bc` constants -> `opendiads-rte-sys` generated FFI -> `opendiads-rte` wrapper |
+| Rust binds the header, never mirrors it (T-1/T-2) | `opendiads-bytecode` constants -> `opendiads-rte-sys` generated FFI -> `opendiads-rte` wrapper |
 | `project.yaml` single file + `includes` (F-4) | one project entry point, no invented format |
 | Cross-platform runtime: freestanding core + compile-time shim + host personas (D24) | same VM on five platforms |
 

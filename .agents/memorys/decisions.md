@@ -1605,7 +1605,7 @@ Phase 2 without a batch, three repo-role crates never scheduled, the version/rel
 never enumerated, and the S-1 single point carrying 100% of product code with its idle-time
 cost never priced.
 **Ruling** (six parts):
-1. **FFI homing**: the T-2 three layers (opendiads-bc / rte-sys / rte) are P1 content --
+1. **FFI homing**: the T-2 three layers (opendiads-bytecode / rte-sys / rte) are P1 content --
 the P1 exit cannot run the sim or the DAP adapter without them. The P2 texts (roadmap
 P2 section, D51's P2 batch #1, rte-plan's deferred table) are corrected to read "P1
 completes the layers; P2's first batch is their hardening + cross-check vs the
@@ -1623,7 +1623,7 @@ recorded: ST lowers through IL, D15)" as a sixth pre-staged batch.
 4. **S-1 idle track opened**: while S-1 pends, unblocked work IS licensed -- the ST
 compiler's header-free front end (lexer/parser/AST/type-check), the project.yaml
 validator (D31 five rules -- needs no header), CLI scaffolding, and a spec-derived
-stub-header track for opendiads-bc/bindgen that is diffed against the real header at
+stub-header track for opendiads-bytecode/bindgen that is diffed against the real header at
 wiring time in one command (the T-3 anti-mirror ruling stays intact: the stub is a
 transcription artifact, never a second normative source). The idle cost the risk lens
 priced is now priced in the plan.
@@ -1638,6 +1638,11 @@ miscounted).
 **Why A**: every blocking finding (FFI double-booking, the red command, the unproducible
 exit) is a pre-S-1 fix; the idle track converts the single point's dead time into the
 only capacity available during the block.
+**Naming amendment (V38, 2026-12-10)**: the constants crate is renamed
+`opendiads-bc` -> `opendiads-bytecode` -- zero code consumers (the pre-land window D30
+named), pure-documentation sweep, done in the same change. The C header (`opendiads_bc.h`)
+and the identifier family (`ODI_BC_*`) are frozen internals and stay; the crate is the
+one name facing crates.io, and it self-documents there (bytecode is searchable, bc is not).
 **Impact**: contract opcode table gains the identifier column; roadmap DAG/batch tables
 gain the nodes above; rte-plan leg-3 rescoped; risk table gains the AI-builder row;
 ~20 mechanical sites; the P2 batch list becomes six.

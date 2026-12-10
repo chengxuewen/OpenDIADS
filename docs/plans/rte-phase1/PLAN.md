@@ -38,7 +38,7 @@
 | R-10 | **B** | Completion line = contract + header (types folded, D38) + vm + sched skeleton + hal array backend + **four** goldens (control flow, signal read/write, multi-pass D32, checksum-negative D33). V3: a negative-imm case rides the goldens (locks sign-extension + D26 wrap + cross-platform i16 complement in one fixture). |
 | R-11 | **B** | Light compliance probe: run `cppcheck` and `gcov`, record what they cannot prove, write one feasibility page. |
 | T-1 | **B** -> superseded by T-2 | Rust side binds `bc.h` rather than mirroring it by hand. |
-| T-2 | **C** | Three layers: `opendiads-bc` (constants), `opendiads-rte-sys` (generated raw FFI), `opendiads-rte` (safe wrapper). Invariant: **no file-scope mutable state in the C runtime**; all state through `odi_vm_ctx *`. |
+| T-2 | **C** | Three layers: `opendiads-bytecode` (constants), `opendiads-rte-sys` (generated raw FFI), `opendiads-rte` (safe wrapper). Invariant: **no file-scope mutable state in the C runtime**; all state through `odi_vm_ctx *`. |
 | T-3 | **A** | Before the submodule lands: write a Markdown spec, not a second header. Transcription (graph T3) reads the CURRENT spec incl. the D26-D38 semantic patches (arithmetic/time/concurrency/pass-boundary/load/API/ABI) -- not the pre-session text. |
 | T-4 | **B** | Spec covers only what R-10 needs; opcode table in a greppable fixed format; contains one complete hex example. |
 | T-5 | **B** | Land two docs (spec + this plan) plus a D-series entry; no code, no git, no commit. |
@@ -98,7 +98,7 @@ They are two views of one budget, which is why both exist.
 
 | Item | Why deferred |
 |---|---|
-| Rust emitter (`opendiads-bc`) | No consumer until Phase 2 contract alignment; writing it now is the double-write T-1 forbids. |
+| Rust emitter (`opendiads-bytecode`) | No consumer until Phase 2 contract alignment; writing it now is the double-write T-1 forbids. |
 | `opendiads-rte-sys` + wrapper | Bound after `vm.c` reaches the R-10 completion line, so the API is not frozen by an unwritten implementation (T-2). |
 | 61499, zenoh, fleet management | F-3: positioning commitment, not Phase-1 deliverable. |
 | Cross-target golden (x86 vs STM32) | R-5: needs hardware or Renode CI; Phase 2 (D39). |
