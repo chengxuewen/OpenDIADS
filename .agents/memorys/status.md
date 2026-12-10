@@ -17,7 +17,7 @@
 ## Phase
 
 Agent-governance port: **P1 skeleton + P2 core landed** (product code not started).
-RTE Phase 1: **ruled, blocked on the manually-wired `3rdparty/OpenDIADS-RTE` submodule**.
+RTE Phase 1: **ruled; submodule wired @ 083934e (D53 skeleton); T3-T13 unblocked**.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
 Product plan of record: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
@@ -64,7 +64,7 @@ supersedes D4's inline register file).
 
 ## Open items
 
-- RTE submodule not wired (S-1 manual): remote exists with **zero refs**, so the first
-  commit must be pushed before `git submodule add`. Nothing in the RTE track can start
-  until then; the Rust side is blocked on the same header.
+- ~~RTE submodule not wired (S-1 manual)~~ RESOLVED 2026-12-10: remote pushed (083934e,
+  D53 six-file skeleton), submodule wired and pinned; fake `--force` submodule residue
+  cleaned (PIT-3). RTE Phase-1 T3-T13 unblocked; Rust side likewise.
 - See plan section 7 / whitepaper section 11. R9/R10 ruled; MISRA/GJB licensing (R8) pending.

@@ -127,7 +127,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers
 
 ### status (last)
-- 2026-12-09: governance port P1+P2 landed; contract spec + D1-D31 rulings; RTE blocked on S-1
+- 2026-12-10: RTE submodule wired @ 083934e; S-1 resolved; T3-T13 unblocked (PIT-3 logged)
 <!-- END:agents-memory -->
 <!-- digest is hand-maintained until a generator owns this region (targets.json:
      hand_maintained_hubs). Update after every new D/PIT/C entry; the gate leg

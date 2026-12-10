@@ -21,3 +21,23 @@
   `memorys_root` in `targets.json`).
 - **Verification**: `grep -n memorys .agents/agents/targets.json` returns the configured root.
 - **Prevention**: Generators read `memorys_root` from `targets.json`; never hardcode the path.
+
+## PIT-3: `git submodule add <url> --force` swallows `--force` as the path (2026-12-10)
+
+- **Symptom**: A phantom submodule `3rdparty/--force` appeared: gitlink in the index, a
+  `[submodule "3rdparty/--force"]` block in `.git/config`, and a full module git dir at
+  `.git/modules/3rdparty/--force` (with its own objects clone), while the real target
+  `3rdparty/OpenDIADS-RTE` also existed.
+- **Root cause**: `git submodule add <url> --force` parses `--force` AFTER the URL as the
+  `<path>` operand, so the flag became the directory name. Flags must precede the URL:
+  `git submodule add --force <url> <path>`.
+- **Solution**: Remove all four residues: `git rm --cached -- '3rdparty/--force'`;
+  re-stage the corrected `.gitmodules`; `git config --remove-section 'submodule.3rdparty/--force'`;
+  `rm -rf .git/modules/3rdparty/./--force` (the `./` prefix stops `rm` from eating the
+  leading-dash name as its own `--force` option). Do NOT use `git submodule deinit` — it
+  assumes a working-tree checkout that does not exist here.
+- **Verification**: `git ls-files -s | grep -- '--force'` empty; `git config -l | grep -- '--force'`
+  empty; `git submodule status` shows only the real entry.
+- **Prevention**: Type submodule-add with flags first (`git submodule add --force <url> <path>`);
+  treat any directory whose name starts with `-` under `.git/modules/` as a flag-eaten path and
+  investigate before deleting anything else.

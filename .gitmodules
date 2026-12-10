@@ -1,0 +1,3 @@
+[submodule "3rdparty/OpenDIADS-RTE"]
+	path = 3rdparty/OpenDIADS-RTE
+	url = https://gitee.com/chengxuewen/OpenDIADS-RTE.git
