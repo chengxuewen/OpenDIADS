@@ -15,6 +15,16 @@
 
 | [`plugin-architecture-design.md`](plugin-architecture-design.md) | 369 | PluginRegistry four-layer architecture (deprecated) |
 
+Graphical editors (V31, 2026-12-10): the LD/FBD/SFC editors ride React Flow (the
+donor-validated route -- its editing core reached commercial grade per the gap analysis)
+with the PLC-semantic layer (rungs/branches/contacts/coils, FB wiring) built on top in
+whatever shop style the team uses (the current team is AI-first -- the domain verbs are
+patterned CRUD, an AI strength; the canvas hard core stays in the framework where a
+decade of polish lives). One framework, three languages: FBD/SFC map natively to the
+node-graph model, LD adds its topological insertion layer. GLSP is evaluated at the P3
+Theia-integration point (vs React Flow, by integration depth). No whole-editor fork
+(cdilga-class editors benchmark below commercial grade); no hand-built canvas.
+
 Configuration ergonomics (D40): yaml family is the single source of truth; the Studio form editor is its projection (schema-generated forms reading and writing the same yaml; the Theia bridge's file verbs are the groundwork); a templates/ library gives out-of-box starts (copy, never a blank slate). The UI is never a second source.
 
 All four are full translations (brand normalised to OpenDIADS).
