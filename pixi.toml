@@ -63,12 +63,30 @@ serena-agent = "==2.1.0"
 [feature.serena.tasks]
 mcp-serena = "bash scripts/agents/serena-launch.sh"
 
+# FFI toolchain for bindgen (P1-0). bindgen needs libclang, which this host does not
+# have and the default environment does not declare (measured). Same spike discipline as
+# cxx: the feature stays out of `base` so default/serena keep their package sets.
+[feature.ffi.dependencies]
+clang = ">=18"
+libclang = ">=18"
+rust = ">=1.85,<2"
+
+# clangxx is target-scoped for the same reason the C++ lane is (PIT/VisiaEngine lesson).
+[feature.ffi.target.linux-64.dependencies]
+clangxx = ">=18"
+
+[feature.ffi.activation]
+# bindgen locates libclang through this variable. Measured: without it bindgen raises
+# "Unable to find libclang" even though the library is in the environment's lib/.
+env = { LIBCLANG_PATH = "$CONDA_PREFIX/lib" }
+
 # Append to THIS table, never open a second [environments] block (redefining the
 # table is a TOML error and pixi refuses to load the manifest — measured).
 [environments]
 default = { features = ["base"] }
 serena = { features = ["serena"], no-default-feature = true }
 cxx-spike = { features = ["cxx"] }
+ffi-spike = { features = ["ffi"] }
 
 # Activation: keep PATH additions explicit; no implicit env leakage.
 [activation]

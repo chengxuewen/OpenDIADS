@@ -182,6 +182,42 @@ opendiads deploy           # deploys the same .hex to one Linux controller
 P0 exit acceptance lives in `../rte-phase1/PLAN.md` acceptance commands (already executable). P2/P3 exits
 gain their command blocks when those phases open (the same C0 discipline applied forward).
 
+#### P1 batches (V42, D51 discipline: each batch leaves the workspace compilable and gated)
+
+Nine batches. Ordering follows the dependency DAG above, with two deliberate reorderings:
+the bindgen toolchain lands FIRST because `rte-sys` cannot exist without libclang (measured:
+this host has none, and the pixi default environment does not declare one), and `ports/linux`
+moves ahead of the deploy leg it serves (D24: the deploy leg needs the shim, not the reverse).
+
+| Batch | Content | Acceptance (executable) |
+|---|---|---|
+| **P1-0** | The FFI toolchain: a `ffi` feature + `ffi-spike` environment carrying `clang`, `libclang`; `LIBCLANG_PATH` set through that environment's activation | `pixi run -e ffi-spike bash -c 'test -f "$LIBCLANG_PATH/libclang.so" -o -f "$LIBCLANG_PATH/libclang-cpp.so" '`; a scratch `bindgen` run over the real header exits 0 |
+| **P1-1** | `opendiads-bytecode` (constants + byte emission, reads the contract) | every `ODI_BC_OP_*` value equals the header's; emitted bytes for g001 reproduce the checked-in `.hex` exactly |
+| **P1-2** | `opendiads-rte-sys`: bindgen-generated raw FFI, never hand-written (T-1) | bindgen idempotence (D38): two consecutive generations byte-identical; the crate compiles |
+| **P1-3** | `opendiads-rte`: safe wrapper (ctx field access as offset reads, D38) | the wrapper loads g002's image and reproduces its `.expected` signal array in an integration test |
+| **P1-4** | `opendiads-st`: lexer/parser/AST/type-check (the D52 idle-track front end, now a crate) | a valid ST subset file parses to an AST; a malformed one reports a line:column diagnostic, with both cases as tests |
+| **P1-5** | `opendiads-st` codegen: AST -> bytecode, no IL in this path (D15: ST compiles direct) | ST equivalent of g001 compiles to the SAME bytes as the checked-in `.hex` -- the strongest possible compiler test |
+| **P1-6** | `opendiads-sim` + `opendiads-diag` (D24: the same C89 core in a Rust host; D35 ring + V14 drain) | `opendiads run`-equivalent entry runs a pass and drains one ring record to text |
+| **P1-7** | `opendiads-cli` + `project.yaml` (D31 five fields, five rules) | `opendiads build` reads a five-field manifest and emits a `.hex`; an invalid manifest fails with the offending field named |
+| **P1-8** | `ports/linux` shim (D24) + the deploy leg | the shim builds under `-std=c89 -pedantic -Werror`; `opendiads deploy` reaches one Linux controller (HUMAN-IN-THE-LOOP, D52) |
+| **P1-9** | `opendiads-dap-adapter` + `opendiads-modbus` | DAP breakpoint hit against a running VM (D36 acceptance); a Modbus read against real hardware |
+
+Two batches carry a hard prerequisite that is already satisfied and must not be re-derived:
+
+- **P1-2 requires nothing this repo lacks.** Measured this session: `bindgen` run over
+  `opendiads_bc.h` with the conda `libclang` produces 6,972 bytes of stable output, the
+  `odi_vm_ctx` struct lands with all eleven fields in ABI order, all seven opcode constants
+  and the error codes come through, three consecutive generations are byte-identical, and
+  the generated file compiles as Rust. The only trap: `bindgen-cli` installs to
+  `~/.cargo/bin`, which is NOT on the pixi PATH -- the gate must prepend it explicitly.
+- **Gate commands under pixi use `bash -c`, never `bash -lc`.** A login shell sources
+  `/etc/profile`, resets PATH, and silently discards the environment activation -- the
+  probe manufactures its own false negative (PIT-5, measured here).
+
+**P1 exit acceptance** (unchanged from the exit definition above, restated as the nine
+batches make it concrete): `opendiads build` -> `opendiads run` -> `opendiads deploy`, with
+no git internals touched by the engineer. The deploy leg flags human-in-the-loop.
+
 ### P2 — contract alignment
 
 The T-2 three layers (bc/rte-sys/rte) are P1 content (the P1 exit runs the sim and
