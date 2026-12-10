@@ -99,6 +99,10 @@ current pass and stops at the pass boundary (never mid-scan -- tearing the D28 w
 forbidden). The host/DAP side discovers a hit by polling the pause bit and pc at human
 pace (~10Hz) -- no callbacks, no function pointers (GJB), no blocking primitives. The
 finite count is the hardware-breakpoint norm (x86 debug registers ship 4).
+**Acceptance criterion (D36, command lands with the S-1 breakpoint implementation)**:
+load a golden with a breakpoint set on pc N -- the VM MUST stop with pc=N at the pass
+boundary and the pause bit set; a 9th breakpoint write MUST return an explicit error,
+never a silent ignore.
 
 **Monitor face (D37, 2026-12-10)** — the three-layer IEC debug form, all host-side:
 - **Monitor (IEC monitor mode)**: online reads ride the D35 ring + host snapshot at scan
@@ -113,6 +117,9 @@ finite count is the hardware-breakpoint norm (x86 debug registers ship 4).
 The 61499 query face (instance enumeration, event counters) is the v2 growth point
 (D21 tables + D22-derived counters); v1 has no in-program FORCE opcode -- forcing is a
 host discipline, never contract surface.
+**Acceptance criterion (D37, P2 with the sim monitor face)**: a forced signal MUST win
+over the physical input within one pass boundary; a force/write operation MUST appear in
+the audit trail with engineer identity -- assertable in the sim's host tests at P2.
 
 ## 5. `src/sched.c` (T6)
 

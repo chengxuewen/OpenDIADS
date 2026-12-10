@@ -186,6 +186,9 @@ Error codes (D47; the normative table — previously a design-doc copy):
 
 Numeric note: these values sit numerically inside D30's v2 opcode segments — the
 separation is C-type-level (distinct enums, distinct operand shapes), not numeric.
+Acceptance criterion (command lands with the T3 header transcription): the error enum
+in `opendiads_bc.h` MUST carry exactly these zone values; the bad-checksum negative
+golden (T10b) MUST halt in the 0x81 zone -- grep-able against this table.
 
 ## 7. Golden frame format
 

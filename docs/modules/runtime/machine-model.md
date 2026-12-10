@@ -51,6 +51,10 @@ one instance outright. Same core, per-persona instance counts.
 include header (asm.c, vm.c, and the FFI all include exactly this). The layout is frozen
 ABI: append-only field evolution (new fields at the tail, e.g. the v2 watchpoint table);
 a reorder/removal is a minted decision plus a version bump.
+**Acceptance criterion (D38, command lands with the FFI)**: the bindgen run over
+`opendiads_bc.h` MUST be byte-identical on two consecutive generations (no layout
+drift), and the FFI's `ctx->pc` offset read MUST match the C layout -- assertable at
+the rte-sys crate's first build.
 
 **Load API (D33, 2026-12-10)**: `odi_vm_load(code, code_len, signal, signal_count)` --
 the signal count is a host-passed parameter (the binding layer declares it, V5), never an

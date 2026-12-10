@@ -542,6 +542,10 @@ is a monotonically increasing sequence number; readers live host-side (Rust L5) 
 snapshot into preallocated buffers, discarding records whose sequence jumps or is
 discontinuous (tear-discard, the LTTng rule). The writer is O(1) unconditionally and never
 blocks on a reader.
+**Acceptance criterion (D35, command lands with the S-1 ring implementation)**: two ring
+snapshots taken back-to-back MUST show the write count monotonically non-decreasing; a
+torn record (sequence jump) MUST be discarded by the reader -- both assertable in one
+RTE-side unit test once the ring exists.
 
 **Drain face (V14, 2026-12-10)**: the ring drains host-side (Rust L5 tooling); v1's drain
 is the minimal one — a ring snapshot to text/JSON with a symbol sidecar. The container
