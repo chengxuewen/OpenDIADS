@@ -142,8 +142,11 @@ Deliberate design notes:
   contract inside the 8-opcode budget without dropping the ruled "four arithmetic"
   envelope. Dispatch is a nested `switch`, which stays GJB-compliant (no function-pointer
   arrays).
-- `CMP` compares against an immediate, not a register. That covers `while i > 0` and
-  `if x == 0` with one opcode; register-to-register compare is not needed yet.
+- `CMP` compares against an immediate, not a register. It sets only the ZERO flag, so it
+  expresses equality, not ordering: `while i <> 0` and `if x == 0` are covered by one
+  opcode; `i > 0` is NOT (see section 8's erratum). Register-to-register compare is not
+  needed yet. Ordered comparison waits for v2's typed-op segment (D18/D19); v1 has no
+  greater-than or less-than on purpose.
 
 ## 6. Instruction encoding (fixed 4 bytes)
 
@@ -231,11 +234,16 @@ Structured Text:
 
 ```
 i := 5;              (* out = 0 at the end *)
-while i > 0 do
+while i <> 0 do
     i := i - 1;
 end_while;
 S[0] := i;
 ```
+
+> **Erratum (2026-12-10).** An earlier revision wrote `while i > 0`. That is NOT what the
+> assembly implements: `CMP` sets only the zero flag, so the loop exits when `i` reaches 0
+> and would re-enter for a negative `i`. The assembly bytes are unchanged; only the ST text
+> was wrong. Ordered comparison arrives with v2's typed ops (D18/D19).
 
 Assembly:
 

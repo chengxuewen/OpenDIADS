@@ -200,7 +200,7 @@ moves ahead of the deploy leg it serves (D24: the deploy leg needs the shim, not
 | **P1-2** | `opendiads-rte-sys`: bindgen 0.73.2+ (`--formatter=none`), generation script, **and the C89 library compile+link** (`cc` build-dep over the submodule) | `p1-2-bindgen` | hand-edit one generated line → the second generation differs |
 | **P1-3** | `opendiads-rte`: safe wrapper (offset reads, D38/D23) | `p1-3-wrapper` | read `ctx.pc` at the wrong offset → g001 (has JMP/JZ) diverges |
 | **P1-4** | `opendiads-st` front end: lexer/parser/AST/type-check | `p1-4-st-frontend` | a malformed ST file must produce a line:column error, not a panic |
-| **P1-5** | `opendiads-st` codegen: AST -> bytecode, canonical lowering rules written on one page FIRST | `p1-5-codegen` | rename one ST identifier → byte diff vs g001 |
+| **P1-5** | `opendiads-st` codegen: AST -> bytecode. The lowering rules are normative in `docs/contracts/st-subset-v1.md` (written before the code, per the panel's finding that unfixed rules make "same bytes" either a fit or a permanent red) | `p1-5-codegen` | rename one ST identifier → byte diff vs g001 |
 | **P1-6** | `opendiads-sim` + `opendiads-diag` + **the D35 ring in the C89 core** (it exists nowhere today) | `p1-6-sim-ring` | truncate the ring to zero slots → the drain finds nothing |
 | **P1-7** | `opendiads-cli` + `project.yaml` (D31 five fields/five rules) — **build AND run** (the draft left `run` unowned) | `p1-7-cli` | omit `target.runtime` → the validator names the field |
 | **P1-8a** | `ports/linux` shim — gateable half | `p1-8a-shim` | drop `-pedantic` → the C89 compile still passes but the flag check reds |
