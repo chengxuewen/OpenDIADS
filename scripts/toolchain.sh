@@ -24,11 +24,14 @@ opd_cargo_prefix() {
         echo "toolchain: OPENDIADS_TOOLCHAIN=pixi but pixi absent" >&2
         return 127
       fi
-      printf 'pixi run'
+      # Print the RESOLVED path: pixi lives at ~/.pixi/bin/pixi on this box and is not
+      # on PATH, so a bare "pixi run" prefix fails with 127 the moment a crate lands
+      # (measured: three cargo legs went red on the first workspace member).
+      printf '%s run' "$(_opd_pixi)"
       ;;
     auto)
       if [ -n "$(_opd_pixi)" ]; then
-        printf 'pixi run'
+        printf '%s run' "$(_opd_pixi)"
       fi
       return 0
       ;;

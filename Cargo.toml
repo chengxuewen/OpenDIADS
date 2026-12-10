@@ -7,7 +7,7 @@
 
 [workspace]
 resolver = "2"
-members = []
+members = ["crates/opendiads-bytecode"]
 
 [workspace.package]
 version = "0.1.0"

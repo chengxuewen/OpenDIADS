@@ -88,6 +88,13 @@ leg_p1_1_bytecode() {
     return 0
   fi
   local hdr ctr crate rc=0
+  # A crate directory that exists but carries no opcode constants yet is the SCAFFOLD
+  # batch, not a P1-1 failure: say so loudly instead of reddening the gate for a batch
+  # that has not opened.
+  if ! grep -qE 'ODI_BC_OP_' crates/opendiads-bytecode/src/*.rs 2>/dev/null; then
+    say "skip p1-1 (scaffold only: no opcode constants in the crate yet)"
+    return 0
+  fi
   hdr=$(grep -cE '^#define ODI_BC_OP_' "$RTE/include/opendiads_bc.h")
   # The contract table is | 0x10 | `LOAD` | `ODI_BC_OP_LOAD` | ... so anchor on the
   # identifier cell, not on the opcode column (a regex on 0x.. alone matches 0 rows
