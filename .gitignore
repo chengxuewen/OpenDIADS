@@ -30,3 +30,5 @@ scripts/agents/.npm-prefix/
 .idea/
 .vscode/*
 !.vscode/settings.example.json
+# build artifacts from the P1 fixture projects (opendiads build output)
+examples/*/build/

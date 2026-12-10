@@ -1,0 +1,10 @@
+name: g001_if_while
+version: 0.1.0
+opendiads_version: ">=0.1.0"
+target:
+  runtime: opendiads-vm
+paths:
+  src: src
+  include: include
+  build: build
+  tests: tests

@@ -1,0 +1,22 @@
+[package]
+name = "opendiads-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "The toolchain front door: build and run verbs over project.yaml."
+
+[[bin]]
+name = "opendiads"
+path = "src/main.rs"
+
+[lib]
+name = "opendiads_cli"
+path = "src/lib.rs"
+
+[dependencies]
+opendiads-bytecode = { path = "../opendiads-bytecode" }
+opendiads-st = { path = "../opendiads-st" }
+opendiads-rte = { path = "../opendiads-rte" }
+
+[dev-dependencies]

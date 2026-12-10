@@ -180,14 +180,17 @@ leg_p1_6_sim_ring() {
 }
 
 leg_p1_7_cli() {
-  # Sabotage: omit target.runtime -> the validator must name the missing field.
+  # Sabotage: relax the runtime check, or drop the absolute-path rule.
   if ! crates_have opendiads-cli; then
     say "skip p1-7 (crates/opendiads-cli not landed)"; return 0
   fi
+  # The suite covers the five rules AND the end-to-end build, which must produce the
+  # checked-in g001 bytes: the CLI's artifact and the C assembler's must agree.
   if "${CARGO_CMD[@]}" test -p opendiads-cli --test project_yaml >/dev/null 2>&1; then
-    say "ok   p1-7 project.yaml five rules + build/run verbs"
+    say "ok   p1-7 five manifest rules + build produces the golden bytes"
   else
-    say "FAIL p1-7 CLI / project.yaml validator"; return 1
+    say "FAIL p1-7 (run: cargo test -p opendiads-cli --test project_yaml)"
+    return 1
   fi
 }
 

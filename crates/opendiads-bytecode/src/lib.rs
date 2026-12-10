@@ -200,12 +200,25 @@ pub fn parse_image(text: &str) -> Result<Image, HexError> {
     Ok(Image { version: bytes[2], code_len, code_sum, code, image: bytes })
 }
 
-/// Encodes bytes back into the `.hex` shape `asm.c` produces: four bytes per line, each
-/// followed by one space, newline-terminated. Exists so the codec is testable in both
-/// directions and so a round trip proves the trailing-space shape.
+/// Encodes bytes back into the exact shape `asm.c` produces.
+///
+/// The shape is NOT uniform: the 12-byte header occupies one line, and the code segment is
+/// one instruction per line. `asm.c` prints the header with a single newline after all
+/// twelve bytes and then four bytes per line, each followed by a trailing space. Re-emitting
+/// the header as three 4-byte lines would compare unequal against every checked-in golden,
+/// which is how this was found.
 pub fn encode_hex(bytes: &[u8]) -> String {
-    let mut s = String::new();
-    for chunk in bytes.chunks(ODI_BC_INSN_LEN) {
+    let mut s = String::with_capacity(bytes.len() * 3 + 8);
+    let (header, code) = if bytes.len() >= ODI_BC_HDR_LEN {
+        (&bytes[..ODI_BC_HDR_LEN], &bytes[ODI_BC_HDR_LEN..])
+    } else {
+        (bytes, &[][..])
+    };
+    for b in header {
+        s.push_str(&format!("{b:02x} "));
+    }
+    s.push('\n');
+    for chunk in code.chunks(ODI_BC_INSN_LEN) {
         for b in chunk {
             s.push_str(&format!("{b:02x} "));
         }
@@ -273,7 +286,11 @@ mod tests {
         let bytes = [0x4f, 0x44, 0x01, 0x00, 0x20, 0x00, 0x00, 0x00,
                      0xde, 0x4d, 0xf2, 0xe9, 0x10, 0x00, 0x05, 0x00];
         let text = encode_hex(&bytes);
-        assert_eq!(text, "4f 44 01 00 \n20 00 00 00 \nde 4d f2 e9 \n10 00 05 00 \n");
+        // The header is ONE line of twelve bytes; the code is one instruction per line.
+        assert_eq!(
+            text,
+            "4f 44 01 00 20 00 00 00 de 4d f2 e9 \n10 00 05 00 \n"
+        );
         assert_eq!(decode_hex(&text).unwrap(), bytes.to_vec());
     }
 

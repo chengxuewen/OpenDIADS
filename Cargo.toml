@@ -13,6 +13,7 @@ members = [
     "crates/opendiads-rte",
     "crates/opendiads-st",
     "crates/opendiads-diag",
+    "crates/opendiads-cli",
 ]
 
 [workspace.package]
