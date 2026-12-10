@@ -87,7 +87,7 @@ present-state vs vision discipline.
 | [`trust-platform`](trust-platform.md) | 800 |
 | [`vscode`](vscode.md) | 594 |
 
-## Source analysis (4 files)
+## Source analysis (10 files)
 
 Read directly from the source trees under `.refinfo/`, not translated. Each records what
 the code is, its architecture, what we may take, and the **licence boundary**.
@@ -103,6 +103,7 @@ the code is, its architecture, what we may take, and the **licence boundary**.
 | [`trice`](trice.md) | web (GitHub + docs) | C macros + Go host CLI | **MIT (trice)** | ID-encoded printf replacement; cumulative ID table |
 | [`mcap`](mcap.md) | web (mcap.dev spec) | container spec, Rust/C++/Py impls | **MIT (mcap)** | Indexed, chunk-compressed robotics log container |
 | [`blackbox`](blackbox.md) | web (betaflight docs) | C (betaflight) | **GPLv3 (betaflight)** | Delta-encoded flight logger: intra/inter/slow/event frames |
+| [`renode`](renode.md) | web (renode docs, antmicro, DeepWiki) | C# core + Python models | **MIT (Renode)** | Full-system simulator: platforms-as-text, Python peripherals, multi-node |
 
 ### Licence boundary (CRITICAL)
 
