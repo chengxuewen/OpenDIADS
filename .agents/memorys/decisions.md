@@ -1209,3 +1209,30 @@ split; Renode's repl/resc is the community-standard custom-platform definition.
 **Impact**: architecture.md and roadmap gain the three-tier note; platform.yaml lands as
 a backlog row (D31 sibling, custom-PLC architecture face); crates.md sim row annotated;
 R-5 goldens acquire their CI automation path.
+
+## D40: Configuration ergonomics — yaml single source of truth, UI as its projection editor, template library for out-of-box starts (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V18 = A).
+**Context**: text definitions (project.yaml, platform.yaml) are AI/CI/git-friendly but poor
+for IDE-facing developers. The proposal on the table: presets/templates for out-of-box
+starts and UI editing instead of hand-writing text. The one correction this ruling adds:
+the UI must never become a second source of truth -- a UI-owned config store beside the
+yaml files forks into two worlds that drift (the C4 lesson mirrored at the product face).
+**Ruling**: single source, three faces. (1) Template layer: a templates/ library (an
+STM32-PLC tier, a Linux-edge tier, a simulator-default tier...) -- the new-project wizard
+copies a template into a runnable config; out-of-box is a copy, never a blank slate. The
+zero-config tier is implicit: the P1 exit needs no platform.yaml at all (defaults live in
+the personas; project.yaml's five fields are already minimal per D31). (2) Text layer:
+project.yaml + platform.yaml are THE source (schema-validated); AI agents write them
+directly, git diffs/reviews/CI checks ride the text. (3) UI layer: the Studio (Theia)
+form editor reads a yaml, presents schema-generated forms (options = schema enums,
+parameters = fields, docs = field descriptions), and writes the SAME yaml back. The
+Theia bridge's file-level verbs (open_project/read_project_file/load_hmi_layout/
+save_hmi_layout) are the existing groundwork. The form is generated from the schema,
+never hand-laid-out -- a new field grows the form automatically.
+**Why A over B/C**: a UI-owned store (B) creates dual sources that drift (C4's lesson);
+pure-text-forever (C) waives the developer experience the Studio exists to provide.
+Community convergence: STM32CubeMX (UI edits, .ioc text is the source), VS Code settings
+(json + Settings UI on one file), PlatformIO (ini + form plugin), CODESYS device editors
+(XML profile beneath) -- nobody lets the UI own the truth. **Impact**: studio README and
+roadmap gain the projection note; backlog gains the template-library/form-editor row (P2
+Studio batch); P1 stays CLI+text (the exit needs no UI).
