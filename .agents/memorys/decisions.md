@@ -1570,3 +1570,27 @@ format as truth (MCU-native, faster, no dependency), and the AI-strong-zone argu
 baggage). **Impact**: backlog K row updated (the container choice resolves to MCAP-as-
 export with the own format as truth); diag crate's face widens (production drain +
 consumer analysis/converter); crates.md note; P1 code unchanged.
+
+## D51: Phase discipline — four gates unchanged, batches inside each gate (gate+batch two levels); P0-P5 batch map; per-batch acceptance commands (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V36 = A).
+**Context**: the session minted D24-D50 and several faces' natural phases strain the P2/P3
+bags (Studio, sim tiers, log analysis, CNC, fusion all P2+/P3). The question: re-divide
+into more gates, or keep four and layer.
+**Ruling**: four gates stay (P0-P3 narrative is referenced in 40+ docs; re-dividing is a
+repo-wide rewrite for bag-comfort only). Each gate gains a BATCH list -- a batch is a
+small milestone with its own acceptance commands (C0 at batch granularity), and the
+session-scheduling unit post-S-1. P0 batches (0-5): S-1 wiring; header transcription
+(T3/T4 per the CURRENT spec incl. D26-D38 patches + D47 tables); VM/sched/hal (D32/D33/
+D36 semantics); assembler + four goldens (g001/g002/g003 multi-pass + the checksum
+negative); three-part gate + CMake; compliance probe page. P1 batches = the V27 DAG.
+P2 batches pre-staged (five, each with minted ammunition): FFI three layers; LSP+SDK
+face; Renode CI cross-target; log-analysis face; Studio shell. P3 batches split at
+opening time (61499/CNC/fusion/physical-sim/compliance -- P3a/P3b ruled then, not now).
+The backlog Phase column (V27) is the batch ledger's embryo -- batches upgrade those
+rows into scheduled units, not a new document face.
+**Why A over B/C**: six-gate re-division (B) buys only bag-comfort at a 40+-doc rewrite
+cost and has no community precedent; no batching (C) leaves 27 minted rulings without
+phase homes and half-finishes the V27 batch discipline. Gate+batch is the Zephyr-LTS/
+ROS2-distro shape (release gates + feature lists inside).
+**Impact**: roadmap §7 gains the batch sections; backlog rows stay as the batch
+ledger; the P0 batch map is the first post-S-1 session's execution chart.

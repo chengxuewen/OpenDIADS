@@ -108,8 +108,23 @@ Each phase names its exit criterion as a command, because a phase without one is
 | Three-part gate: strict C89 compile, byte diff, opcode budget | R-2 |
 | Compliance probe recorded, not gated | R-11 |
 
-**Exit**: `OpenDIADS-RTE` builds under `-std=c89 -pedantic -Werror`, both goldens pass,
+**Exit**: `OpenDIADS-RTE` builds under `-std=c89 -pedantic -Werror`, all four goldens pass
+(g001 control flow, g002 signal read/write, g003 multi-pass, gneg checksum negative),
 `check.sh` is green. Nothing else.
+
+**P0 batches (D51, gate+batch discipline)**:
+| Batch | Content | Acceptance |
+|---|---|---|
+| P0-0 | S-1 submodule wiring (maintainer: RTE first push + `git submodule add`) | submodule resolves |
+| P0-1 | Header transcription (T3+T4 types folded, D38 one-include; the CURRENT spec incl. D26-D38 patches + D47 error table) | `grep -c ODI_BC_OP_ == 7`; error zones present |
+| P0-2 | VM + sched + hal (T5-T7; D32 pass boundary, D33 six MUSTs, D36 breakpoint table) | c89 -Werror compile of all three |
+| P0-3 | Assembler + four goldens (T8-T10b; §8a grammar verbatim) | regen-diff byte-exact x4; g003 registers-survive; gneg rejects at load |
+| P0-4 | Three-part gate + CMake (T11+T12) | `bash check.sh` green |
+| P0-5 | Compliance probe page (T13; cppcheck+gcov record) | page exists with negative results recorded |
+
+**P2 batches pre-staged (D51; each has minted ammunition)**: FFI three layers ->
+LSP+SDK face -> Renode CI cross-target -> log-analysis face -> Studio shell. P3 batches
+split at gate opening (61499 / CNC / fusion / physical-sim / compliance).
 
 ### P1 — the toolchain becomes usable
 
