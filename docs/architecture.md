@@ -98,6 +98,18 @@ composition, WebRTC -- imported at P3-class scene inception via the family-submo
 discipline). The mainline never links ModuKit; the family project's health never gates
 the product line.
 
+Polyglot assembly (V25/V26, 2026-12-10): the main repo's eventual multi-language shape
+follows the family-validated ModuKit three-layer pattern -- pixi for the environment
+(compilers/node/python via conda-forge), cargo for the Rust face (rust-analyzer +
+CodeLLDB is the IDE contract), and a CMake assembly layer for the C/C++ consumers
+(bindings/examples/test-bundles; ctest bridge + IDE grouping, the ModuKit shape). The
+timing is consumption-driven: the layer lands with the main repo's first real C consumer
+(the SDK examples, D46) -- never as an empty shell today (no C sources exist to
+assemble). PolyOrch as the embedded build engine is evaluated THEN (family gitlink
+discipline, mainline health not keyed to family); the thin-handwritten-CMake first
+(iceoryx2 cmake-modules precedent) is the default. The RTE repo keeps its standalone
+CMake (whitepaper 8.2: the two tracks are never forced together).
+
 Simulator persona (D24, ruled M4 = C): the simulator IS the same C89 core in a Rust host
 process — never its own engine. Its early-P1 form is the golden harness (the .hex/.in ->
 .expected CLI run IS a first simulation); its P1-exit form is the `opendiads-sim` host
