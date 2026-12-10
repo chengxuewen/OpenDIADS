@@ -132,6 +132,14 @@ second normative source). The single point's dead time becomes the block-period
 **DONE (first idle-track output, D53)**: the six-file skeleton + ports scaffold is prepared at `docs/plans/rte-phase1/skeleton/` — the maintainer's copy-and-push payload, ready.
 capacity.
 
+**P2-1 (NEW, D56) — the cross-check, first because the exit predicate depends on it.**
+A pure-Rust reference interpreter in `opendiads-sim` executes the same `.hex` as the C89 core;
+the acceptance drives both in lockstep and compares pc, all 16 registers, the zero flag, the
+halt flag and every signal slot after each step. Leg `p2-1-crosscheck`. Measured coverage gap
+found and closed: the golden corpus has no negative immediate and no negative division, so
+the first sabotage run missed sign-extension and rounding errors; a purpose-built image covers
+both now, and all three semantic sabotages redden.
+
 **P2 batches pre-staged (D51/D52; each has minted ammunition)**: FFI hardening (the
 layers themselves are P1 content; P2 = F-2 cross-check + bindgen idempotence) ->
 LSP+SDK face -> Renode CI cross-target (prerequisites ride this batch: ports shims +

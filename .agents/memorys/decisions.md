@@ -1745,3 +1745,32 @@ if the compliance question is later reopened.
 **Impact**: `docs/compliance-probe.md` gains the stance section; the roadmap's P3 compliance
 batch is rewritten from "the compliance gate" to "the subset gate, already landed"; NOTICE
 gains the explicit non-claim sentence. P3 splits into four tracks, not five.
+
+## D56: P2 cross-check — a second VM in Rust, not a third-party comparison (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V44 = A).
+**Context**: F-2 ruled "Phase 2 cross-check runs against the reference repo in place", and
+the P2 exit predicate reads "the same `.hex` produces identical output from two independent
+implementations". Auditing the reference corpus showed the predicate cannot be met that way:
+`.refinfo/openplc-runtime` has no bytecode image (its core/src contains no bytecode format),
+it compiles ST to C++ through matiec and native-builds the result, and its "opcode" hits are
+PLC state-machine and debug-protocol constants, not VM instructions. There is no artifact two
+systems could share.
+**Ruling**: the cross-check is between OUR two implementations, not against a third party.
+A pure-Rust interpreter lives in `opendiads-sim` and executes the same `.hex` as the C89 core;
+the P2 acceptance drives both over every golden and asserts they agree field by field (pc,
+the 16 registers, the zero flag, error latch, and every signal slot) at every step boundary
+and at halt. The Rust side is deliberately unconstrained by GJB (it may allocate, recurse and
+use generic collections) because its job is to be an INDEPENDENT reading of the contract, not
+a second compliance subject.
+**Why A over B/C**: B (semantic comparison against OpenPLC) compares two different language
+subsets through two different compilers, so a difference proves nothing about our correctness
+and a match proves less. C (raw FFI vs safe wrapper) is not a cross-check at all: both paths
+call the same C functions, which is exactly the false-comfort shape this repository keeps
+finding. A is the only option where a difference indicates a real defect on one side.
+**Why this is a NEW batch, not part of the pre-staged seven**: the pre-staged list assumed a
+reference implementation existed to compare against. It does not, so the work the assumption
+hid has to be scheduled. It is added as P2-1 (the first P2 batch), and the pre-staged FFI
+hardening remains P2-2.
+**Impact**: `docs/modules/runtime/source-layout.md` gains the second-implementation note; the
+roadmap's P2 list gains P2-1 with its acceptance; F-2's ruling text is annotated (the ruling
+stands -- no reference code is ported in -- but the comparison target is corrected).

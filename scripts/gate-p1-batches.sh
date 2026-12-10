@@ -229,6 +229,19 @@ leg_p1_9a_dap() {
   fi
 }
 
+leg_p2_1_crosscheck() {
+  # Sabotage: change the interpreter's sign extension, CMP polarity, or DIV rounding.
+  if ! crates_have opendiads-sim; then
+    say "skip p2-1 (crates/opendiads-sim not landed)"; return 0
+  fi
+  if "${CARGO_CMD[@]}" cargo test -p opendiads-sim --test cross_check >/dev/null 2>&1; then
+    say "ok   p2-1 C89 core and the Rust reference agree step for step"
+  else
+    say "FAIL p2-1 the two implementations diverge (run: cargo test -p opendiads-sim)"
+    return 1
+  fi
+}
+
 case "$p1" in
   --list)
     cat <<'EOF'
@@ -242,6 +255,7 @@ p1-6-sim-ring
 p1-7-cli
 p1-8a-shim
 p1-9a-dap
+p2-1-crosscheck
 EOF
     exit 0
     ;;
@@ -255,5 +269,6 @@ EOF
   p1-7-cli)        leg_p1_7_cli ;;
   p1-8a-shim)      leg_p1_8a_shim ;;
   p1-9a-dap)       leg_p1_9a_dap ;;
+  p2-1-crosscheck) leg_p2_1_crosscheck ;;
   *) say "skip unknown p1 leg $p1"; exit 0 ;;
 esac

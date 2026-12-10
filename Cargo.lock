@@ -173,6 +173,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "opendiads-sim"
+version = "0.1.0"
+dependencies = [
+ "opendiads-bytecode",
+ "opendiads-rte",
+]
+
+[[package]]
 name = "opendiads-st"
 version = "0.1.0"
 dependencies = [
