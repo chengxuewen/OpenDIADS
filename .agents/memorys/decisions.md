@@ -1099,3 +1099,24 @@ translation of the Rust design's atomic guarantees.
 **Impact**: observability-design SS6.3 gains the C89 translation note; the observability skill
 gains the D35 reference line; ring tests are RTE-side (monotonicity + no-tear assertions),
 not golden frames.
+
+## D36: Debug mechanism face — fixed breakpoint table, flag-based polling, pass-boundary pause (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V12 = A).
+**Context**: R4 ruled the four primitives and D34 the wire protocols, but the in-core mechanism
+was never ruled: how breakpoints are stored, what single-step maps to, what pause means, and
+how the DAP side learns of a hit without callbacks (GJB 5369 forbids function pointers).
+**Ruling**: breakpoints live in a fixed 8-slot u16 table inside `odi_vm_ctx` (host writes it,
+step compares pc -- already the R4 shape; full table = explicit error, never silently ignored).
+Single step IS `odi_vm_step` (one instruction); the run loop is host-side (call step until
+pause/halt/fault). Pause is a ctx flag the host sets; a paused VM finishes the current pass
+and stops at the pass boundary -- never mid-scan (tearing the D28 observation window is
+forbidden). The DAP/host side learns of a breakpoint hit by polling the pause bit and pc at
+human pace (~10Hz adapter loop) -- no callbacks, no blocking primitives, no function pointers.
+The finite breakpoint count is the hardware-breakpoint norm (x86 debug registers: 4).
+**Why A over B/C**: a hit-callback (B) is a direct GJB 5369 function-pointer violation with
+heap on the RT path; INT3-style code patching (C) rewrites the code segment -- checksum
+invalid (D33), flash may be read-only on MCUs, self-modifying code is a review hazard.
+The VM world converges on flag+poll: JVM safepoints, Chrome inspector stepping, CODESYS
+breakpoint-in-scan-cycle are the same shape; INT3 belongs to native-code debuggers.
+**Impact**: source-layout R4 note gains the mechanism block (table capacity, pause semantics,
+polling cadence); contract untouched (the debug face is not a frozen-surface item, SS9).

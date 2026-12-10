@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D36: debug mechanism face — fixed breakpoint table, flag polling, pass-boundary pause (2026-12-10)
 - D35: observability ring shape — single writer, seq-numbered records, tear-discard reads (2026-12-10)
 - D34: debug protocol stack — DAP control plane, GDB-stub MCU tier, ring as data plane (2026-12-10)
 - D33: load integrity + load API — checksum MUST, signal count as parameter (2026-12-10)

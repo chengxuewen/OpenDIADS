@@ -89,6 +89,15 @@ primitives:
 Watchpoints (DAP `dataBreakpoint`) arrive with v2 typed ops -- the protocol choice
 pre-pays both versions.
 
+**Mechanism face (D36, 2026-12-10)**: the breakpoint table is a fixed 8-slot u16 array in
+`odi_vm_ctx` (host writes, step compares pc -- the R4 shape); a full table is an explicit
+error, never silently ignored. Single step is `odi_vm_step` itself; the run loop is
+host-side (step until pause/halt/fault). Pause is a ctx flag: a paused VM finishes the
+current pass and stops at the pass boundary (never mid-scan -- tearing the D28 window is
+forbidden). The host/DAP side discovers a hit by polling the pause bit and pc at human
+pace (~10Hz) -- no callbacks, no function pointers (GJB), no blocking primitives. The
+finite count is the hardware-breakpoint norm (x86 debug registers ship 4).
+
 ## 5. `src/sched.c` (T6)
 
 Cycle scheduler skeleton only. R-10 asks for the skeleton, not the event tier. WCET
