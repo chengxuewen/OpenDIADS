@@ -195,15 +195,23 @@ leg_p1_7_cli() {
 }
 
 leg_p1_8a_shim() {
-  # Sabotage: a non-C89 construct in ports/linux/plat.c -> the strict compile reds.
+  # Sabotage: a non-C89 construct, a constant clock, or a NULL signal array.
   local shim="$RTE/ports/linux/plat.c"
+  local test="$RTE/ports/linux/test_plat.c"
   if [ ! -f "$shim" ]; then
     say "skip p1-8a (ports/linux/plat.c not landed)"; return 0
   fi
-  if gcc -std=c89 -pedantic -Wall -Wextra -Werror -I"$RTE/include" -c "$shim" -o /tmp/p1-8a.o 2>/dev/null; then
-    say "ok   p1-8a ports/linux shim compiles strict C89"
+  # The shim's own test is the real assertion: it checks that the clock ADVANCES (a
+  # constant clock is monotonic and useless) and that the signal backend hands out storage.
+  # A compile-only check would pass on a shim that returns 42 forever.
+  if [ ! -f "$test" ]; then
+    say "FAIL p1-8a the shim has no test at $test"; return 1
+  fi
+  if bash "$RTE/check.sh" >/dev/null 2>&1; then
+    say "ok   p1-8a linux shim compiles strict C89 and its behaviour tests pass"
   else
-    say "FAIL p1-8a ports/linux shim is not strict-C89 clean"; return 1
+    say "FAIL p1-8a linux shim red (run: bash $RTE/check.sh)"
+    return 1
   fi
 }
 
