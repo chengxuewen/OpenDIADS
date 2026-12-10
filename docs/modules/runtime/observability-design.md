@@ -540,6 +540,14 @@ snapshot into preallocated buffers, discarding records whose sequence jumps or i
 discontinuous (tear-discard, the LTTng rule). The writer is O(1) unconditionally and never
 blocks on a reader.
 
+**Drain face (V14, 2026-12-10)**: the ring drains host-side (Rust L5 tooling); v1's drain
+is the minimal one — a ring snapshot to text/JSON with a symbol sidecar. The container
+format (MCAP interop vs ULog-style self-describing stream) is ruled later, when a consumer
+exists (P2 panel/Foxglove need). The five-profile reference set (`docs/reference/`:
+ulog, rtedbg, trice, mcap, blackbox) is the ammunition for that ruling; their common
+discipline is already law here: raw records + ID + timestamp on the target, all
+formatting/compression/rendering on the host. The core gains nothing over the D35 ring.
+
 ---
 
 ## 7. Per-Module Integration Matrix
