@@ -8,7 +8,7 @@
 |---|---|---|
 | [`iec-project-organization.md`](iec-project-organization.md) | 87 | Cargo model for IEC: folder = project, thin `project.yaml` |
 | [`project-organization-design.md`](project-organization-design.md) | 54 | Device / Cell / Factory deployment topology |
-| [`theia-architecture.md`](theia-architecture.md) | 170 | Theia 1.73, Electron + Browser, napi-rs bridge |
+| [`theia-architecture.md`](theia-architecture.md) | 170 | Theia 1.73, Electron + Browser, napi-rs bridge; the DAP adapter over UDS is the reference shape for the IDE-tier debug control plane (D34) |
 | [`plugin-architecture-design.md`](plugin-architecture-design.md) | 369 | PluginRegistry four-layer architecture (deprecated) |
 
 All four are full translations (brand normalised to OpenDIADS).

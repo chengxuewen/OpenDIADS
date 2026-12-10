@@ -71,6 +71,24 @@ runtime mechanism). MCU-tier debugging uses the same four primitives over a smal
 serial stub (the GDB-stub pattern). Watchpoints wait for v2 typed ops; replay personas
 disable breakpoints by construction.
 
+**Protocol stack (D34, 2026-12-10)**: the wire protocol is per-tier, the core stays
+protocol-agnostic. IDE tier speaks DAP (control plane) -- Theia consumes it natively; MCU
+tier speaks GDB RSP over the serial stub; mid-scan variable reads ride the observability
+ring (data plane), never stop-read-resume. The DAP subset maps one-to-one onto the
+primitives:
+
+| DAP request | Core primitive |
+|---|---|
+| `stepIn` / `next` | step (one instruction) |
+| `scopes` / `variables` | ctx read (registers, signals via the ring) |
+| `setVariable` | ctx write |
+| `setBreakpoints` | pc-equality table (source line -> pc via compiler debug info) |
+| `pause` / `continue` | the pause flag |
+| `stackTrace` | constant one frame in v1 (no call stack) |
+
+Watchpoints (DAP `dataBreakpoint`) arrive with v2 typed ops -- the protocol choice
+pre-pays both versions.
+
 ## 5. `src/sched.c` (T6)
 
 Cycle scheduler skeleton only. R-10 asks for the skeleton, not the event tier. WCET

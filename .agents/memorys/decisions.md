@@ -1044,3 +1044,33 @@ project download CRC, OTA/IAP bootloader CRC gates).
 **Impact**: contract SS6 gains rule 6 and the load API line; machine-model and source-layout
 gain the signature; golden-format gains the bad-checksum negative row. Cost honestly stated:
 one O(n) FNV-1a pass at load -- negligible at v1 image scale.
+
+## D34: Debug protocol stack — DAP control plane (IDE tier), GDB-stub (MCU tier), observability ring as data plane (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V10 = A).
+**Context**: R4 ruled the core's four debug primitives (step, ctx read/write, pc-equality
+breakpoint, pause flag) and parked the protocol at host-persona work, but the wire protocol
+itself was never adjudicated. Candidates: DAP (VS Code/Theia standard), a bespoke JSON
+protocol (the reference corpus's debug_* nine-command face), GDB RSP (embedded tradition).
+The performance question dissolves at placement: a breakpoint is a pc comparison O(1) inside
+the C89 core; the protocol process sleeps until a hit. The only real hazard is reading
+variables mid-scan, which is a data-plane question, not a control-plane one.
+**Ruling**: layered, per-tier wire protocols over the same four primitives -- the core stays
+protocol-agnostic (primitives are C functions, not messages). IDE/desktop tier: DAP
+(control plane) -- Theia's Debug API consumes DAP natively (the reference Studio's DAP
+adapter over UDS is the in-repo precedent). MCU tier: GDB-stub over serial (the embedded
+world's shape; cortex-debug wraps RSP into DAP anyway -- converging evidence). Data plane:
+mid-scan variable reads go through the observability ring / host-side snapshot service,
+NEVER through stop-read-resume -- DAP carries human-paced messages only (step, breakpoint
+hits, pause/continue). DAP subset maps one-to-one: stepIn/next <-> step, scopes/variables
+<-> ctx read, setVariable <-> ctx write, setBreakpoints <-> pc table (source line -> pc via
+compiler debug info, the DWARF split), pause/continue <-> pause flag; stackTrace is a
+constant one frame in v1. Watchpoints (DAP dataBreakpoint) wait for v2 typed ops -- the
+protocol choice pre-pays both versions.
+**Why A over B/C**: a bespoke JSON protocol forfeits the native Theia debug UI and eventually
+needs a DAP facade anyway (two protocols built instead of one chosen); GDB RSP everywhere
+gets no native Theia support and drags C-semantics onto a PLC variable model. The layered
+shape is where the community converged: probe-rs speaks both DAP and RSP; cortex-debug is
+RSP wrapped in DAP; wasm tooling picks per layer. The PLC world has no standard (CODESYS/TwinCAT
+are proprietary) -- borrow the adjacent industry's standard answer.
+**Impact**: source-layout R4 note gains the DAP<->primitive mapping table; the ring's role
+as debug data plane is now ruled (control/data plane split); core and contract untouched.

@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D34: debug protocol stack — DAP control plane, GDB-stub MCU tier, ring as data plane (2026-12-10)
 - D33: load integrity + load API — checksum MUST, signal count as parameter (2026-12-10)
 - D32: pass boundary semantics — entry restart, state retention, err latch (2026-12-10)
 - D31: project.yaml v1 schema — minimal five-field manifest, no platform field (2026-12-09)
