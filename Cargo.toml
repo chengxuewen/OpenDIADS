@@ -11,6 +11,7 @@ members = [
     "crates/opendiads-bytecode",
     "crates/opendiads-rte-sys",
     "crates/opendiads-rte",
+    "crates/opendiads-st",
 ]
 
 [workspace.package]

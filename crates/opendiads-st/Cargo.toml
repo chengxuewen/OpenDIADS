@@ -1,0 +1,7 @@
+[package]
+name = "opendiads-st"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Structured Text front end: lexer, parser, AST, diagnostics (v1 subset)."

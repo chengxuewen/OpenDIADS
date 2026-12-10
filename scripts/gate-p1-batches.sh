@@ -131,6 +131,13 @@ leg_p1_5_codegen() {
     say "skip p1-5 (crates/opendiads-st not landed)"
     return 0
   fi
+  # P1-4 and P1-5 share one crate, so "the crate exists" is not "codegen exists". Until a
+  # codegen entry point is present this batch has not opened, and reddening the gate for an
+  # unopened batch is the same false signal the panel rejected.
+  if ! grep -q "pub fn lower" crates/opendiads-st/src/*.rs 2>/dev/null; then
+    say "skip p1-5 (front end only: no codegen entry point yet)"
+    return 0
+  fi
   if bash scripts/batch/p1-5-same-bytes.sh >/dev/null 2>&1; then
     say "ok   p1-5 ST compiles to the checked-in g001 bytes"
   else
