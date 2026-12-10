@@ -94,6 +94,81 @@ test "$(grep -cE '^#define ODI_BC_OP_' include/opendiads_bc.h)" -eq 7
 The spec-side count runs in the main repo; the header-side count runs in the RTE repo.
 They are two views of one budget, which is why both exist.
 
+## Implementation manual (D51/D52 batches — the post-S-1 execution handbook)
+
+### Failure protocol (binding, first)
+Any failed check, unexpected behavior, or persistent fault during batch execution:
+**STOP immediately — do not stack a fix on an unverified failure** (constraints.md core
+rule 1). Present the failing command + output + suspected layer to the user as an
+adjudication and WAIT for the ruling. Never "fix" a red gate by weakening it; never
+retry more than twice before stopping. A fault that survives one re-run after a clean
+`git status` is a persistent fault -> user adjudication, not a session-level guess.
+
+### P0-1 — the one header (include/opendiads_bc.h)
+**Files**: `include/opendiads_bc.h` (single file; types.h content folded per D38).
+**Contents checklist** (transcribe FROM the contract, section-cited; never invent):
+- [ ] Fixed-width set + width assertions (`typedef char assert_x[...]`, whitepaper 4.3)
+- [ ] `odi_ts`, `odi_signal`, `odi_vm_ctx` — the 11-field frozen ABI (D38: reg pointer
+      per D23, pc, flags, err, halted, breakpoint table, pause flag, signal/code/code_len)
+- [ ] Opcode enum: the seven `ODI_BC_OP_*` (contract §5, D52 identifier column)
+- [ ] Image layout constants (12-byte header fields, contract §3)
+- [ ] `ODI_BC_VERSION`; `extern "C"` guard
+- [ ] Error codes: the D47 table (0x81-0x8F zone one-per-rule, 0xA1/0xA2/0xA3)
+- [ ] API prototypes: `odi_vm_load(code, code_len, signal, signal_count)`, `odi_vm_step`
+**Tests at this batch**: none executable yet (header only); the transcription itself is
+checked by the leg-3-style greps in the batch acceptance.
+**DoD**: the checklist above fully ticked; greps pass; no second header file created.
+
+### P0-2 — the executor trio (src/vm.c, src/sched.c, src/hal.c)
+**Files**: three .c files + their internal sections per source-layout.md §4-§6.
+**Implementation notes** (mechanism homes):
+- vm.c: switch dispatch (R-7, nested for ARI), sectioned helpers, the six MUSTs at
+  load (D33 incl. FNV-1a recompute), D32 pass-boundary resets, D36 breakpoint compare,
+  err latch semantics
+- sched.c: single-pass skeleton + watchdog (D27 µs u32 shim-injected, wrap-safe diff)
+- hal.c: in-process signal array backing SIG reads/writes
+**Tests**: unit assertions embedded per golden run (ctest): load-rule negatives (below),
+pass-boundary assertions (in g003's runner), breakpoint stop assertion (golden g001
+variant with a breakpoint set — D36 acceptance).
+**DoD**: `-std=c89 -pedantic -Wall -Wextra -Werror` clean on all three; no file-scope
+mutable state (T-2); every function takes a ctx.
+
+### P0-3 — assembler + the four goldens (tools/asm.c, tests/golden/*)
+**Files**: `tools/asm.c`; `tests/golden/{g001,g002,g003,gneg_checksum}.{asm,hex,in,expected}`.
+**The golden casebook (design now, red-first TDD)**:
+- **g001 if/while** — CONTRACT §8 verbatim (the worked example IS the case: .asm/.hex
+  bytes/.in/.expected all given there; zero design work).
+- **g002 signal read** — design: `LOAD r0, 7; SIG 0, 3, r0; S[3] <- 7; SIG 0, 5, r0;
+  S[5] reads back; HALT` (two reads of preset .in values + one write; .in sets S[3]=0
+  first, .expected asserts S[3]=7, S[5]=preset) — covers dir=0 AND dir=1 in one frame.
+- **g003 multi-pass (D32)** — design: `LOAD r0, 5; LOAD r1, 5; ARI r0, r1, ADD; SIG 1, 0,
+  r0; HALT` — run TWICE in one harness. Pass 1: r0 = 5+5 = 10, S[0] = 10. Pass 2:
+  registers PERSIST (D32), so r0 starts at 10, r1 still 5 -> r0 = 15, S[0] = 15.
+  Assertions: S[0] == 15 after the second pass (register persistence PROVEN through the
+  observable signal) and the second pass ran err-free with pc re-entering 0 (the D32
+  resets clean). A control run with a FRESH ctx asserts S[0] == 10 — proving the 15
+  came from persistence, not a double-ADD bug.
+- **gneg_checksum (D33)** — design: g001's .hex with ONE byte flipped in the code
+  segment; the loader MUST return the 0x81-zone load error and the ctx never runs.
+  Runner asserts: return code = the load-error enum value; no .expected comparison
+  (execution never happens).
+**Load-rule negative set (one assertion each, in the ctest harness)**: bad direction
+byte (SIG dir=2), signal index >= signal_count, unknown opcode byte, checksum mismatch
+(= gneg), code_len % 4 != 0, register operand >= 16.
+**DoD**: regen-diff byte-exact on g001/g002/g003; gneg rejects; the six negative
+assertions each fire once.
+
+### P0-4 — the three-part gate + CMake (check.sh, CMakeLists.txt)
+**Files**: `check.sh` (three legs), `CMakeLists.txt` (R-9: 3.16 floor, one static lib,
+enable_testing, one add_test per golden).
+**DoD**: `bash check.sh` green; leg-3's two greps green (the D52-rescoped predicates);
+ctest runs all four goldens + the negative harness.
+
+### P0-5 — compliance probe (docs/compliance-probe.md)
+**DoD**: page exists recording what cppcheck 1.90 / gcov CANNOT prove (MISRA absence,
+MC/DC) + the licensing question handed to the P2-opening adjudication (D52).
+
+
 ## Deliberately deferred (and why)
 
 | Item | Why deferred |
