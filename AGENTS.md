@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D44: fusion integration — FB network + dual-plane zenoh bridge, deployment.yaml, ring diag aggregation (2026-12-10)
 - D43: multi-language bridge — host function table, external-function FB family; slow-ring only (2026-12-10)
 - D42: CNC G-code — sixth frontend into the same pipeline; motion = V6 service plane + cnc library (2026-12-10)
 - D41: feature tiers — library trimming, service registry, platform.yaml declaration; no #ifdef (2026-12-10)

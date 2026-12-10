@@ -1317,3 +1317,45 @@ blueprint's UFUNCTION registry, CODESYS external libraries, FORTE communication 
 nobody puts the interpreter inside the real-time core.
 **Impact**: backlog H gains the external-function family; architecture note; the
 v2 CALL/RET face was already reserved (D30). v1 untouched.
+
+## D44: Fusion integration architecture (remote cockpit class) — 61499 FB network + dual-plane zenoh bridge, registered-function engines, ring diag aggregation, deployment.yaml (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V22 = A on all four items).
+**Context**: the remote-cockpit scenario fuses IEC 61131-3/61499 logic (e-stop IO,
+485, analog inputs), camera/WebRTC video streams, HMI, and Python/JS/Lua/C# nodes.
+Four mechanism questions: cluster shape, communication, engine hosting, unified
+diagnostics. The dora-rs profile (in-repo, 1035 lines) is the richest community
+precedent; its own section 7 draws exactly this boundary: borrow the concepts, do not
+import the dependency.
+**Ruling** (four items, all A):
+1. Cluster shape: two planes, no second orchestrator. In-application = the 61499 FB
+   network (D21/D25 -- the node graph is native); cross-machine/cross-process = the
+   amw-zenoh signal bridge (D43). No dora-style Coordinator/Daemon layer (Tokio
+   async non-determinism conflicts with the hard-RT story; two new global components
+   would be two new failure domains).
+2. Communication: dual-plane by data class. Control signals (e-stop/pedals/wheel,
+   i32 slots + FB events) ride the zenoh signal bridge; bulk media (video, perception
+   tensors) ride the media plane (WebRTC / the MediaServo family project -- "real-time
+   media" is its charter). Arrow IPC never enters the control bridge (an i32 slot
+   does not need a columnar frame; the reverse would be over-engineering).
+3. Engines: the D43 registered-function table stands (language engines as personas);
+   node packaging = crates/processes. No OSGi-style dynamic bundle container (MCU
+   reality, D41; version hell + GJB face). ModuKit (family plugin host) is the
+   process-plugin shape reference.
+4. Unified diagnostics: per-node production discipline stays local (the D35 ring per
+   node -- writing never blocks); the unified face is a zenoh diagnostic topic that
+   aggregates record streams (the dora logs-topic concept, borrowed). No global log
+   lake (a central store is a new availability anti-pattern; RT nodes never write to
+   it).
+Plus: the deployment is declared in a deployment.yaml -- the third member of the yaml
+family (project/platform/deployment: node topology + bridge endpoints + persona
+declarations; the D40 single-source and projection disciplines apply wholesale).
+E-stop safety chain: the physical e-stop is hard-wired (never through any bus --
+factory iron rule); the soft e-stop rides the bridge as the highest-priority topic
+(the D22 ordering key applies as-is).
+**Why A across the board**: each item is the mechanical composition of already-ruled
+faces (D21/D22/D25/D35/D41/D43, V5/V6); the dora profile's own assessment names the
+concepts worth borrowing and the dependency not to import; AI-vision closure (camera ->
+Python perception node -> detection results into signal slots -> ST reacts) chains
+already-ruled faces end to end. **Impact**: architecture note; backlog H extended;
+v1/P1 code remains zero (the architecture face is pinned now, the code is P3-class).
+WebRTC/MediaServo integration is P3-class work alongside the CNC group.

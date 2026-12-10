@@ -77,6 +77,17 @@ editor; ROS-like distribution = amw-zenoh signal bridge; AI vision = host proces
 writing detection results into signal slots. Slow-ring/event-ring calls only -- never
 inside the hard-RT pass.
 
+Fusion integration (D44, remote-cockpit class): two planes, no second orchestrator --
+in-application the 61499 FB network (the node graph is native), cross-machine the
+amw-zenoh signal bridge; control signals (i32 slots + FB events) ride the bridge,
+bulk media rides the media plane (WebRTC / MediaServo). Engines are the D43
+registered-function personas; packaging is crates/processes (no OSGi container).
+Diagnostics stay per-node local (the D35 ring discipline) with a zenoh diagnostic
+topic as the aggregation face (the dora logs-topic concept, borrowed -- the dependency
+is not imported). The deployment is declared in deployment.yaml -- the third yaml
+family member (project/platform/deployment). Physical e-stop is hard-wired, never
+through any bus; the soft e-stop rides the bridge as the highest-priority topic (D22).
+
 Simulator persona (D24, ruled M4 = C): the simulator IS the same C89 core in a Rust host
 process — never its own engine. Its early-P1 form is the golden harness (the .hex/.in ->
 .expected CLI run IS a first simulation); its P1-exit form is the `opendiads-sim` host
