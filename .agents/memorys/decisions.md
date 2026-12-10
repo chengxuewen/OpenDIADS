@@ -1178,3 +1178,34 @@ same shape; opaque handles belong to host-language-wrapper-first designs.
 **Impact**: contract SS4 gains the ABI-line paragraph; source-layout SS2/SS3 rewritten (bc.h
 owns structs; types.h content folded in); machine-model SS2 gains the home-header row.
 asm.c, vm.c, and the FFI include exactly one header from the day they are written.
+
+## D39: Simulator stack — native host persona (P1), Renode as the steel-tier CI backend (P2+), process models host-side (P2+); QEMU out of the mainline (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V17 = A).
+**Context**: the simulator question splits into two independent layers: instruction-level
+emulation (QEMU/Renode-class) and PLC-level simulation (soft-PLC + process models). M4/D24
+had already ruled the anchor: the simulator persona IS the same C89 core in a Rust host --
+there is no firmware to boot (the .hex is our bytecode; the VM is portable C89), so the
+QEMU question "which STM32 board do we boot" dissolves into "which persona do we host".
+**Ruling**: three tiers. (1) P1 main face: the native host persona -- opendiads-sim runs
+the same C89 core natively on Linux/macOS/Windows (the golden harness is its early form;
+this alone satisfies the P1 exit). (2) P2+ steel-tier CI: Renode as a backend of
+opendiads-sim -- the ports/<plat> shim builds (FreeRTOS/bare-metal/Linux personas, Renode
+boots full Linux as verified) run under Renode in CI with no hardware: the R-5
+cross-target goldens get automated. QEMU stays out of the mainline: Cortex-M board
+support is a short fixed list (no F4/G4/H7), peripherals are weak where Renode is strong,
+and we have no foreign firmware to run. (3) P2+ process models: host-side signal-level
+math models (pump/conveyor/PID plant) injected into the signal array between passes --
+consumers of the V5/V6 value plane; v1 tests control logic only, not plant physics.
+Custom-PLC definition lands in already-ruled faces: architecture/resource/system tier =
+a platform.yaml sibling of project.yaml (D31 family: cpu, memory, watchdog budget,
+signal count -- profile-shaped), performance tier = Renode (rate-accurate) vs native
+(faster-than-steel), peripherals = the V5 binding layer.
+**Why A over B/C**: QEMU mainline (B) fails on the facts (missing STM32 boards, no
+firmware of ours to boot); all-Renode (C) puts an external simulator dependency on the
+P1 critical path where the native persona is already sufficient (and free -- the golden
+harness IS its early form). Community convergence: CODESYS soft-PLC = same engine
+different persona; Zephyr runs native_sim AND Renode side by side -- the same two-tier
+split; Renode's repl/resc is the community-standard custom-platform definition.
+**Impact**: architecture.md and roadmap gain the three-tier note; platform.yaml lands as
+a backlog row (D31 sibling, custom-PLC architecture face); crates.md sim row annotated;
+R-5 goldens acquire their CI automation path.

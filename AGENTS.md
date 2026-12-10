@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D39: simulator stack — native host P1, Renode steel-tier CI, process models; QEMU out (2026-12-10)
 - D38: public API face — one include header, ctx in bc.h, frozen append-only ABI (2026-12-10)
 - D37: monitor face — three-layer IEC debug form, host-side forcing, symbol table source (2026-12-10)
 - D36: debug mechanism face — fixed breakpoint table, flag polling, pass-boundary pause (2026-12-10)

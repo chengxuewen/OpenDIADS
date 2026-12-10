@@ -47,6 +47,14 @@ persona = a host program linking the core:
         edge management plane (Rust L5 extensions)                  | Linux
         bare-metal main loop (no management plane, D17)             | MCU / FreeRTOS
 
+Simulator stack (D39, three tiers): (1) the P1 main face is the native host persona --
+`opendiads-sim` runs the same C89 core natively on Linux/macOS/Windows (the golden harness
+is its early form); (2) P2+ steel-tier CI: Renode as an `opendiads-sim` backend -- the
+ports/<plat> shim builds (FreeRTOS/bare-metal, and full Linux boots -- Renode boots Linux
+verified) run under Renode with no hardware, automating the R-5 cross-target goldens; QEMU
+stays out of the mainline (no foreign firmware to boot, Cortex-M board list short,
+peripherals weak where Renode is strong); (3) P2+ process models: host-side signal-level
+plant models injected between passes (V5/V6 value-plane consumers).
 Simulator persona (D24, ruled M4 = C): the simulator IS the same C89 core in a Rust host
 process — never its own engine. Its early-P1 form is the golden harness (the .hex/.in ->
 .expected CLI run IS a first simulation); its P1-exit form is the `opendiads-sim` host
