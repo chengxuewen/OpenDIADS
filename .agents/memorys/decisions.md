@@ -1289,7 +1289,7 @@ infrastructure (diagnostics/goldens/DAP).
 interpolation fused, no PLC); LinuxCNC splits interpreter from motion core -- the
 industry-consensus separation, and the reference design already compiles languages to IR
 then motion calls (in-repo first-hand precedent). B duplicates the VM; C bypasses the
-bytecode entirely (second execution model, goldens/DAP/诊断 all forfeit).
+bytecode entirely (second execution model, goldens/DAP/diagnostics all forfeit).
 **Impact**: cnc/architecture notes; backlog H gains the motion-FB family; the gcode
 frontend was already in the crate map. v1 untouched.
 
