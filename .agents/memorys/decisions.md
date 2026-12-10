@@ -1018,3 +1018,29 @@ memory, LinuxCNC servo thread + persistent HAL pins are the same shape).
 source-layout M3 note gain the reset table; golden-format gains the multi-pass witness
 row (g003, with the first S-1 goldens); the watchdog linkage is now closed end-to-end
 (timeout -> err latch -> host decision to reload).
+
+## D33: Load integrity and the load API surface — checksum is a MUST, signal count is a parameter (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V9 = A).
+**Context**: two holes on the load boundary. (1) The header carries `code_sum` (FNV-1a 32,
+contract SS3) but the SS6 loader MUST list (five rules) never says the loader verifies it --
+a flipped byte would execute as-is. (2) Load rule 3 bounds-checks signal indices against
+"signal count", but the image carries no signal table (D21/host-owned, SS4) -- the count
+has no source. vm.c writes this function in week one after S-1; without a ruled signature
+there is nothing to transcribe.
+**Ruling**: the load boundary is six MUSTs. Rule 6: the loader recomputes FNV-1a 32 over the
+code segment and REJECTS on mismatch (offset basis 2166136261, prime 16777619, per SS3).
+The load API takes the count as a parameter:
+`odi_vm_load(code, code_len, signal, signal_count)` -- the count comes from the host (V5:
+the binding layer is where the number lives; deploy artifact says 64, the loader validates
+SIG indices against 64). Watchdog budget and breakpoint table follow the same parameter
+discipline (host-passed, never file-scope -- T-2). Load rejection leaves the ctx
+un-entered into run state (the 0x81 zone's meaning, R5).
+**Why A over B/C**: B (checksum optional per persona, count in a global) forks behaviour
+across hosts on the same .hex and the global breaks D23 multi-instance. C (no checksum,
+hardcoded 256) executes a corrupt image -- the worst field failure mode -- and kills the
+V5 binding layer's declaration of its own signal count. Community rule: verify-then-execute
+is universal (ELF/DWARF/PE loaders, wasm module validation before instantiation, PLC
+project download CRC, OTA/IAP bootloader CRC gates).
+**Impact**: contract SS6 gains rule 6 and the load API line; machine-model and source-layout
+gain the signature; golden-format gains the bad-checksum negative row. Cost honestly stated:
+one O(n) FNV-1a pass at load -- negligible at v1 image scale.

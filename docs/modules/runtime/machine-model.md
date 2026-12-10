@@ -47,6 +47,11 @@ one instance outright. Same core, per-persona instance counts.
 | signal array | persist | the scan-exchange medium itself (D28) |
 | `err` | latch | a faulted ctx runs no further pass; recovery = host re-load (cold restart) |
 
+**Load API (D33, 2026-12-10)**: `odi_vm_load(code, code_len, signal, signal_count)` --
+the signal count is a host-passed parameter (the binding layer declares it, V5), never an
+image field; the loader recomputes the FNV-1a 32 `code_sum` and rejects on mismatch (six
+MUSTs, contract SS6). Watchdog budget takes the same parameter discipline.
+
 ## 3. Address space
 
 - **Instructions**: `pc` is an instruction index. `pc < code_len / 4`.

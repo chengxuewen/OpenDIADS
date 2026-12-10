@@ -153,9 +153,17 @@ Rules the loader MUST enforce:
 3. Every `SIG` direction byte is `0` or `1`; every signal index is `< signal count`.
 4. Every `JMP`/`JZ` target is `< code_len / 4`.
 5. Reserved / unknown opcode -> reject.
+6. Recompute the FNV-1a 32 `code_sum` over the code segment and reject on mismatch
+   (D33; offset basis and prime per section 3).
+
+`signal count` is a load API parameter, not an image field (D33): the host passes
+`odi_vm_load(code, code_len, signal, signal_count)` -- the count comes from the binding
+layer (V5: the deploy artifact declares it). Watchdog budget follows the same parameter
+discipline.
 
 Rule violations are load errors, not silent no-ops (no `alloc`/`free` pairing, no bare
-pointers across functions; see whitepaper section 4.4).
+pointers across functions; see whitepaper section 4.4). A rejected load leaves the ctx
+un-entered into run state.
 
 ## 7. Golden frame format
 

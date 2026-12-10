@@ -81,3 +81,4 @@ counts `#define ODI_BC_OP_` in the header — the two views of one budget.
 | VM bounds-check off by one | a golden whose jump lands at `code_len/4 - 1` |
 | `SIG` direction inverted | `g002_*` (read case) |
 | byte order swapped on one side | any golden, since the header and operands are LE |
+| corrupt image accepted | a negative golden flipping one code byte: the D33 checksum MUST reject at load (red if it runs) |

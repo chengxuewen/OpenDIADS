@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D33: load integrity + load API — checksum MUST, signal count as parameter (2026-12-10)
 - D32: pass boundary semantics — entry restart, state retention, err latch (2026-12-10)
 - D31: project.yaml v1 schema — minimal five-field manifest, no platform field (2026-12-09)
 - D30: v1 opcodes renumbered by family segment, moat 0x00-0x0F (2026-12-09, supersedes D29 map)

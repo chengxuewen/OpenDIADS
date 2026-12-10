@@ -54,7 +54,9 @@ The executor. Contains:
 - `odi_vm_ctx` and the step function.
 - The `switch` dispatch (nested for `ARI`).
 - Sectioned helper functions (one per opcode group).
-- Load and validate.
+- Load and validate (D33): `odi_vm_load(code, code_len, signal, signal_count)` -- six
+  MUSTs incl. the FNV-1a checksum; signal count and watchdog budget are host-passed
+  parameters (V5 binding layer owns the count), never globals (T-2).
 
 No file-scope mutable state (T-2). Every function takes a ctx.
 
