@@ -8,9 +8,9 @@
 
 | Field | Value |
 |---|---|
-| Deliverable | `OpenDIADS-RTE` Phase-1 skeleton: bytecode contract + C89 VM + assembler + two golden frames |
-| Blocker | `3rdparty/OpenDIADS-RTE` not wired (S-1: manual by maintainer) |
-| RTE repo state | remote exists, **zero refs** (empty); first commit must be pushed before `git submodule add` |
+| Deliverable | `OpenDIADS-RTE` Phase-1: bytecode contract + C89 VM + assembler + four golden frames |
+| Blocker | none — T3-T13 complete; the submodule is wired @ 083934e |
+| RTE repo state | P0-1..P0-5 landed as five subrepo commits (2ee52c3..c40601a); `bash check.sh` = ok=9 fail=0 |
 | C compiler | `gcc 9.4.0` host; pixi env also ships `x86_64-conda-linux-gnu-gcc`; `-std=c89 -pedantic` verified working |
 | Rust side | blocked on the same submodule (bindgen needs `opendiads_bc.h`) |
 | Gate today | ok=12 skip=4 fail=0 (16 legs registered; cargo legs SKIP with `members = []`, expected) |
@@ -46,23 +46,48 @@
 ## Task graph
 
 ```
-T1  spec           docs/contracts/opendiads-bc.md            done (this round)
-T2  submodule      maintainer: push first commit, submodule add    blocked on maintainer
+T1  spec           docs/contracts/opendiads-bc.md            done
+T2  submodule      wired @ 083934e (D53 skeleton)              done (PIT-3)
   |
-  +-> T3  include/opendiads_bc.h   transcribed from the spec
-  +-> T4  (folded into bc.h)       minimal widths + odi_ts + odi_signal (D38: one include header; types.h may exist as internal convenience, public face is bc.h)
-  +-> T5  src/vm.c                 switch + sectioned helpers, odi_vm_ctx
-  +-> T6  src/sched.c              cycle scheduler skeleton
-  +-> T7  src/hal.c                in-process signal array
-  +-> T8  tools/asm.c              C89 assembler, host-only
-  +-> T9  tests/golden/g001_*      if/while case (R-3)
-  +-> T10 tests/golden/g002_*      signal read + write case (R-10)
-+-> T10a tests/golden/g003_*     multi-pass case (D32): run twice, registers survive, pc re-enters 0
-+-> T10b tests/golden/gneg_checksum  negative case (D33): flipped code byte MUST reject at load
-  +-> T11 check.sh                 three-part gate (R-2)
-  +-> T12 CMakeLists.txt           minimal standalone (R-9)
-  +-> T13 compliance probe         cppcheck + gcov feasibility page (R-11)
+  +-> T3  include/opendiads_bc.h   transcribed from the spec        done (2ee52c3)
+  +-> T4  (folded into bc.h)       widths + odi_ts + odi_signal      done (D38 fold)
+  +-> T5  src/vm.c                 switch + helpers, load/step      done (38df0d1)
+  +-> T6  src/sched.c              pass boundary + watchdog         done (38df0d1)
+  +-> T7  src/hal.c                in-process signal array          done (38df0d1)
+  +-> T8  tools/asm.c              C89 assembler, host-only         done (ba4e5b4)
+  +-> T9  tests/golden/g001_*      if/while case (R-3)              done (ba4e5b4)
+  +-> T10 tests/golden/g002_*      signal read + write (R-10)       done (ba4e5b4)
+  +-> T10a tests/golden/g003_*     multi-pass (D32)                 done (ba4e5b4)
+  +-> T10b tests/golden/gneg_*     checksum negative (D33)          done (ba4e5b4)
+  +-> T11 check.sh                 three-part gate (R-2)            done (36c5053)
+  +-> T12 CMakeLists.txt           minimal standalone (R-9)         done (36c5053)
+  +-> T13 compliance probe         cppcheck + gcov page (R-11)      done (c40601a)
 ```
+
+## Completion record (P0-1..P0-5, 2026-12-10)
+
+All six P0 batches landed in the subrepo as separate commits (D53 cadence): P0-1
+`2ee52c3`, P0-2 `38df0d1`, P0-3 `ba4e5b4`, P0-4 `36c5053`, P0-5 `c40601a` on top of the
+D53 skeleton `083934e`. `bash check.sh` reports `ok=9 fail=0`; ctest runs seven tests
+(four goldens counting the two g003 runs, the D36 breakpoint stop, the load-rule
+negative set, the checksum rejection).
+
+Every acceptance leg was observed RED before trusted (C0), each by an isolated sabotage:
+
+| Leg | Sabotage that made it red |
+|---|---|
+| leg 1 (strict C89) | an unused local in `src/vm.c` |
+| leg 2 (regen diff) | one flipped byte in a checked-in `.hex` |
+| leg 2 (ctest) | `odi_sched_pass_begin` zeroing the registers |
+| leg 3 (opcode budget) | an eighth `ODI_BC_OP_*` define in the header |
+
+Two facts worth carrying forward rather than rediscovering:
+
+- `CMakeLists.txt` is written for **cmake 4.5**, which is what this host ships; tests are
+  registered with `EXISTS` guards so a partially populated tree still configures. The
+  3.16 floor is the declared minimum, not what was exercised.
+- `gneg_checksum` is excluded from the regen loop by stem pattern: a deliberately
+  corrupted image must not regenerate, so diffing it is a category error.
 
 ## Acceptance commands
 

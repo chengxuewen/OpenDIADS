@@ -41,3 +41,24 @@
 - **Prevention**: Type submodule-add with flags first (`git submodule add --force <url> <path>`);
   treat any directory whose name starts with `-` under `.git/modules/` as a flag-eaten path and
   investigate before deleting anything else.
+
+## PIT-4: Hand-written test fixtures and parsers drift from the grammar they test (2026-12-10)
+- **Symptom**: the first gate run in the RTE subrepo went red on four of nine legs, none
+  of them an engine bug: (a) `asm.c` split operands on commas only, so `LOAD r0, 5` never
+  separated the mnemonic (contract 8a's grammar is whitespace-separated mnemonic,
+  comma-separated operands); (b) the same splitter was assumed to carry the leading
+  instruction index (it does not -- it is whitespace-separated too); (c) `g002`'s `.in`
+  put the read-source value on index 4 while the program read index 5; (d) `g003`'s
+  `.expected` held the two-pass result but the CMake case ran one pass.
+- **Root cause**: the fixtures and the parser were written from the same mental model
+  instead of from the normative grammar text, so one misreading propagated into both.
+  Every failure was found by the gate, not by reading -- which is the gate doing its job.
+- **Solution**: peel the optional index and the mnemonic by whitespace BEFORE splitting
+  operands on commas (one function, `asm_build_line`); derive every `.in`/`.expected` from
+  the program's actual index arithmetic; give the multi-pass case TWO expectations (a
+  single-pass control and the two-pass result) so the control itself proves the delta.
+- **Verification**: `bash check.sh` -> `ok=9 fail=0`; ctest 7/7; the single-pass control
+  ends at 5 while the two-pass run ends at 10.
+- **Forbidden**: transcribing an operand grammar from memory when the contract carries a
+  normative grammar section (8a); adding a `.expected` file without deriving it from the
+  instruction indices the program actually touches.

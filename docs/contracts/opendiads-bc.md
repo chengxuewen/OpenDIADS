@@ -1,8 +1,9 @@
 # The OpenDIADS bytecode contract (Phase 1)
 
-> Status: **Phase 1 spec, pre-implementation.** Written before `OpenDIADS-RTE` is wired as a
-> submodule (S-1: manual wiring by the maintainer). When the header lands, this document
-> becomes a pointer and the header becomes the authority (T-3).
+> Status: **Phase 1 spec, IMPLEMENTED.** The header landed in P0-1 (`2ee52c3`) and the
+> runtime, assembler, and goldens in P0-2..P0-5. Per T-3 this document is now the
+> DESCRIPTION and `OpenDIADS-RTE/include/opendiads_bc.h` is the AUTHORITY -- where they
+> disagree, the header wins and this file gets corrected in the same change.
 >
 > Authority chain: this spec -> `OpenDIADS-RTE/include/opendiads_bc.h` -> generated Rust
 > constants. Never two hand-written copies (T-1).
@@ -180,18 +181,26 @@ un-entered into run state.
 
 Error codes (D47; the normative table — previously a design-doc copy):
 
-| Zone | Code | Meaning |
-|---|---|---|
-| 0x81-0x8F | `ODI_BC_ERR_LOAD` + rule index | load errors: one slot per rule 1-6 above (rule 6 = checksum mismatch, D33) |
+| Zone | Code | Identifier | Meaning |
+|---|---|---|---|
+| 0x80 | `ODI_BC_ERR_LOAD_ARG` | host misuse (null ctx/register block/signal) -- not a rule |
+| 0x81 | `ODI_BC_ERR_LOAD_LEN` | load rule 1: `code_len` zero, not a multiple of 4, or inconsistent with the header |
+| 0x82 | `ODI_BC_ERR_LOAD_REG` | load rule 2: a register operand is `>= 16` |
+| 0x83 | `ODI_BC_ERR_LOAD_SIG` | load rule 3: a `SIG` direction byte is not 0/1, or an index is `>= signal_count` |
+| 0x84 | `ODI_BC_ERR_LOAD_JMP` | load rule 4: a jump target is `>= code_len / 4` |
+| 0x85 | `ODI_BC_ERR_LOAD_OP` | load rule 5: reserved/unknown opcode, ARI selector out of range, or non-zero padding |
+| 0x86 | `ODI_BC_ERR_LOAD_SUM` | load rule 6: FNV-1a checksum mismatch (D33) |
+| 0x87-0x89 | `ODI_BC_ERR_LOAD_MAGIC` / `_VER` / `_RES` | header guards: magic != "OD", version not implemented, reserved byte non-zero |
 | 0xA1 | `ODI_BC_ERR_DIV_ZERO` | runtime fault: division by zero (D26) |
 | 0xA2 | `ODI_BC_ERR_WATCHDOG` | runtime fault: single-pass watchdog timeout (D27) |
 | 0xA3 | `ODI_BC_ERR_OP_UNKNOWN` | runtime fault: unknown opcode at execution |
+| 0xA4 | `ODI_BC_ERR_BP_FULL` | host debug API: a 9th breakpoint write is an explicit error, never a silent ignore (D36) |
 
 Numeric note: these values sit numerically inside D30's v2 opcode segments — the
 separation is C-type-level (distinct enums, distinct operand shapes), not numeric.
-Acceptance criterion (command lands with the T3 header transcription): the error enum
-in `opendiads_bc.h` MUST carry exactly these zone values; the bad-checksum negative
-golden (T10b) MUST halt in the 0x81 zone -- grep-able against this table.
+Acceptance criterion (LANDED with the T3 header, P0-1 `2ee52c3`): these are the exact
+values in `OpenDIADS-RTE/include/opendiads_bc.h`, and the bad-checksum negative golden
+(T10b, `tests/golden/gneg_checksum.hex`) is asserted by ctest to reject with `0x86`.
 
 ## 7. Golden frame format
 
