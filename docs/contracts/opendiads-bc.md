@@ -75,6 +75,13 @@ watchdog timeout) executes no further pass; resuming after a fault requires the 
 re-load the image (the cold-restart lifecycle action — distinct from the per-pass
 resets above).
 
+**API face and ABI line (D38)**: `opendiads_bc.h` is the one include header — it owns the
+struct declarations (`odi_vm_ctx`, `odi_ts`, `odi_signal`, the fixed-width set). The ctx
+is a frozen-layout struct: the field list above is the ABI the debug primitives touch
+directly (FFI reads `ctx->pc` as an offset read). ABI evolution is append-only — new
+fields land at the tail, never reordered or removed; a reorder/removal requires a minted
+decision plus a mirror-version bump.
+
 **Arithmetic semantics (D26, v1 baseline)**: ADD/SUB/MUL wrap in two's complement,
 bit-exact on every platform (C89 implementations use unsigned intermediates). DIV
 truncates toward zero (the C99 rule; closes C89's implementation-defined gap);

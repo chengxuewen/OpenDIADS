@@ -47,6 +47,11 @@ one instance outright. Same core, per-persona instance counts.
 | signal array | persist | the scan-exchange medium itself (D28) |
 | `err` | latch | a faulted ctx runs no further pass; recovery = host re-load (cold restart) |
 
+**Home header (D38, 2026-12-10)**: this struct is declared in `opendiads_bc.h` -- the one
+include header (asm.c, vm.c, and the FFI all include exactly this). The layout is frozen
+ABI: append-only field evolution (new fields at the tail, e.g. the v2 watchpoint table);
+a reorder/removal is a minted decision plus a version bump.
+
 **Load API (D33, 2026-12-10)**: `odi_vm_load(code, code_len, signal, signal_count)` --
 the signal count is a host-passed parameter (the binding layer declares it, V5), never an
 image field; the loader recomputes the FNV-1a 32 `code_sum` and rejects on mismatch (six

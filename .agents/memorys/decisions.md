@@ -1149,3 +1149,32 @@ Community shape: IEC 61131-10 defines exactly this form (online read/force/write
 CODESYS ships the full triple; 61499 standardises the query/counter face.
 **Impact**: source-layout debug section gains the monitor-face block; observability skill
 cross-referenced; audit face noted for force/write provenance; core and contract untouched.
+
+## D38: Public C API face — one include header, ctx in bc.h, frozen layout with append-only ABI (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V15 = A).
+**Context**: two holes on the public API face. (1) `odi_vm_ctx`'s home header was never ruled:
+machine-model SS2 lists the fields but no header owns the declaration -- types.h (T4: minimal
+widths + odi_ts/odi_signal) and bc.h (T3: constants) both lack it, yet asm.c, vm.c, and the
+FFI all include one header; wrong home = a three-side rewrite. (2) The ABI line was never
+drawn: D34's ctx read/write primitives are direct field access, so the layout IS the ABI --
+which fields are frozen, and what v2 additions do to it, was unwritten.
+**Ruling**: the one-include-header rule wins: `opendiads_bc.h` (T3/R6/R7) owns the struct
+declarations -- `odi_vm_ctx`, `odi_ts`, `odi_signal`, and the fixed-width set move there;
+types.h dissolves into bc.h's minimal-width section (one header, no second include).
+`odi_vm_ctx` is a frozen-layout struct: the field list (reg pointer, pc, flags/Z, err,
+halted, breakpoint table, pause flag, signal pointer, code pointer, code_len, and the
+D33 load parameters' homes) is the ABI the D34 primitives touch directly -- FFI reads
+`ctx->pc` as an offset read. ABI evolution is append-only: new fields land at the tail
+(v2 watchpoint table), never reordered or removed; any reorder or removal is a minted
+decision plus a mirror-version bump. The compiler symbol table and debug info ride
+beside, never inside, this struct.
+**Why A over B/C**: putting the struct in types.h (B) breaks the single-header discipline
+R6/R7 already ruled and leaves the FFI including two headers; making ctx opaque (C)
+reverses D34's direct-field-access primitives into per-field getter/setter API bloat,
+kills the MCU GDB-stub's read-ctx-as-memory property, and turns a snapshot memcpy into
+per-field calls. Community convergence: QP/C's single umbrella header with public structs,
+the Linux uapi append-only discipline, and sqlite3's documented struct fields are the
+same shape; opaque handles belong to host-language-wrapper-first designs.
+**Impact**: contract SS4 gains the ABI-line paragraph; source-layout SS2/SS3 rewritten (bc.h
+owns structs; types.h content folded in); machine-model SS2 gains the home-header row.
+asm.c, vm.c, and the FFI include exactly one header from the day they are written.

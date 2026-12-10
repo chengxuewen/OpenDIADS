@@ -17,11 +17,15 @@
 
 ## 2. `include/opendiads_bc.h` (T3)
 
-The one header every side includes. Contents:
+The one header every side includes (D38: the single include -- asm.c, vm.c, FFI all
+include exactly this). Contents:
 
 - Opcode enum (`ODI_BC_OP_*`), matching contract §5.
 - Image layout constants (12-byte header fields).
 - Version constant (`ODI_BC_VERSION`).
+- The struct declarations (D38): `odi_vm_ctx` (frozen-layout ABI, append-only field
+  evolution), `odi_ts`, `odi_signal`, and the minimal fixed-width set with width
+  assertions (the former types.h content folded in).
 - Error codes (R5, re-zoned after D30): a separate number space from opcodes —
   `0x81-0x8F` load errors (loader rejects, ctx never enters run state; one per
   contract §6 rule 1-5) and `0xA1-0xAF` runtime faults (`ODI_BC_ERR_DIV_ZERO` D26,
@@ -36,16 +40,14 @@ The one header every side includes. Contents:
 Transcribed from the contract, not invented. Once it lands, the contract becomes a pointer
 and the header becomes the authority (T-3).
 
-## 3. `include/types.h` (T4)
+## 3. `include/types.h` (T4) — folded into `opendiads_bc.h` (D38)
 
-Minimal fixed-width types plus the two runtime structs:
-
-- Fixed-width set with compile-time width assertions
-  (`typedef char assert_x[(cond)?1:-1];`, whitepaper 4.3).
-- `odi_ts` — the timestamp type.
-- `odi_signal` — the signal slot.
-
-No `stdint.h` (C89 baseline). The widths are asserted, not assumed.
+The former minimal-width home is dissolved: the fixed-width set (with compile-time width
+assertions, `typedef char assert_x[(cond)?1:-1];`, whitepaper 4.3), `odi_ts`, and
+`odi_signal` live in `opendiads_bc.h` now -- one include header, no second include for
+any side. No `stdint.h` (C89 baseline). The widths are asserted, not assumed.
+`types.h` as a file may still exist as an internal convenience include of the umbrella,
+but the public face is bc.h alone.
 
 ## 4. `src/vm.c` (T5)
 
