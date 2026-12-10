@@ -1266,3 +1266,54 @@ compiled units). The whitepaper's own table is the A shape natively.
 **Impact**: architecture/source-layout gains the tiering note; backlog L row extended with
 the tier face (library link list + service registry); v2 load-error semantics for
 unregistered services noted in the V6 plane.
+
+## D42: CNC G-code — the sixth frontend into the same pipeline; motion = the V6 service plane + the cnc library; never an interpreter in the RTE (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V20 = A).
+**Context**: how G-code enters the RTE. The facts: the contract v1 has no motion
+semantics (8 opcodes, none motion); the whitepaper's library split already places CNC as
+libopendiads_rte_cnc.a ("motion planner + axis group"), a high-tier link item (D41:
+"a small MCU does not link cnc"); the CNC group is P3-deferred but the architecture face
+should be pinned now.
+**Ruling**: G-code is the sixth frontend (opendiads-gcode, D12 one-crate-per-language)
+compiling into the same pipeline: bytecode + motion-FB service calls (CALL/RET already
+reserved in the 0x50-0x6F segment, D30; the motion FB family joins the v2 backlog-H
+list). The motion library is the V6 service plane's motion family: axis positions and
+in-flight flags live in signal slots (value plane -- monitoring/binding/PID all free),
+the interpolator and axis group live in the host backend (hard-real-time host thread at
+10-20 kHz, outside the VM's pass cadence -- the D28 window bites naturally). Lookahead
+is purely host-side. G-code lands with v2/P3 -- v1 has none (consistent with the P3
+deferral). An interpreter inside the RTE (grbl-style, B) never happens: it would create
+a second VM inside the runtime ("one program" broken) and forfeit the toolchain
+infrastructure (diagnostics/goldens/DAP).
+**Why A over B/C**: grbl/Marlin are single-purpose-machine shapes (interpreter and
+interpolation fused, no PLC); LinuxCNC splits interpreter from motion core -- the
+industry-consensus separation, and the reference design already compiles languages to IR
+then motion calls (in-repo first-hand precedent). B duplicates the VM; C bypasses the
+bytecode entirely (second execution model, goldens/DAP/诊断 all forfeit).
+**Impact**: cnc/architecture notes; backlog H gains the motion-FB family; the gcode
+frontend was already in the crate map. v1 untouched.
+
+## D43: Multi-language bridge — host-side registered function table, the external-function FB family; core zero participation; distribution = amw-zenoh signal bridge (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V21 = A).
+**Context**: future soft-PLC integration with C/C++/Python/JS/Lua/C# for UE-blueprint-
+like graph logic and ROS-like distributed nodes (AI vision, perception, third-party
+libraries). The C89 core can never host an interpreter (no heap, ~20 KB, GJB/MISRA face).
+**Ruling**: the bridge shape is the third application of the TIMER precedent: an
+external-function FB family (v2, CALL targets resolving into a host-registered function
+table). State lives in signal slots; the service lives in the host process (Python/JS/
+Lua/C# engines are interchangeable personas behind the same registered-function
+protocol -- the D24 discipline applied to language engines). UE-blueprint graph logic =
+the 61499 FB network editor (D21/D25 already the node-graph face, Studio-owned);
+ROS-like distribution = amw-zenoh signal bridge (remote FB services as distributed
+signals); AI vision/perception = a host process writing detection results into signal
+slots (the V6 value plane consumed natively -- the program reads S[7] and reacts).
+Honest boundary: external-function calls are slow-ring/event-ring only -- a µs-ms
+host round-trip is forbidden inside the hard-real-time pass (the whitepaper's
+hard-RT-tier discipline mirrored at the call level).
+**Why A over B/C**: embedding an interpreter in the C89 core (B) violates the size/no-
+heap iron rules outright; JIT-direct FFI (C) puts unprovable timing into the RT ring.
+The registered-table shape is the four-way community convergence (ROS nodes, UE
+blueprint's UFUNCTION registry, CODESYS external libraries, FORTE communication FBs) --
+nobody puts the interpreter inside the real-time core.
+**Impact**: backlog H gains the external-function family; architecture note; the
+v2 CALL/RET face was already reserved (D30). v1 untouched.

@@ -64,6 +64,19 @@ The tier is declared in platform.yaml and generates the CMake link list (the D40
 single-source discipline applied to tiers). No #ifdef in the core (the Marlin lesson),
 no runtime dynamic loading (MCU reality + no-heap rule).
 
+CNC G-code (D42): the sixth frontend (opendiads-gcode) compiles into the same pipeline --
+bytecode + motion-FB service calls (CALL/RET reserved, D30). The motion library
+(libopendiads_rte_cnc.a) is the V6 service plane's motion family: axis positions and
+in-flight flags in signal slots, the interpolator/axis group in the host backend
+(hard-RT host thread, outside the VM pass cadence). No interpreter ever enters the RTE
+(grbl is a single-purpose shape; "one program" forbids a second VM).
+Multi-language bridge (D43): external-function FB family (v2, CALL targets into a
+host-registered function table) -- Python/JS/Lua/C# engines are interchangeable
+personas behind the same protocol; UE-blueprint graph logic = the 61499 FB network
+editor; ROS-like distribution = amw-zenoh signal bridge; AI vision = host process
+writing detection results into signal slots. Slow-ring/event-ring calls only -- never
+inside the hard-RT pass.
+
 Simulator persona (D24, ruled M4 = C): the simulator IS the same C89 core in a Rust host
 process — never its own engine. Its early-P1 form is the golden harness (the .hex/.in ->
 .expected CLI run IS a first simulation); its P1-exit form is the `opendiads-sim` host

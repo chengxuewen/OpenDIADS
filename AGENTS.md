@@ -90,6 +90,8 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D43: multi-language bridge — host function table, external-function FB family; slow-ring only (2026-12-10)
+- D42: CNC G-code — sixth frontend into the same pipeline; motion = V6 service plane + cnc library (2026-12-10)
 - D41: feature tiers — library trimming, service registry, platform.yaml declaration; no #ifdef (2026-12-10)
 - D40: config ergonomics — yaml single source, UI projection editor, template library (2026-12-10)
 - D39: simulator stack — native host P1, Renode steel-tier CI, process models; QEMU out (2026-12-10)
