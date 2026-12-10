@@ -1359,3 +1359,34 @@ Python perception node -> detection results into signal slots -> ST reacts) chai
 already-ruled faces end to end. **Impact**: architecture note; backlog H extended;
 v1/P1 code remains zero (the architecture face is pinned now, the code is P3-class).
 WebRTC/MediaServo integration is P3-class work alongside the CNC group.
+
+## D45: Plugin hosting — layered reuse: RT zero-plugin stands; bridge protocol = the D43 function table (unreplaceable); host layer = scene-dependent (crate-direct or ModuKit as an optional persona) (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V23 = A).
+**Context**: does OpenDIADS depend on ModuKit (the family OSGi-style bundle host: in-process
+cdylib + multi-process supervisor bundles, service registry, C-ABI-generated polyglot
+bindings, script hosts Lua/QuickJS/WASM, multi-process UI composition, WebRTC) for its
+plugin architecture, or build its own? The facts: the RT core is already ruled plugin-free
+(D41 library tiers, D43 language engines as host personas); D44 ruled the fusion cluster
+crate/process-shaped with no OSGi dynamic container.
+**Ruling**: three layers, each with its own answer. (1) RT face: zero plugins, zero
+dynamic loading -- already ruled, ModuKit irrelevant here. (2) Bridge protocol: the D43
+registered-function table IS the protocol layer and never changes -- any host (ModuKit
+included) sits behind it; a future container (celix, homegrown) replaces the host without
+touching the protocol (the D24 persona discipline applied to plugin hosts). (3) Host
+layer: scene-dependent. Simple scenes = crate-direct (each language engine wired by
+mlua/napi/ctypes direct dependencies -- no container, YAGNI); cockpit-class scenes
+(multi-process isolation + crash containment + multi-language bindings + script sandbox +
+UI composition + WebRTC) = ModuKit as an OPTIONAL host persona, imported at P3-class
+scene inception via the family-submodule discipline (R10 manual wiring, C2 gitlink pin).
+The mainline (P1/P2) never links ModuKit; the family project's health never gates the
+product line. ModuKit's own whitepaper positioning ("optional embed, not a do-it-all
+engine") is the same philosophy. Honest boundary: ModuKit's platforms are linux-64/
+win-64 -- macOS cockpit-class hosting needs its own evaluation (or the mac tier stays
+simulator-only without cockpit UI composition).
+**Why A over B/C**: full dependency (B) welds the family project's health, platform
+coverage, and release cadence into the product mainline and forces containerization on
+simple scenes; full self-build (C) rebuilds five hard problems (isolation, polyglot
+binding generation, script sandbox, UI composition, WebRTC streaming) the family already
+solved -- the reuse-first discipline exists to block exactly this.
+**Impact**: architecture note; 3rdparty README row annotated (P3-class optional persona);
+the D43/D44/D41 rulings untouched. P1/P2 code faces zero new dependency.

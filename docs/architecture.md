@@ -88,6 +88,16 @@ is not imported). The deployment is declared in deployment.yaml -- the third yam
 family member (project/platform/deployment). Physical e-stop is hard-wired, never
 through any bus; the soft e-stop rides the bridge as the highest-priority topic (D22).
 
+Plugin hosting (D45): three layers. The RT face is plugin-free (D41/D43 stand);
+the bridge protocol is the D43 registered-function table and never changes (any host
+sits behind it -- a future container replaces the host without touching the protocol);
+the host layer is scene-dependent: crate-direct for simple scenes (mlua/napi/ctypes as
+direct dependencies, no container), ModuKit as an optional host persona for
+cockpit-class scenes (multi-process isolation, polyglot bindings, script sandbox, UI
+composition, WebRTC -- imported at P3-class scene inception via the family-submodule
+discipline). The mainline never links ModuKit; the family project's health never gates
+the product line.
+
 Simulator persona (D24, ruled M4 = C): the simulator IS the same C89 core in a Rust host
 process — never its own engine. Its early-P1 form is the golden harness (the .hex/.in ->
 .expected CLI run IS a first simulation); its P1-exit form is the `opendiads-sim` host
