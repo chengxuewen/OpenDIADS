@@ -1,5 +1,8 @@
 # OpenDIADS Axis Group Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-19
 > Design goal: define axis group concepts for the motion planner layer — logical axis grouping, coordinate systems, homing sequence, soft limits, and backlash compensation
 > Dependencies: D10 HAL protocol primitives, D17 Config Barrier, `docs/modules/hal/hal-protocol-design.md`, `docs/modules/hal/io-mapping-design.md`

@@ -1,5 +1,8 @@
 # LD Editor Gap Analysis and Remediation Plan
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > OpenDIADS LD Editor — Gap analysis and evolution roadmap against mainstream industrial PLC IDEs
 >
 > **Generated**: 2026-08-07

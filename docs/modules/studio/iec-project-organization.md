@@ -1,5 +1,8 @@
 # IEC 61131-3 Project Organization Model (Cargo Model for IEC)
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 **Date**: 2026-08-07 | **Decision**: [D114](../../../.refinfo/weftik/.agents/memorys/decisions.md) (reference decision id; this repo has no D114) | **Plan**: reference-design plan path (`.sisyphus/plans/text-first-iec-editor/plan.md`, not in this repo; A1-A4 project foundation)
 
 > This document describes **source-level project organization** (how a project is laid out on disk, how the manifest expresses project identity).

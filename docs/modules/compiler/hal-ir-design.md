@@ -1,5 +1,8 @@
 # HAL IR — Intermediate Representation Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-16
 > Design goal: define the OpenDIADS HAL IR format — the stable interface between ST compiler output and the HAL Runtime
 > Depends on decisions: D10 (communication primitives), D12 (14-type system), D19 (FlatBuffers), D22 (compiler strategy), D24 (runtime FlatBuffers)

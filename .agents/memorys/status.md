@@ -9,7 +9,7 @@
 | Name | **OpenDIADS** — Open Distributed Industrial Automation Development System |
 | Chinese | 开源分布式工业自动化开发系统 <!-- c1:allow:trigger --> |
 | Tagline | *One program. Simulator and steel.* |
-| This repo | Main repo: Rust toolchain + host extensions (6 IEC 61131-3 compilers + G-code, dap-adapter, agent, runtime-client, amw-zenoh, modbus, hart) |
+| This repo | Main repo: Rust toolchain + host extensions (five IEC 61131-3 compilers + G-code (six frontends), dap-adapter, agent, runtime-client, amw-zenoh, modbus, hart, diag) |
 | Sibling | `OpenDIADS-RTE` — independent C89 runtime core repo (GJB 5369 + MISRA C:2004) |
 | Stack | Rust core; pixi + cargo primary, native + npm fallback |
 | Git | master; history via `git log` (volatile counts not recorded here) |
@@ -23,10 +23,10 @@ Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9
 Product plan of record: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
-Decisions D1-D46 minted in `.agents/memorys/decisions.md` (D16-D31: 2026-12-09
-architecture session; D32-D46 pass-boundary, load, debug, ring, monitor, API, simulator,
-config, tiers, CNC, language bridge, fusion, plugins, SDK: 2026-12-10; D23 supersedes
-D4's inline register file).
+Decisions D1-D47 minted in `.agents/memorys/decisions.md` (D16-D31: 2026-12-09
+architecture session; D32-D47 pass-boundary, load, debug, ring, monitor, API, simulator,
+config, tiers, CNC, language bridge, fusion, plugins, SDK, id registry: 2026-12-10;
+D23 supersedes D4's inline register file).
 
 ## Modules
 

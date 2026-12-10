@@ -1,5 +1,8 @@
 # OpenDIADS Interpolation Engine Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-19
 > Dependent decisions: D10 (communication protocol Signal/StreamChannel/RPC), D55 (G-code→HAL IR compilation strategy)
 > Design goal: define the chord segmentation algorithm for G2/G3 arc interpolation and helical interpolation, integrated with the G-code compiler pipeline

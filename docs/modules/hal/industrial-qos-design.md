@@ -1,5 +1,8 @@
 # OpenDIADS Industrial QoS Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-09
 > Design goal: define the `HalQoS` trait as the third pole of amw, unifying the three dimensions Deadline / Liveliness / Security Domain, on par with HalTransport / HalDiscovery
 

@@ -1,5 +1,8 @@
 # OpenDIADS Scan Barrier and Real-Time Synchronization Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-09
 > Design goal: industrial-grade I/O consistency — borrow the OpenPLC scan barrier, build it into the thread model, and do not expose it as a HAL protocol primitive
 

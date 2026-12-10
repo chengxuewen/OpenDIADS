@@ -1,5 +1,8 @@
 # OpenDIADS Config Barrier and LockLevel Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generation date: 2026-07-09
 > Design goal: allow runtime configuration changes under the premise of RT safety, without relying on developer discipline
 

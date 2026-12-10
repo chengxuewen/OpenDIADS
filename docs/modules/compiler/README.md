@@ -16,7 +16,7 @@ not summaries.
 
 | Item | Ruling | Decision |
 |---|---|---|
-| Six IEC 61131-3 compilers + G-code under `crates/` | yes | roadmap §6 |
+| Five IEC 61131-3 compilers + G-code (six frontends) under `crates/` | yes | roadmap §6 |
 | Output is L2 bytecode only; L1 never executes | yes | contracts §1 |
 | `project.yaml` single file + `includes` | F-4 | D2 |
 | v1 schema = five fields (name/version/opendiads_version/target.runtime/paths), no platform dimension | D31 | D31 |

@@ -1,5 +1,8 @@
 # OpenDIADS HAL Protocol Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generation date: 2026-07-09
 > Design goal: unify the native HAL protocol, so that later ports of LinuxCNC / OpenPLC / ROS2 / dora-rs functionality integrate natively
 

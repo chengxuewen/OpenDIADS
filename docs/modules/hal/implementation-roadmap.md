@@ -1,5 +1,8 @@
 # OpenDIADS HAL Phased Implementation Roadmap
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Split from docs/hal-detailed-design.md (2026-07-15)
 
 ## 14. Phased Implementation Roadmap

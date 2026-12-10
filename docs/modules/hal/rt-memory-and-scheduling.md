@@ -1,5 +1,8 @@
 # OpenDIADS Real-Time Memory and Schedulability Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-09
 > Design goal: zero heap allocation on the RT hot path + Rate Monotonic schedulability guarantees
 

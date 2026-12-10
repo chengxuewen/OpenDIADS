@@ -1,5 +1,8 @@
 # Agent Architecture Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 **Date**: 2026-07-24 | **Source**: historical reference corpus, sections 3 and 32
 
 ## Overview
@@ -65,7 +68,7 @@ matrix is the D24 five-platform form (bare-metal, FreeRTOS, Linux, Windows, macO
 ## References
 
 - Architecture spec: §3 opendiads-supervisor, §32 deployment forms, §31 platform adaptation
-- Decision: the Agent naming (historical reference id; the local ledger is D1-D25)
+- Decision: the Agent naming (historical reference id; the local ledger is D1-D47)
 
 ## Cross References
 - Hub platform: `docs/modules/hub/hub-architecture-design.md` — Agent connects to Hub (Field role) via Zenoh

@@ -1,5 +1,8 @@
 # Engineering Project Organization Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 **Date**: 2026-07-24 | **Source**: historical reference corpus, sections 18, 21
 
 ## Overview

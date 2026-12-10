@@ -1,5 +1,8 @@
 # OpenDIADS Runtime Hardware Requirements
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-15
 > Design goal: define the hardware requirement specifications for each module of the Runtime suite — three-tier profiles (minimum/recommended/certified), Linux kernel version constraints, the PREEMPT_RT enablement checklist, and hardware selection guidance
 

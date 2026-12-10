@@ -14,7 +14,7 @@
 | Peers | CODESYS, TwinCAT, Rockwell Studio 5000, Eclipse 4diac |
 | Language split | Rust toolchain (this repo) + C89 runtime (`OpenDIADS-RTE`, separate repo) |
 | Phase now | **P0, blocked**: the RTE submodule is not wired (S-1 manual) |
-| Landed today | agent-governance layer (2 commits), contract spec, this plan, RTE Phase-1 plan |
+| Landed today | agent-governance layer, contract spec (D26-D47 patched), crate map, reference profiles (7), this plan, RTE Phase-1 plan |
 
 ## 2. Positioning (F-3 = C)
 
@@ -82,7 +82,7 @@ the differentiating narrative sits in rows 3-6. So the phase plan below is order
 
 | # | Layer | Where it lives | Status |
 |---|---|---|---|
-| L1 | Toolchain (6 IEC compilers + G-code + DAP) | this repo, `crates/` | not started; the reference project has the algorithms |
+| L1 | Toolchain (5 IEC compilers + G-code + DAP) | this repo, `crates/` | not started; the reference project has the algorithms |
 | L2 | **Bytecode contract** (`opendiads_bc.h`) | RTE repo, frozen surface | spec written; header blocked on S-1 |
 | L3 | Runtime core (C89) | RTE repo | not started; C89-first (F-1=B) |
 | L4a | Linux / edge full runtime | RTE + this repo | not started |

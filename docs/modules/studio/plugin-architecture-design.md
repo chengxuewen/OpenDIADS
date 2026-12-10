@@ -1,5 +1,8 @@
 # OpenDIADS Studio Plugin Architecture Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > ⚠️ **Deprecated** — The PluginRegistry + CommandRegistry + PanelSystem + PlatformAdapter four-layer architecture described in this document has been superseded by the Tool+Slot+Mode architecture, which in turn has been superseded by the Eclipse Theia migration plan.
 >
 > **Successor document** (in the reference design's tree; no such path in this repo): the 2026-07-21 Studio Theia migration design

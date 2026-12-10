@@ -1,5 +1,8 @@
 # OpenDIADS HAL Error Model Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-15
 > Design goal: define the error classification, handling strategy, state machine transitions, and escalation path for HAL communication primitives, ensuring error handling is predictable, observable, and recoverable
 

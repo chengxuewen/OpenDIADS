@@ -1,5 +1,8 @@
 # OpenDIADS Runtime Observability Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-15
 > Design goal: Define a unified observability architecture for the Runtime's six modules (Agent/Runtime/Panel/Gateway/Remote/Edge) — health check endpoints, Prometheus metrics, structured logs, alert routing, and the AmwMetrics core structure
 

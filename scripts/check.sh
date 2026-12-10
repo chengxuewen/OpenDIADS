@@ -28,6 +28,7 @@ manifest
 license
 provenance
 memory-digest
+doc-recon
 cargo-check
 cargo-test
 cargo-lint
@@ -79,6 +80,7 @@ run_leg() {
     license) bash scripts/gate-license.sh && note "ok license" || note "FAIL license" ;;
     provenance) bash scripts/gate-provenance.sh && note "ok provenance" || note "FAIL provenance" ;;
     memory-digest) bash scripts/gate-memory-digest.sh && note "ok memory-digest" || note "FAIL memory-digest" ;;
+    doc-recon) bash scripts/gate-doc-recon.sh && note "ok doc-recon" || note "FAIL doc-recon" ;;
     cargo-check) leg_cargo_check ;;
     cargo-test) leg_cargo_test ;;
     cargo-lint) leg_cargo_lint ;;

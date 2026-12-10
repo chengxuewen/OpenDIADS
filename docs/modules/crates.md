@@ -15,7 +15,7 @@
 | L1 toolchain | `opendiads-ld` | LD → IL (P2+) | D12/D15 |
 | L1 toolchain | `opendiads-fbd` | FBD → IL (P2+) | D12/D15 |
 | L1 toolchain | `opendiads-sfc` | SFC → IL (P2+) | D12/D15 |
-| L1 toolchain | `opendiads-gcode` | G-code frontend (CNC group, P2+) | roadmap |
+| L1 toolchain | `opendiads-gcode` | G-code frontend (CNC group, P3 per D42) | roadmap, D42 |
 | L1 toolchain | `opendiads-bc` | contract constants + byte emission (reads `docs/contracts/opendiads-bc.md`) | T-2 layer 1 |
 | L2/L3 runtime | `opendiads-rte-sys` | generated raw FFI binding `opendiads_bc.h` (bindgen-generated, never hand-written — T-1) | T-2 layer 2 |
 | L2/L3 runtime | `opendiads-rte` | safe wrapper (ctx direct field access = offset reads, D38) | T-2 layer 3 |
@@ -40,7 +40,7 @@
   Rust via crates.io, dev tooling via DAP/LSP-speaking extensions; the version-alignment
   discipline (bc.h contract x crate semver x image magic) is law, details at the P2
   release batch.
-- Cross-platform hosting (Linux/macOS/Windows/Android): the Rust wrapper layer needs
+- Cross-platform hosting (Linux/macOS/Windows; Android/iOS are class-A host targets, not D24 shim ports): the Rust wrapper layer needs
   **zero change** per platform — each platform is a D24 shim (`ports/<plat>/plat.c`,
   compile-time-selected) plus a bindgen run under that platform's toolchain.
 - `opendiads-diag` naming note: "diag" over "log" because the crate's face is the

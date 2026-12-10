@@ -1403,7 +1403,7 @@ zenoh bridge (D44), and the crate map's rte/sim/diag/runtime-client (V16).
 **Ruling**: the SDK is dual-surface. The C surface: the RTE repo delivers as a CMake
 library with the three native consumption modes (a firmware team find_package's it and
 links). The Rust surface: the crate family ships on crates.io (semver discipline; the
-nine-name allocation was ruled at D9). The development surface: VS Code/Theia extensions
+nine-name allocation was ruled at R9 (D1 Addendum C)). The development surface: VS Code/Theia extensions
 speak DAP/LSP standards -- VS Code's native debug protocol IS DAP, so SDK users connect
 to the RTE debugger with zero extra protocol (the D34 bet pays out here). The joint-
 debugging face: one deployment.yaml declares N nodes + bridge topology + per-node DAP
@@ -1426,3 +1426,38 @@ C-surface rule.
 **Impact**: architecture + crates.md notes; backlog row for SDK examples + the version
 matrix details (P2 release batch, same point as the assembly layer). P1/P2 mainline code
 unchanged.
+
+## D47: Adjudication-id registry for the 2026-12 sessions — M/R/V id table, collision resolution, and the two homeless normative values homed in the contract (2026-12-10)
+**Status**: accepted (maintainer-ratified, expert-panel merge = A).
+**Context**: the 4-lens expert panel found one systemic defect: the architecture-session item
+ids (M1-M6, the debug/error-face R4/R5, the V-series) are cited as "ruled by" anchors in
+the repo's own ruling pages but were never minted into any ledger, with a triple id
+collision (governance-plan R4/R5 vs rte-phase1 R-4/R-5 vs session R4/R5). Separately, two
+normative value sets have no contract home: the error-code zones live only in a design doc
+(T-1 inverted: the copy exists, the authority does not), and the frozen ctx ABI field
+list lives only in D38's body. Plus two facts in circulation are wrong: "6 IEC
+compilers" (IEC 61131-3 defines five languages; the map is 5 IEC + G-code = 6 total) and
+"five load rules" (contract §6 has had six since D33).
+**Ruling**: three parts.
+(1) The session-id registry: this entry is the canonical home for the 2026-12-09/10
+architecture-session ids -- M1-M6 (module macro-adjudications), the session R4/R5
+(debug/error faces -- referenced in prose as R4/R5, distinct from rte-phase1 R-4/R-5 and
+governance-plan R4/R5), and the V-series (V1-V27 adjudications of this session, resolved
+in this ledger's D-entries). Citation rule: bare M/R/V ids in own ruling pages are
+provenance pointers to this entry; the DEEP anchor is the D-entry each resolved into.
+(2) The error-code table enters the contract (§6, after the rules): 0x81-0x8F load
+errors, one slot per §6 rule 1-6 (rule 6 = checksum mismatch, D33); 0xA1-0xAF runtime
+faults: DIV_ZERO (D26), WATCHDOG (D27), unknown-opcode. Numeric note (honest): these
+values sit numerically inside D30's v2 opcode segments -- the separation is C-type-level
+(distinct enums, distinct operands), not numeric; the "never confusable" claim is
+type-system-delivered.
+(3) The ctx ABI field list enters the contract (§4 table rows): err, halted, the D36
+breakpoint table, and the pause flag join the existing rows -- the frozen append-only
+ABI's enumeration now lives where the contract owns every normative value.
+**Why A**: the panel's HIGH findings were all one disease -- unminted ids and homeless
+values; the registry + contract homing cures the class, mechanical fixes cure the
+symptoms, and the doc-reconciliation gate leg vaccinates against recurrence (T-1's
+failure mode caught live twice this session).
+**Impact**: contract §4/§6 gain the tables; ~25 mechanical sites fixed; 23 ported files
+gain provenance headers; check.sh gains the doc-reconciliation leg (red/green observed);
+rte-plan gains the g003 and bad-checksum golden task rows.

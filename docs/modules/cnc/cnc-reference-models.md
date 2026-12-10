@@ -1,5 +1,8 @@
 # CNC Competitor Architecture Assessment and OpenDIADS Reference Model
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > **Document Nature**: OpenDIADS CNC subsystem architecture reference — architecture patterns extracted from 8 mainstream CNC/motion-control systems that have a direct mapping relationship to the HAL design
 > **Data Source**: All quoted from the original competitor-analysis documents under `docs/reference/`; contains no independent speculative data
 > **HAL Decision Mapping**: Every architecture feature is annotated with the corresponding OpenDIADS HAL design decision ID (D10/D11/D13/D17/D19/D24/D55)

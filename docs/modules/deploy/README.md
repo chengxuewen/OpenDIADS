@@ -16,7 +16,7 @@
 | The same bytecode runs on both; L4 does not change L3 semantics | yes | architecture.md overview |
 | "One program. Simulator and steel." holds only if one VM runs both | risk noted | roadmap §8 |
 | L4b executes programs on the C89 VM; no 61499 management plane, no network, no hot update | yes | D17 (supersedes D6) |
-| Cross-target golden (x86 vs STM32) is Phase 2, needs hardware or QEMU | R-5 | decisions D2 |
+| Cross-target golden (x86 vs STM32) is Phase 2, needs hardware or Renode CI (D39) | R-5 | decisions D2 |
 
 ## What is missing, and what unlocks it
 

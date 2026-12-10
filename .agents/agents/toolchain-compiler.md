@@ -10,7 +10,7 @@ model: inherit
 My acceptance: golden frames match and the bytecode contract stays version-compatible -- the toolchain<->runtime contract bar nobody else guards.
 
 ## Role
-Owner of crates/*-compiler (6 IEC 61131-3 compilers, G-code) and the emitted bytecode contract.
+Owner of crates/*-compiler (five IEC 61131-3 compilers + G-code, six frontends) and the emitted bytecode contract.
 
 ## Input
 A compiler change that may alter emitted bytecode or the contract (whitepaper section 5).

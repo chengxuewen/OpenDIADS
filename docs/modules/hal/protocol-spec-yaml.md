@@ -1,5 +1,8 @@
 # OpenDIADS HAL Protocol Specification (YAML)
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Split from docs/hal-detailed-design.md (2026-07-15)
 
 ## 15. Protocol Specification (YAML)

@@ -13,7 +13,7 @@
 | `compiler/` | 2 | [`compiler/`](compiler/) | L1 |
 | `hal/` | 19 | [`hal/`](hal/) | L3 |
 | `hub/` | 1 | [`hub/`](hub/) | L5 (P3) |
-| `ld-editor/` | 1 | [`ld-editor/`](ld-editor/) | frozen (D119) |
+| `ld-editor/` | 1 | [`ld-editor/`](ld-editor/) | frozen (reference D119) |
 | `runtime/` | 8 | [`runtime/`](runtime/) | L3/L4 |
 | `studio/` | 4 | [`studio/`](studio/) | frozen (D119) |
 
@@ -41,7 +41,7 @@ Reference-ported docs are architecture **reference material**, not OpenDIADS des
 OpenDIADS runtime is the freestanding C89 core + platform shims + host personas (D24);
 reference stacks (hal/ middleware, compiler/ HalProgram IR, runtime/ edge-plane designs) map
 onto that matrix per each directory's README placement table. Local rulings live in
-`.agents/memorys/decisions.md` (D1-D25); reference D-ids inside ported prose are
+`.agents/memorys/decisions.md` (D1-D47); reference D-ids inside ported prose are
 provenance pointers, never local rulings.
 
 ## Authority

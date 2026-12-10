@@ -24,7 +24,7 @@ patterns:
 - Immediates are `i16`, little-endian, low byte first.
 - Jump targets are `u16` instruction indices, little-endian.
 
-The loader enforces its five load rules exactly as contract §6 states them (no second
+The loader enforces the six load rules exactly as contract §6 states them, incl. rule 6 = checksum (D33; no second
 copy here, T-1; the rule list is normative and v1-scoped).
 
 ## 3. Why four arithmetic ops share one opcode

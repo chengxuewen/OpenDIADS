@@ -1,5 +1,8 @@
 # Panel Architecture Design (Contract Reference — former OpenDIADS AUDEDeck)
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > ⛔ **D117 (2026-09-23)**: This document is a **contract-side** document. AUDEDeck and the Studio HMI designer have been removed from the repository; the Panel implementation is maintained by an **external project**, and this document serves as its implementation reference. The contract-side constraint on this repository is in `openspec/specs/hmi-spec.md` (IPC 0x16/0x17/0x18 + Config Barrier + Role::Hmi).
 
 **Generated**: 2026-07-19

@@ -1,5 +1,8 @@
 # OpenDIADS Runtime Upgrade Strategy
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-15
 > Design goal: Define the full-chain Runtime upgrade mechanism without interrupting production operation — from FlatBuffers schema changes, YAML config migration, Runtime hot-swap, Agent brownout mode, device firmware OTA, through to rollback strategy. A unified SemVer contract across the whole chain.
 

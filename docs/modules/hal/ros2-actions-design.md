@@ -1,5 +1,8 @@
 # OpenDIADS ROS2 Actions Mapping Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-09
 > Design goal: implement ROS2 Action semantics by composing the existing three primitives (RPC + StreamChannel + Signal), without introducing a fourth primitive
 

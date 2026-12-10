@@ -1,4 +1,4 @@
-# Studio — frozen (D119)
+# Studio — frozen (reference D119)
 
 > Status: reference ported, frozen with the IDE route (D119). Reference only.
 

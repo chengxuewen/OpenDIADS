@@ -13,7 +13,7 @@
 | `src/sched.c` | T6 | cycle scheduler skeleton |
 | `src/hal.c` | T7 | in-process signal array backend |
 | `tools/asm.c` | T8 | C89 assembler, host-only (R-4) |
-| `ports/<plat>/plat.c` | T-9+ | platform shim, one per platform (D24): init, clock/tick, signal-backend hooks; compile-time-selected, never a function-pointer table |
+| `ports/<plat>/plat.c` | D24 | platform shim, one per platform (D24): init, clock/tick, signal-backend hooks; compile-time-selected, never a function-pointer table |
 
 ## 2. `include/opendiads_bc.h` (T3)
 
@@ -28,7 +28,7 @@ include exactly this). Contents:
   assertions (the former types.h content folded in).
 - Error codes (R5, re-zoned after D30): a separate number space from opcodes —
   `0x81-0x8F` load errors (loader rejects, ctx never enters run state; one per
-  contract §6 rule 1-5) and `0xA1-0xAF` runtime faults (`ODI_BC_ERR_DIV_ZERO` D26,
+  contract §6 rule 1-6, incl. the checksum mismatch) and `0xA1-0xAF` runtime faults (`ODI_BC_ERR_DIV_ZERO` D26,
   `ODI_BC_ERR_WATCHDOG` D27, unknown-opcode hit). The gap keeps error and opcode
   literals never confusable (opcode space per D30 owns 0x00-0xFF in its own map;
   error codes live in their own enum). Single-value `odi_err` in ctx: first fault

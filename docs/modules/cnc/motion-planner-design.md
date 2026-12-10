@@ -1,5 +1,8 @@
 # OpenDIADS Motion Planner (Motion Planner) Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-19
 > Dependent decisions: D10 (communication protocol Signal/StreamChannel/RPC), D13 (hybrid thread scheduling), D17 (Config Barrier + LockLevel), D55 (G-code→HAL IR compilation strategy)
 > Design goal: decompose the G1 target position into per-cycle position increments, and complete velocity-controlled motion from start to end within hundreds of scan cycles

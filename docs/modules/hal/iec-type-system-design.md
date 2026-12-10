@@ -1,5 +1,8 @@
 # OpenDIADS HAL Type System: IEC 61131-3 Type Mapping
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generation date: 2026-07-09
 > Design goal: fully map IEC 61131-3 types to OpenDIADS HAL, with reasonable trade-offs for text/temporal types
 

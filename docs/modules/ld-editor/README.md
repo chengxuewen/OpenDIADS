@@ -1,4 +1,4 @@
-# LD Editor — frozen (D119)
+# LD Editor — frozen (reference D119)
 
 > Status: reference ported, frozen with the Studio route (D119). Reference only.
 

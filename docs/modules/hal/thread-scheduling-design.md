@@ -1,5 +1,8 @@
 # OpenDIADS Thread Scheduling Model Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-09
 > Design goal: fuse the LinuxCNC function list + the ROS2 control pipeline + the OpenPLC scan barrier + dora-rs event-driven model into a unified model of industrial deterministic scheduling
 

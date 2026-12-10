@@ -2,8 +2,8 @@
 
 **Project**: OpenDIADS — Open Distributed Industrial Automation Development System
 **Tagline**: *One program. Simulator and steel.*
-**Repo role**: main repo = Rust toolchain + host extensions (6 IEC 61131-3 compilers + G-code, dap-adapter, agent,
-runtime-client, amw-zenoh, modbus, hart). The C89 runtime core is the independent `OpenDIADS-RTE` repo.
+**Repo role**: main repo = Rust toolchain + host extensions (five IEC 61131-3 compilers + G-code (six frontends), dap-adapter, agent,
+runtime-client, amw-zenoh, modbus, hart, diag). The C89 runtime core is the independent `OpenDIADS-RTE` repo.
 
 ## STRUCTURE
 
@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D47: adjudication-id registry — M/R/V session table, error-code table homed in contract, ctx rows (2026-12-10)
 - D46: SDK face — dual-surface delivery, DAP/LSP extensions, version-alignment discipline (2026-12-10)
 - D45: plugin hosting — layered reuse: protocol fixed (D43 table), host scene-dependent, ModuKit optional (2026-12-10)
 - D44: fusion integration — FB network + dual-plane zenoh bridge, deployment.yaml, ring diag aggregation (2026-12-10)

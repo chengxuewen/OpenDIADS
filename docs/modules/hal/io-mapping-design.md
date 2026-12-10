@@ -1,5 +1,8 @@
 # OpenDIADS I/O Mapping Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generation date: 2026-07-09
 > Design goal: an I/O mapping system with logical-physical separation, supporting MODBUS / EtherCAT / PROFINET / CANopen and other fieldbuses
 

@@ -57,6 +57,10 @@ offset  size  field
 | Zero flag `Z` | single flag, written by `CMP` only |
 | Halt | `HALT` opcode, or `pc` leaving `[0, code_len/4)` |
 | Iteration | `odi_vm_step` executes one instruction; no recursion (GJB 5369) |
+| `err` | single-value error enum, latch (D32): first fault freezes the ctx |
+| `halted` | pass-boundary flag (D32) |
+| Breakpoint table | 8-slot u16 pc table in ctx, host-written (D36) |
+| Pause flag | ctx flag; a paused VM stops at the pass boundary (D36) |
 
 Register type is `i32` in Phase 1. `f32`/`f64` registers need a tagged or banked register
 file and are Phase 2.
@@ -103,7 +107,6 @@ them.
 
 ## 5. Opcode table (v1 base set, family-segmented per D30)
 
-`| opcode | name | operands | meaning |`
 
 | opcode | name | family | operands | meaning |
 |---|---|---|---|---|
@@ -172,6 +175,18 @@ Rule violations are load errors, not silent no-ops (no `alloc`/`free` pairing, n
 pointers across functions; see whitepaper section 4.4). A rejected load leaves the ctx
 un-entered into run state.
 
+Error codes (D47; the normative table — previously a design-doc copy):
+
+| Zone | Code | Meaning |
+|---|---|---|
+| 0x81-0x8F | `ODI_BC_ERR_LOAD` + rule index | load errors: one slot per rule 1-6 above (rule 6 = checksum mismatch, D33) |
+| 0xA1 | `ODI_BC_ERR_DIV_ZERO` | runtime fault: division by zero (D26) |
+| 0xA2 | `ODI_BC_ERR_WATCHDOG` | runtime fault: single-pass watchdog timeout (D27) |
+| 0xA3 | `ODI_BC_ERR_OP_UNKNOWN` | runtime fault: unknown opcode at execution |
+
+Numeric note: these values sit numerically inside D30's v2 opcode segments — the
+separation is C-type-level (distinct enums, distinct operand shapes), not numeric.
+
 ## 7. Golden frame format
 
 A golden case is four files sharing a stem:
@@ -186,7 +201,7 @@ A golden case is four files sharing a stem:
 The `.hex` file is ASCII hex, one instruction per line, 4 bytes per line, no `0x` prefix:
 
 ```
-4f 44 01 00 LL LL LL LL <code_sum 4 bytes>   <- header line (LL = code_len, little-endian; 24 here is the worked example's, 0x20 in section 8)
+4f 44 01 00 LL LL LL LL <code_sum 4 bytes>   <- header line (LL = code_len, little-endian; 0x20 in section 8)
 01 00 05 00                                  <- instruction 0
 ...
 ```

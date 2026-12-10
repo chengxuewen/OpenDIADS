@@ -1,5 +1,8 @@
 # Recipe Management Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 **Date**: 2026-07-24 | **Source**: `robotics-architecture-design.md (internal archive not published; executable intent see decisions.md D77-D91)` §25
 
 ## Overview

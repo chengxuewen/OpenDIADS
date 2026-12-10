@@ -12,7 +12,7 @@ Two repositories, one contract between them:
 ```
 OpenDIADS (this repo, Rust)            OpenDIADS-RTE (separate repo, C89)
   L1 toolchain: 6 IEC 61131-3           L3 runtime core: register VM
-     compilers + G-code + DAP             cycle/event scheduler, HAL, AMW
+     5 IEC compilers + G-code + DAP             cycle/event scheduler, HAL, AMW
   L5 host extensions: modbus,           L4a/L4b: Linux/edge + MCU/RTOS
      hart, zenoh, agent                  include/opendiads_bc.h  <-- the hub (L2)
                     \                       /
@@ -112,7 +112,7 @@ CMake (whitepaper 8.2: the two tracks are never forced together).
 
 SDK face (D46): dual-surface delivery. The C surface is the RTE repo as a CMake library
 (three native consumption modes -- find_package and friends); the Rust surface is the
-crate family on crates.io (semver; the D9 name allocation). VS Code/Theia extensions
+crate family on crates.io (semver; the R9 name allocation (D1 Addendum C)). VS Code/Theia extensions
 speak DAP/LSP standards -- VS Code's native debug protocol is DAP, so SDK users connect
 to the RTE debugger with zero extra protocol. Joint debugging: one deployment.yaml
 declares N nodes + bridge topology + per-node DAP endpoints; runtime-client issues

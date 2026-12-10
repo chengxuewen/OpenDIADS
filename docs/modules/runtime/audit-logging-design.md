@@ -1,5 +1,8 @@
 # OpenDIADS Runtime Audit Log Persistence Design
 
+> Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+
+
 > Generated: 2026-07-20
 > Design goal: build a persistent audit log system on top of the existing InMemoryAuditLog to meet IEC 62443 tamper-resistance requirements
 > Related design: [IPC security design](./ipc-security-design.md) §6, D17 Config Barrier, D46 error model

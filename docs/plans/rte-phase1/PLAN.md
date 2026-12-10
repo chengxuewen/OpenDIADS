@@ -57,6 +57,8 @@ T2  submodule      maintainer: push first commit, submodule add    blocked on ma
   +-> T8  tools/asm.c              C89 assembler, host-only
   +-> T9  tests/golden/g001_*      if/while case (R-3)
   +-> T10 tests/golden/g002_*      signal read + write case (R-10)
++-> T10a tests/golden/g003_*     multi-pass case (D32): run twice, registers survive, pc re-enters 0
++-> T10b tests/golden/gneg_checksum  negative case (D33): flipped code byte MUST reject at load
   +-> T11 check.sh                 three-part gate (R-2)
   +-> T12 CMakeLists.txt           minimal standalone (R-9)
   +-> T13 compliance probe         cppcheck + gcov feasibility page (R-11)
@@ -99,7 +101,7 @@ They are two views of one budget, which is why both exist.
 | Rust emitter (`opendiads-bc`) | No consumer until Phase 2 contract alignment; writing it now is the double-write T-1 forbids. |
 | `opendiads-rte-sys` + wrapper | Bound after `vm.c` reaches the R-10 completion line, so the API is not frozen by an unwritten implementation (T-2). |
 | 61499, zenoh, fleet management | F-3: positioning commitment, not Phase-1 deliverable. |
-| Cross-target golden (x86 vs STM32) | R-5: needs hardware or QEMU; Phase 2. |
+| Cross-target golden (x86 vs STM32) | R-5: needs hardware or Renode CI; Phase 2 (D39). |
 | `sched.c` event tier, WCET annotations | R-10 only asks for a cycle scheduler skeleton. |
 | MISRA/GJB commercial toolchain | R-11 produces feasibility evidence, not a compliance gate. |
 | Install / package config (`find_package`, `FetchContent`) | R-9: no consumer in Phase 1. |
