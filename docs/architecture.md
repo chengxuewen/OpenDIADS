@@ -110,6 +110,16 @@ discipline, mainline health not keyed to family); the thin-handwritten-CMake fir
 (iceoryx2 cmake-modules precedent) is the default. The RTE repo keeps its standalone
 CMake (whitepaper 8.2: the two tracks are never forced together).
 
+SDK face (D46): dual-surface delivery. The C surface is the RTE repo as a CMake library
+(three native consumption modes -- find_package and friends); the Rust surface is the
+crate family on crates.io (semver; the D9 name allocation). VS Code/Theia extensions
+speak DAP/LSP standards -- VS Code's native debug protocol is DAP, so SDK users connect
+to the RTE debugger with zero extra protocol. Joint debugging: one deployment.yaml
+declares N nodes + bridge topology + per-node DAP endpoints; runtime-client issues
+deploy/pause/resume/force. Multi-language: one thin binding layer per language (zenoh's
+delivery shape). The version-alignment discipline: bc.h contract version x crate semver
+x image magic align (details with the P2 release batch; law now).
+
 Simulator persona (D24, ruled M4 = C): the simulator IS the same C89 core in a Rust host
 process — never its own engine. Its early-P1 form is the golden harness (the .hex/.in ->
 .expected CLI run IS a first simulation); its P1-exit form is the `opendiads-sim` host

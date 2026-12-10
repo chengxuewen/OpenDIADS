@@ -23,7 +23,7 @@
 | L5 host | `opendiads-dap-adapter` | DAP control plane for Theia/IDE tier | D34 |
 | L5 host | `opendiads-diag` | diagnostics + drain: ring drain to text/JSON, err/ctx post-mortem reads, audit trail for force/write (D37) | V14, D32/D35/D37 |
 | L5 host | `opendiads-agent` | agent extension | AGENTS.md repo role |
-| L5 host | `opendiads-runtime-client` | runtime client extension | AGENTS.md repo role |
+| L5 host | `opendiads-runtime-client` | runtime client extension -- the SDK command face: deploy/pause/resume/force over the D44 bridge (D46) | AGENTS.md repo role, D46 |
 | L5 host | `opendiads-amw-zenoh` | zenoh-backed AMW extension | AGENTS.md repo role |
 | L5 host | `opendiads-modbus` | Modbus protocol extension | AGENTS.md repo role |
 | L5 host | `opendiads-hart` | HART protocol extension | AGENTS.md repo role |
@@ -36,6 +36,10 @@
 - Dependency edges: every compiler crate depends on `opendiads-bc`; `opendiads-rte-sys`
   depends on bindgen + the header (bind, never mirror — T-1); `opendiads-rte` wraps
   `rte-sys`; L5 crates stay independent of each other.
+- The SDK is dual-surface (D46): C via the RTE repo's three CMake consumption modes,
+  Rust via crates.io, dev tooling via DAP/LSP-speaking extensions; the version-alignment
+  discipline (bc.h contract x crate semver x image magic) is law, details at the P2
+  release batch.
 - Cross-platform hosting (Linux/macOS/Windows/Android): the Rust wrapper layer needs
   **zero change** per platform — each platform is a D24 shim (`ports/<plat>/plat.c`,
   compile-time-selected) plus a bindgen run under that platform's toolchain.

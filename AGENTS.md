@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D46: SDK face — dual-surface delivery, DAP/LSP extensions, version-alignment discipline (2026-12-10)
 - D45: plugin hosting — layered reuse: protocol fixed (D43 table), host scene-dependent, ModuKit optional (2026-12-10)
 - D44: fusion integration — FB network + dual-plane zenoh bridge, deployment.yaml, ring diag aggregation (2026-12-10)
 - D43: multi-language bridge — host function table, external-function FB family; slow-ring only (2026-12-10)

@@ -1390,3 +1390,39 @@ binding generation, script sandbox, UI composition, WebRTC streaming) the family
 solved -- the reuse-first discipline exists to block exactly this.
 **Impact**: architecture note; 3rdparty README row annotated (P3-class optional persona);
 the D43/D44/D41 rulings untouched. P1/P2 code faces zero new dependency.
+
+## D46: SDK face — dual-surface delivery: the C library (three CMake consumption modes) + the Rust crate family; VS Code/Theia extensions ride DAP/LSP standards; the version-alignment discipline (2026-12-10)
+**Status**: accepted (maintainer-ratified, adjudication V24a = A).
+**Context**: OpenDIADS will be consumed as an SDK by third-party projects (multi-node
+development, joint debugging, 61499 online debugging, program push, remote start/stop,
+VS Code debugging, polyglot calls) -- the ROS-shaped capability set without ROS ecosystem
+membership. Nearly all faces are already-ruled composites: bc.h single header + bindgen
+(T-1/T-2), the whitepaper 8.2 three CMake consumption modes (add_subdirectory /
+find_package / FetchContent), the DAP debug stack (D34/D36/D37), deployment.yaml + the
+zenoh bridge (D44), and the crate map's rte/sim/diag/runtime-client (V16).
+**Ruling**: the SDK is dual-surface. The C surface: the RTE repo delivers as a CMake
+library with the three native consumption modes (a firmware team find_package's it and
+links). The Rust surface: the crate family ships on crates.io (semver discipline; the
+nine-name allocation was ruled at D9). The development surface: VS Code/Theia extensions
+speak DAP/LSP standards -- VS Code's native debug protocol IS DAP, so SDK users connect
+to the RTE debugger with zero extra protocol (the D34 bet pays out here). The joint-
+debugging face: one deployment.yaml declares N nodes + bridge topology + per-node DAP
+endpoints; runtime-client issues deploy/pause/resume/force (push/start-stop/force =
+the D44 bridge + D37 monitor + D36 mechanism chained). Multi-language: one thin binding
+layer per language (C and Rust native; Python/JS thin layers -- the zenoh delivery shape,
+not a unified binding framework). The ONE new face this ruling adds: the version-alignment
+discipline -- bc.h contract version x crate semver x image magic version align as a
+rule (details land with the P2 release batch; the discipline is law now). SDK examples +
+bindings are the main repo's first real C consumer -- the polyglot assembly layer lands
+with them (V25/V26 note).
+**Why A over A'/B/C**: full deferral (A') leaves the shape vacuum right where the
+crates.io names must be allocated (D9) and gives SDK examples no reference; a ROS-style
+distro (B) welds users into the ROS world (we interop with ROS2 over zenoh, we do not
+join it) and double-stacks package managers against the ruled pixi track; a git-
+submodule SDK (C) ships no version isolation (users ride HEAD). Community convergence:
+zenoh's own delivery shape (crate + C/Python/JS layered bindings + standard protocol
+interfaces) is the integrated-party shape; the whitepaper's three modes are the native
+C-surface rule.
+**Impact**: architecture + crates.md notes; backlog row for SDK examples + the version
+matrix details (P2 release batch, same point as the assembly layer). P1/P2 mainline code
+unchanged.

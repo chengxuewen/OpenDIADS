@@ -42,6 +42,7 @@
 | K | Log container selection | the ring-drain container for shareable session logs: MCAP interop (Foxglove ecosystem) vs ULog-style self-describing stream vs minimal text/JSON; the five reference profiles (ulog/rtedbg/trice/mcap/blackbox) are the comparison set | when a consumer exists (P2 panel/Foxglove need) |
 | L | platform.yaml schema | the custom-PLC architecture/resource face (cpu tier, memory, watchdog budget, signal count -- profile-shaped, D31 project.yaml's sibling) + the D41 feature-tier face (library link list vm/sched/hal/cnc/amw/map/fb + FB-service registry declaration); consumers: Renode repl generation, sim resource limiting, CMake preset/link list, deploy artifacts | with the P2 simulator work (Renode backend + process models) |
 | M | Template library + form editor | out-of-box config templates (STM32-PLC/Linux-edge/simulator-default tiers) + the Studio schema-generated form editor writing the same yaml (D40 projection: single source, UI never a second truth) | P2 Studio batch |
+| N | SDK examples + version matrix | the D46 landing batch: C/Python/JS SDK examples against the RTE library (the main repo's first C consumer -- the polyglot assembly layer lands with them, V25/V26) + the version-alignment details (bc.h contract x crate semver x image magic) | P2 release batch |
 
 (A-D re-listed batches already recorded in the Done anchor above; removed 2026-12-09,
 doc-audit, to stop re-proposing landed work. MISRA/JGB typo fixed in the same pass.)
