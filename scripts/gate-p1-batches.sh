@@ -89,7 +89,10 @@ leg_p1_1_bytecode() {
   fi
   local hdr ctr crate rc=0
   hdr=$(grep -cE '^#define ODI_BC_OP_' "$RTE/include/opendiads_bc.h")
-  ctr=$(grep -cE '\| 0x[0-9A-F]+ \| `ODI_BC_OP_' docs/contracts/opendiads-bc.md)
+  # The contract table is | 0x10 | `LOAD` | `ODI_BC_OP_LOAD` | ... so anchor on the
+  # identifier cell, not on the opcode column (a regex on 0x.. alone matches 0 rows
+  # and would make this leg vacuously red-or-green).
+  ctr=$(grep -cE '^\| 0x[0-9A-F]+ \| `[A-Z]+` \| `ODI_BC_OP_[A-Z]+`' docs/contracts/opendiads-bc.md)
   crate=$(grep -rcE 'ODI_BC_OP_' crates/opendiads-bytecode/src 2>/dev/null | awk -F: '{s+=$2} END{print s+0}')
   [ "$hdr" -eq 7 ] && [ "$ctr" -eq 7 ] && [ "$crate" -ge 7 ] \
     && say "ok   p1-1 opcode triple agrees (header=$hdr contract=$ctr crate>=$crate)" \
