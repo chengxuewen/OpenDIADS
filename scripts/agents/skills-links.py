@@ -57,6 +57,55 @@ def _frontmatter(path):
     return fm
 
 
+# YAML double-quoted escapes (yaml.org/spec/1.2.2/#57-escaped-characters). Anything else
+# after a backslash is a parse error for a strict YAML reader -- which is what the host is.
+_DQ_ESCAPES = set('0abtnvfre "/\\N_LP \
+xU')
+
+
+def _strict_errors(text):
+    """Frontmatter errors a strict YAML reader rejects but the lenient regex above accepts.
+
+    Covers the shapes this repo writes: single-line `key: value` with a bare, single- or
+    double-quoted value, optionally followed by a comment. Not a YAML parser.
+    """
+    import re
+
+    m = re.match(r"^---\s*\n(.*?)\n---", text, re.S)
+    if not m:
+        return ["no `---` frontmatter block"]
+    errors = []
+    for line in m.group(1).splitlines():
+        km = re.match(r"^([a-zA-Z_-]+):\s*(.*)$", line)
+        if not km or not km.group(2):
+            continue
+        key, val = km.group(1), km.group(2)
+        if val[0] not in "\"'":
+            continue
+        quote = val[0]
+        body = val[1:]
+        i = 0
+        closed = False
+        while i < len(body):
+            c = body[i]
+            if quote == '"' and c == "\\":
+                if i + 1 >= len(body) or body[i + 1] not in _DQ_ESCAPES:
+                    errors.append("%s: invalid escape `\\%s` in a double-quoted value"
+                                  % (key, body[i + 1] if i + 1 < len(body) else ""))
+                i += 2
+                continue
+            if c == quote:
+                if quote == "'" and body[i + 1:i + 2] == "'":
+                    i += 2
+                    continue
+                closed = True
+                break
+            i += 1
+        if not closed:
+            errors.append("%s: unterminated %s-quoted value" % (key, "double" if quote == '"' else "single"))
+    return errors
+
+
 def _triggers_owners(text):
     """Extract the owning skill of each TRIGGERS table row (the backticked cell before the hand-off)."""
     owners = []
@@ -79,6 +128,9 @@ def _check(cfg):
     findings = 0
     for name in names:
         fm = _frontmatter(os.path.join(root, name, "SKILL.md"))
+        for err in _strict_errors(ac.read_text(os.path.join(root, name, "SKILL.md"))):
+            # A strict YAML reader (the host) drops the whole skill on these; PIT-11.
+            print("%s: %s/SKILL.md %s" % (PREFIX, name, err)); findings += 1
         if not fm.get("name"):
             print("%s: %s/SKILL.md missing `name:`" % (PREFIX, name)); findings += 1
         elif fm["name"] != name:

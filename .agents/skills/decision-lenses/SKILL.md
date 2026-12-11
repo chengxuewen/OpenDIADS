@@ -1,6 +1,6 @@
 ---
 name: decision-lenses
-description: "Three lenses are ALWAYS ON whenever options are presented for a choice: community/mainstream practice (with an evidence-caliber column), long-term evolution across version horizons, and the most-reasonable-option stand. Use when the user says '社区\主流项目做法?', '长远考虑', '最合理优雅方案?' or 'community practice', 'long-term', 'most reasonable option', or when any A/B/C option set is presented for a ruling." # c1:allow:trigger
+description: "Three lenses are ALWAYS ON whenever options are presented for a choice: community/mainstream practice (with an evidence-caliber column), long-term evolution across version horizons, and the most-reasonable-option stand. Use when the user says '社区/主流项目做法?', '长远考虑', '最合理优雅方案?' or 'community practice', 'long-term', 'most reasonable option', or when any A/B/C option set is presented for a ruling." # c1:allow:trigger
 ---
 
 # decision-lenses — The Three Default Lenses on Any Option Set

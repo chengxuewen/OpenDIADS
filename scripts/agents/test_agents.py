@@ -113,6 +113,28 @@ class GeneratorTest(unittest.TestCase):
         # websearch allowlist survives, disabled
         self.assertEqual(mcp.get("websearch", {}).get("enabled"), False)
 
+    # 5. strict frontmatter (PIT-11) --------------------------------------
+    # A strict YAML reader (the host) drops a skill whose double-quoted value carries an
+    # invalid escape; the lenient regex used to pass it, so the gate was green while the
+    # host silently skipped the skill.
+    def test_invalid_escape_in_frontmatter_is_red(self):
+        skill = os.path.join(self.tmp, ".agents", "skills", "skill-router", "SKILL.md")
+        with open(skill, encoding="utf-8") as fh:
+            original = fh.read()
+        # A backslash before an ordinary letter is an invalid YAML double-quoted escape --
+        # the shape that shipped in PIT-11 (a Windows-style separator inside a trigger phrase).
+        # Escapes like \b or \n are valid, so the letter must be one YAML does not define.
+        broken = original.replace('description: "', 'description: "a \\q path ', 1)
+        self.assertNotEqual(broken, original, "fixture must have changed the file")
+        with open(skill, "w", encoding="utf-8") as fh:
+            fh.write(broken)
+        out = self._cli("check")
+        self.assertEqual(out.returncode, 1, "invalid escape must be red:\n" + out.stdout)
+        self.assertIn("invalid escape", out.stdout)
+        with open(skill, "w", encoding="utf-8") as fh:
+            fh.write(original)
+        self.assertEqual(self._cli("check").returncode, 0, "restored tree must be green")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

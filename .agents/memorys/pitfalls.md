@@ -160,3 +160,26 @@
   ends with S[0] == 0.
 - **Forbidden**: treating `resume` as "run past this breakpoint once"; it only clears the
   pause flag.
+
+## PIT-11: a lenient frontmatter regex let a skill through that the host then dropped (2026-12-11)
+
+- **Symptom**: `decision-lenses` passed `gate-skills` and the full local gate, yet the host
+  never listed it as an available skill. The host log showed `skills rescanned` for the file
+  and nothing after. The three skills landed in the same commit all loaded.
+- **Root cause**: the skill's frontmatter had a double-quoted `description:` containing a
+  bare backslash (a `\` used as a separator inside a trigger phrase). In a YAML
+  double-quoted scalar a backslash starts an escape, and `\` before an ordinary character
+  is a parse error. The host is a strict YAML reader, so it rejected the whole file.
+  `skills-links.py` read frontmatter with a per-line regex and `strip('"')`, which accepts
+  any bytes: the gate measured "a description exists", not "the host can parse this".
+- **Solution**: replace the backslash with `/` in the description. Add `_strict_errors()`
+  to `skills-links.py`, which rejects invalid escapes and unterminated quoted values, and
+  call it from `_check`. Cover it with `test_invalid_escape_in_frontmatter_is_red`.
+- **Verification**: `python3 scripts/agents/skills-links.py check` prints
+  `invalid escape` and exits 1 when the broken file from commit `bdda951` is planted, and
+  exits 0 with `33 skill(s), 0 finding(s)` once the fix is restored.
+  `python3 scripts/agents/test_agents.py` reports `Ran 5 tests ... OK`.
+- **Forbidden**: writing a `\` inside a double-quoted frontmatter value; trusting a green
+  `gate-skills` as proof that the host loaded a skill. When a skill does not show up, read
+  the host log (`skills rescanned` with no load following) and parse the frontmatter with a
+  strict reader before anything else.
