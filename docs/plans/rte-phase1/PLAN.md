@@ -212,6 +212,10 @@ MC/DC) + the licensing question handed to the P2-opening adjudication (D52).
 | `sched.c` event tier, WCET annotations | R-10 only asks for a cycle scheduler skeleton. |
 | MISRA/GJB commercial toolchain | R-11 produces feasibility evidence, not a compliance gate. |
 | Install / package config (`find_package`, `FetchContent`) | R-9: no consumer in Phase 1. |
+| Image format v2: task-table byte layout, checksum coverage, full load rules | D79 lands the table in two steps; the byte layout follows the in-memory table. Unlock: the scheduler's first step runs. |
+| Multi-core mechanics: where the core count comes from, starting a second core, one ring per core | D82 implements one core because no multi-core target exists to test it. Unlock: a multi-core target. |
+| IEC configuration-level completion: configuration and resource layers, one task calling several programs, event-triggered tasks | D76-D85 give the scheduler's execution rules, not the configuration model. Unlock: the image format v2 design. |
+| Retained variables across a power loss | D90: no program needs one and no target has a verified store. Unlock: the first program that needs one, or a target with a usable non-volatile store. The reference's read/save/flush shape is recorded in D90. |
 
 ## Open risk
 
@@ -220,3 +224,15 @@ MC/DC) + the licensing question handed to the P2-opening adjudication (D52).
   licence appears. Whitepaper section 4.5 already names this as the High risk.
 - The `odi_vm_ctx` size is settled: the register file is a pointer to a caller-provided
   array (D23, superseding D4's inline form); `sizeof(odi_vm_ctx)` excludes the registers.
+- **The pass watchdog cannot fire on any host** (`src/sched.c:50` compares a budget against a
+  clock its only caller snapshots once, `ports/linux/host.c:77-78`). D80 rules the replacement
+  (an instruction count supplied by the caller); the code is not changed yet.
+- **The bare-metal clock never advances**: `ports/arm-cm/none/gnu/plat.c` sets a reload of 71
+  ticks (so the counter restarts every microsecond) while the elapsed-time arithmetic assumes a
+  full 24-bit range. Measured: 0 us reported after 1, 10, 100 and 1,000 us of real time. A repair
+  must keep the reload at full range and add a unit test (PIT-12).
+- **D36 and the code disagree** on where a pause takes effect (pass boundary per D36, between two
+  instructions in `src/vm.c`). Undecided; no code change until the user picks a side.
+- **Two gaps are requirements without an implementation**: the D35 ring record carries no task id
+  (D85 makes one necessary), and the caller-provided register block is not zeroed at load (D87
+  zeroes the signal array and lists the register block as a no-discretion follow-up).

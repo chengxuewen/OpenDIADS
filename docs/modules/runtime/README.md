@@ -1,7 +1,8 @@
 # Runtime — L3/L4
 
 > Status: reference ported + our design docs. The runtime executes L2 bytecode; the C89 core
-> lives in the separate `OpenDIADS-RTE` repo (blocked on S-1: submodule wired manually).
+> lives in the separate `OpenDIADS-RTE` repo, wired as a pinned submodule (S-1 resolved
+> 2026-12-10).
 
 ## Our design docs (L3)
 
@@ -49,8 +50,23 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Startup thread model | Single-threaded first | D3 |
 | `odi_vm_ctx` register layout | Pointer to a caller-provided array | D4, superseded by D23 |
 | Capability table | Static declaration | D5 |
-| Execution semantics | Single-pass VM; cyclicality is the host outer loop | D24 (M3) |
+| Execution semantics | Single-pass VM; cyclicality is outside the VM | D24 (M3) |
 | 61499 ECC | Compiled into the instruction stream; host routes events | D25 |
+| Task scheduler location | `src/task.c`, core, beside `sched.c`; never a port | D76 |
+| Task to core | One core per task at configuration time; one scheduler per core | D77, narrowed by D82 |
+| Shared signal writes | One writing core by default, rejected at load; protection from the port only | D78 |
+| Task table | Part of the image, validated with the code; in-memory table first | D79 |
+| Runaway pass | Instruction count supplied by the caller, not a time budget | D80 (amends D27) |
+| Preemption | Between any two instructions; no assembly; D28's window holds only uninterrupted | D81 (amends D28) |
+| Cores implemented | One; every task's core number is 0, the loader rejects others | D82 |
+| How the scheduler tells time | Counts ticks, never reads a clock; a period is whole ticks | D83 (amends D69) |
+| Release against a busy task | Skipped, not queued, not abandoned; counted | D84 |
+| One task faults | That task stops and is counted; a configured threshold escalates | D85 |
+| Stop outputs | Controller stop zeroes all; a single stopped task keeps its own | D86 |
+| Signal values at load | Zeroed through `odi_hal_signal_init` | D87 |
+| First pass | No mechanism; a program marks its own first pass | D88 |
+| Breakpoint scope | Pauses its own task only; the tick and other tasks continue | D89 |
+| Retained variables | Not built; the reference's three-call shape is recorded | D90 |
 
 ## Dependencies
 

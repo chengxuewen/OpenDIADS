@@ -43,7 +43,8 @@
   release batch.
 - Cross-platform hosting (Linux/macOS/Windows; Android/iOS are class-A host targets, not D24 shim ports): the Rust wrapper layer needs
   **zero change** per platform — each platform is a D24 shim (`ports/<plat>/plat.c`,
-  compile-time-selected) plus a bindgen run under that platform's toolchain.
+  compile-time-selected; depth per D75: `ports/arm-cm/none/gnu/` for bare metal, one level for
+  an OS-backed port) plus a bindgen run under that platform's toolchain.
 - `opendiads-diag` naming note: "diag" over "log" because the crate's face is the
   diagnostics triple (err read, ctx post-mortem, ring events) plus the audit trail,
   with logging as one sub-face (V14 drain).

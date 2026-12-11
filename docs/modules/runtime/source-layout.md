@@ -1,19 +1,27 @@
 # L3 — Source Layout
 
-> Status: design doc. Lists the files the RTE repo will own, from the RTE Phase-1 task
-> graph (T3–T8). The RTE repo is blocked on S-1 (submodule wired manually).
+> Status: design doc, partially out of date as history. Lists the files the RTE repo owns.
+> Written against the RTE Phase-1 task graph (T3–T8); §1, §5, §8 and §9 reflect D75-D90 and the
+> plant-and-steel work that landed after it. The submodule is wired and pinned (S-1 resolved
+> 2026-12-10).
 
 ## 1. Files
 
 | File | Task | Content |
 |---|---|---|
 | `include/opendiads_bc.h` | T3 | transcribed from the contract: opcode enum, layout, version, error codes, `extern "C"` guard |
-| `include/types.h` | T4 | minimal fixed-width set + `odi_ts` + `odi_signal` slot; width assertions (whitepaper 4.3) |
+| `include/opendiads_plat.h` | plant-steel 7 | the shim contract: four required functions (init, clock, signal array, signal count) plus the optional protection pair of D78; the core never includes it |
+| `include/opendiads_host.h` | plant-steel 7 | what a host supplies: `host_run_image`; included by a bare-metal `main` and a Linux `main`, never by a shim |
+| `include/opendiads_ring.h` | P1-6 | the D35 ring: record kinds, the writer, the tear-discard reader |
+| `include/types.h` | T4 | folded into `opendiads_bc.h` (D38); see §3 |
 | `src/vm.c` | T5 | `switch` dispatch + sectioned helpers + `odi_vm_ctx` |
-| `src/sched.c` | T6 | cycle scheduler skeleton |
-| `src/hal.c` | T7 | in-process signal array backend |
+| `src/sched.c` | T6 | how one program runs one pass: the D32 boundary and the D80 instruction bound |
+| `src/task.c` | D76 | which program runs next and when: tick counting (D83), preemption (D81), skip (D84), fault scope (D85), breakpoint scope (D89). Ruled, not yet written |
+| `src/hal.c` | T7 | in-process signal array backend, including the load-time zeroing of D87 |
+| `src/ring.c` | P1-6 | the D35 ring implementation |
 | `tools/asm.c` | T8 | C89 assembler, host-only (R-4) |
-| `ports/<plat>/plat.c` | D24 | platform shim, one per platform (D24): init, clock/tick, signal-backend hooks; compile-time-selected, never a function-pointer table |
+| `ports/arm-cm/none/gnu/` | D75 | bare metal: architecture / kernel / compiler. `plat.c`, `start.c`, `main.c`, the linker script, `build.sh`, `run_steel.sh` |
+| `ports/<os>/plat.c` | D24 | OS-backed shim, one level (D75): `linux` (with `host.c` and `host_main.c`), `win32`, `macos`, `freertos`. Compile-time-selected, never a function-pointer table |
 
 ## 2. `include/opendiads_bc.h` (T3)
 
@@ -125,25 +133,30 @@ the audit trail with engineer identity -- assertable in the sim's host tests at 
 
 ## 5. `src/sched.c` (T6)
 
-Cycle scheduler skeleton only. R-10 asks for the skeleton, not the event tier. WCET
-annotations and 61499 chains are deferred.
+How **one** program runs **one** pass. Not the task scheduler — that is `src/task.c`, D76.
 
 **Execution semantics (M3, 2026-12-09)**: the VM is single-pass — one run executes the
 instruction stream until `HALT` or `pc` leaves range (contract-frozen). Cyclicality is
-the host's outer loop (scan = one pass per tick; 61499 event = one pass per event, RTC
+outside: the host loop runs one pass per tick, a 61499 event runs one pass per event (RTC
 shape), never VM-internal state. The read/compute/write phase split is a compiler output
 convention (reference material), not core behavior. Cross-pass state lives in the host-owned
 signal array by construction; register re-initialisation is the program's own `LOAD`
 prefix.
 **Pass boundary (D32, 2026-12-10)**: the outer loop resets `pc`/`Z`/`halted` at each pass
-start; registers and signals persist; `err` latches — a faulted ctx (watchdog timeout
-included) runs no further pass, and the only recovery is the host re-loading the image.
-The watchdog linkage is closed end-to-end: timeout -> err latch -> host decision.
+start; registers and signals persist; `err` latches — a faulted ctx runs no further pass, and
+the only recovery is the host re-loading the image.
 
-**Watchdog (D27)**: the scheduler skeleton carries a single-pass timeout — a pass that
-exceeds its budget halts with `ODI_BC_ERR_WATCHDOG`. The clock is the shim-injected µs
-u32 monotonic tick (D27); timeouts compare with wrap-safe differences. Uptime and
-wall-clock never enter the core.
+**Bound (D80, 2026-12-11)**: a pass is bounded by an **instruction count supplied by the
+caller**; exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts. It guarantees termination, not
+real time — a count is not a duration. D27's clock rules (µs u32 monotonic, wrap-safe
+difference) stand for everything else that uses a clock, but the time budget no longer carries
+the runaway guarantee. The count is per task once `task.c` exists (D81), so an interleaved pass
+still terminates.
+
+**Known defect in the shipped file**: `src/sched.c` still compares the D27 time budget, and its
+caller `ports/linux/host.c` snapshots the clock once before the loop, so the comparison never
+grows and the bound cannot fire on any host. D80 rules the replacement; the repair is not made
+yet.
 
 ## 6. `src/hal.c` (T7)
 
@@ -160,16 +173,48 @@ regenerates `.hex` from this and diffs.
 handles the sign natively — zero cost). Hex literals stay available for bit-pattern work;
 the human-facing default is the signed decimal.
 
-## 8. Platform shims (D24)
+## 8. Platform shims (D24, D75)
 
-One shim directory per platform (bare-metal, freertos, linux, win32, macos), each a small
-C file supplying the same 4-6 entry points: `plat_init`, clock/tick source, and the
-signal-backend hooks. The build selects the shim at compile time; the core sources never
-see a platform branch. A new platform = a new shim + build config, never a core edit
-(the QP/C lesson).
+One shim directory per platform. **Depth follows what nothing else decides for it** (D75):
+`ports/arm-cm/none/gnu/` carries three levels because a bare-metal port has no OS and no
+compiler choice standing behind it; `linux`, `freertos`, `win32` and `macos` carry one level
+because their platform API has already decided architecture and compiler.
 
-## 9. What is NOT here
+The contract (`include/opendiads_plat.h`) is four required functions — `plat_init`,
+`plat_now_us`, `plat_signal_array`, `plat_signal_count` -- plus an optional critical-section
+pair that no port supplies yet (D78). A shim supplies the platform, never a scheduler: the
+pass scheduler is core code in `src/sched.c`, which is why the bare-metal second level is
+`none` and not a kernel name.
+
+The build selects the shim at compile time; the core sources never see a platform branch and
+never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
+a core edit (the QP/C lesson).
+
+## 9. The task scheduler (D76-D90) — ruled, not written
+
+`src/task.c` does not exist yet. What it owns is settled:
+
+- **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
+  ticks; the host paces ticks against `plat_now_us()`. On bare metal the host must read the
+  clock at least every 233 ms or the shim's accumulator under-counts.
+- **Preemption** (D81): a higher-priority task runs between any two instructions and its victim
+  resumes in its own `odi_vm_ctx`. No assembly: v1 has no CALL/RET. `odi_sched_pass_begin` still
+  marks the boundary and a pass still ends at that task's `HALT`; a pass may be split into
+  slices.
+- **Release against a busy task** (D84): skipped, never queued, never abandoned; counted, first
+  pass exempt.
+- **Fault scope** (D85): a faulted task latches and leaves the ready set; a configured threshold
+  escalates to a controller stop. `odi_sched_run_pass` stays the only way a pass starts.
+- **Stop outputs** (D86), **load zeroing** (D87), **first pass** (D88, no mechanism),
+  **breakpoint scope** (D89, pauses its own task only).
+- **What it may assume**: one `odi_vm_ctx` per task (D23), and nothing else. It adds no opcode
+  and changes no bytecode.
+
+Landing in two steps (D79): the in-memory table first, the image format class second.
+
+## 10. What is NOT here
 
 - No protocol drivers (L5).
 - No event tier, no WCET (deferred).
 - No MCU-specific fork: a port is a build configuration, never a source fork.
+- No retained variables across a power loss (D90, deferred with an unlock condition).

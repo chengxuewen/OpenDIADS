@@ -104,6 +104,13 @@ millisecond-domain literals are compiler-converted (T#5s -> 5_000_000). Absolute
 uptime (u64@µs) and wall-clock time are host-persona concerns; the core never sees
 them.
 
+**Ruled amendment, not implemented (D80, 2026-12-11)**: the runaway guarantee is moving from
+this time budget to an **instruction count supplied by the caller**; exceeding it sets the same
+`ODI_BC_ERR_WATCHDOG`. The clock rules above stand for everything else that reads a clock. The
+public form was never the budget (`odi_sched_run_pass(ctx, &now, budget)`), so callers see no
+signature change; until the code moves, this paragraph is the ruling and the paragraph above is
+the implementation.
+
 `shortcut: signal indices are 8-bit (max 256 signals); widen when a real project needs more.`
 
 ## 5. Opcode table (v1 base set, family-segmented per D30)

@@ -25,18 +25,25 @@ published by activation. Ten gate legs registered (`scripts/gate-p1-batches.sh`,
 `check.sh`); each carries a named sabotage. Three DAG nodes added that the first draft assumed:
 the C89 compile+link (P1-2), the D35 ring (P1-6), and the `opendiads run` producer (P1-7).
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
+RTE task scheduling: **ruled, not built** (D76-D90) — `src/task.c` is a core file of its own,
+tick-counted (not clock-read), preemptive at instruction granularity, single-core, skip on a
+late release, per-task fault scope with a configured escalation threshold. Two defects in
+committed code stay open: the pass watchdog cannot fire on any host, and the bare-metal clock
+never advances. Ports are laid out by D75 (`ports/arm-cm/none/gnu/` for bare metal).
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
-Current execution plan (planned, not started): `docs/plans/sim-plant-steel/PLAN.md` (plant models on a
-virtual clock, then the same image on a Cortex-M3 under Renode; implements D64-D71).
+Current execution plan: `docs/plans/sim-plant-steel/PLAN.md` — Track A landed, Track B landed
+through the Renode run; implements D64-D71.
 Product plan of record: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
-Decisions D1-D52 minted in `.agents/memorys/decisions.md` (D16-D31: 2026-12-09
-architecture session; D32-D52 the 2026-12-10 sessions: pass-boundary, load, debug,
-ring, monitor, API, simulator, config, tiers, CNC, language bridge, fusion, plugins,
-SDK, id registry, IDE, sim tiers, log analysis, phase discipline, plan repair, subrepo push; D23
-supersedes D4's inline register file).
+Decisions D1-D90 minted in `.agents/memorys/decisions.md` (D16-D31: 2026-12-09
+architecture session; D32-D52: 2026-12-10 pass-boundary, load, debug, ring, monitor, API,
+simulator, config, tiers, CNC, language bridge, fusion, plugins, SDK, id registry, IDE, sim
+tiers, log analysis, phase discipline, plan repair, subrepo push; D53-D75: subrepo push through
+port layout; D76-D90: 2026-12-11 RTE task scheduling after a five-role panel review. D23
+supersedes D4's inline register file; D80 amends D27's watchdog; D81 amends D28's atomic window;
+D83 amends D69's per-pass time step).
 
 ## Modules
 
@@ -76,4 +83,15 @@ supersedes D4's inline register file).
 - ~~RTE submodule not wired (S-1 manual)~~ RESOLVED 2026-12-10: remote pushed (083934e,
   D53 six-file skeleton), submodule wired and pinned; fake `--force` submodule residue
   cleaned (PIT-3). RTE Phase-1 T3-T13 unblocked; Rust side likewise.
+- **Two defects in committed RTE code** (backlog S, T): the pass watchdog cannot fire on any
+  host (`host.c` snapshots the clock before the loop), and the bare-metal clock never advances
+  (reload value versus wrap arithmetic; measured 0 us after up to 1,000 us). D80 rules the
+  replacement for the first; the second needs its arithmetic fixed plus a unit test (PIT-12).
+- **D36 versus the code**: D36 says a pause stops at the pass boundary, the code pauses between
+  two instructions. Which side wins is the user's call and is not decided.
+- **Gaps D85/D87 name**: the ring record carries no task id; the caller-provided register block
+  is not zeroed at load. Both are recorded as requirements, neither is implemented.
+- Deferred with an unlock condition (backlog): image format v2 (task-table layout, checksum
+  coverage, full load rules), multi-core mechanics, IEC configuration-level completion, and
+  retained variables (D90).
 - See plan section 7 / whitepaper section 11. R9/R10 ruled; MISRA/GJB licensing (R8) pending.

@@ -12,8 +12,9 @@ are Phase 2. Arithmetic follows the D26 baseline: wrap on overflow (bit-exact
 everywhere), DIV truncates toward zero, division by zero is a defined fault (ctx error
 code + halt). Saturate/checked policies are v2 typed-op sub-selector variants, not v1.
 Time follows D27: the core tick is µs u32 monotonic (shim-injected), timer comparisons
-are wrap-safe differences, a single-pass watchdog halts with an error code; uptime
-(u64) and wall-clock are host-side only.
+are wrap-safe differences; uptime (u64) and wall-clock are host-side only. The runaway bound
+moved off that clock by D80: it is an instruction count supplied by the caller, per task once
+`src/task.c` exists (D81). Ruled, not implemented -- `src/sched.c` still compares a time budget.
 
 ## 2. `odi_vm_ctx` structure
 

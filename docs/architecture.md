@@ -40,8 +40,15 @@ The runtime spans five platform forms with **one** freestanding C89 core:
 
 ```
 core    src/vm.c sched.c hal.c      strict freestanding C89, zero OS calls, zero malloc
-shim    ports/<plat>/plat.c          compile-time-selected, 4-6 functions per platform
-                                     (bare-metal, freertos, linux, win32, macos)
+        src/task.c ring.c           task scheduler (D76) and the diagnostic ring (D35);
+                                     opt-in by linking, zero cost when absent
+shim    ports/<plat>/plat.c          compile-time-selected; D24 requires four functions
+                                     (init, clock, signal array, signal count) plus the
+                                     optional protection pair of D78
+        ports/arm-cm/none/gnu/       bare-metal: architecture / kernel / compiler (D75)
+        ports/{linux,win32,macos}/   OS-backed: one level, the OS decides the rest (D75)
+header  include/opendiads_plat.h      what a platform supplies
+        include/opendiads_host.h      what a host supplies (bare-metal main, Linux main)
 persona = a host program linking the core:
         desktop simulator (Rust host, FFI; N virtual PLCs via D23) | Windows / macOS / Linux
         edge management plane (Rust L5 extensions)                  | Linux
@@ -50,9 +57,9 @@ persona = a host program linking the core:
 Simulator stack (D39, three tiers): (1) the P1 main face is the native host persona --
 `opendiads-sim` runs the same C89 core natively on Linux/macOS/Windows (the golden harness
 is its early form); (2) P2+ steel-tier CI: Renode as an `opendiads-sim` backend -- the
-ports/<plat> shim builds (FreeRTOS/bare-metal, and full Linux boots -- Renode boots Linux
-verified) run under Renode with no hardware, automating the R-5 cross-target goldens; QEMU
-stays out of the mainline (no foreign firmware to boot, Cortex-M board list short,
+ports/<plat> shim builds (bare-metal arm-cm/none/gnu, FreeRTOS, and full Linux boots -- Renode
+boots Linux verified) run under Renode with no hardware, automating the R-5 cross-target goldens;
+QEMU stays out of the mainline (no foreign firmware to boot, Cortex-M board list short,
 peripherals weak where Renode is strong); (3) P2+ process models: host-side signal-level
 plant models injected between passes (V5/V6 value-plane consumers).
 Feature tiering (D41): tiers are a linking decision plus a service-registry decision --
@@ -160,6 +167,36 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 ## Scheduling model
 
+Two schedulers, one per side of the line. The **core** scheduler (D76-D90, C, `src/task.c`)
+decides which program runs next inside one controller; the **host** event tier (D22, L5)
+decides which controller-level event runs next.
+
+### Core task scheduler (D76-D90)
+
+Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` stays what it is -- how
+one program runs one pass (D32 boundary, D80 bound).
+
+| Question | Ruling |
+|---|---|
+| Where it lives | `src/task.c`, core, beside `sched.c`; never a port (D76) |
+| Cores | one core implemented; every task's core number is 0 and the loader rejects any other (D82). Per-core scheduler with no shared state is the model (D77), unbuilt |
+| What it counts | ticks, never a clock (D83). A call is one tick; a period is a whole number of ticks; the host paces ticks against `plat_now_us()` |
+| Preemption | at instruction granularity: a higher-priority task runs between any two instructions and the lower one resumes in its own `odi_vm_ctx` (D81). No assembly; v1 has no CALL/RET. D28's atomic window holds only for an uninterrupted pass |
+| Release while still in pass | skipped, never queued and never abandoned; counted, first pass exempt (D84) |
+| One task faults or overruns | that task stops and is counted; a configured threshold escalates to a controller stop (D85) |
+| What stops | a controller stop zeroes every signal through the existing fill function; a single stopped task keeps its outputs and is reported by its counters (D86) |
+| Load | zeroes every signal through `odi_hal_signal_init`, so one image starts identically everywhere (D87) |
+| First pass | no mechanism; a program marks its own first pass with a signal that starts at 0 (D88) |
+| Breakpoint | pauses the task that hit it; every other task and the tick continue (D89) |
+| Runaway pass | bounded by an instruction count supplied by the caller; exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget for this purpose) |
+| Shared signal | one writing core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair -- the core holds no lock (D78) |
+
+Not ruled, therefore not drawn: tie-break among equal priorities, priority direction, what a
+task sees of another task's writes inside one tick, and how many missed activations become a
+fault. D81 and D83 list these as open.
+
+### Host event tier (D22)
+
 One programming model (all events; a cyclic task is a function block subscribed to a timer
 event), two execution tiers:
 
@@ -206,8 +243,24 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 
 ## Open
 
-- `odi_vm_ctx` layout: ruled — register file is a pointer to a caller-provided array
-  (D23, superseding D4's inline form); multiple VM instances coexist.
-- MCU scope: ruled — L4b executes programs but carries no management plane, network or
-  hot update (D17, superseding D6).
+Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
+array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
+management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
+is D76-D90 (above).
+
+Ruled but unbuilt, with the gap named:
+
+- **Two defects in committed code.** (1) The pass watchdog cannot fire on any host: `host.c`
+  snapshots the clock once so the wrap-safe difference never grows. (2) The bare-metal clock
+  never advances: its reload value and its wrap arithmetic disagree, measured as 0 us reported
+  after 1, 10, 100 and 1,000 us of real time. D80 rules the replacement for (1); (2) needs its
+  arithmetic fixed and a unit test (PIT-12).
+- **The register block is not zeroed at load.** D87 zeroes the signal array; the caller-provided
+  register block is the same class of uninitialised RAM on bare metal and D87 lists it as a
+  no-discretion follow-up.
+- **The ring record carries no task id.** D85 makes that a requirement once several tasks exist.
+- **D36 versus the code.** D36 says a pause stops at the pass boundary, never mid-scan; the code
+  sets the pause flag at once and returns between instructions. Not decided which side wins.
+- **Not ruled at all**: tie-break among equal task priorities, priority direction, what a task
+  sees of another's writes inside one tick, how many missed activations escalate.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.
