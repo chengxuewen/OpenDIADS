@@ -599,3 +599,31 @@ dumps post-mortem; desktop = full realtime.
 - `docs/modules/hal/amw-middleware-design.md` — amw StreamChannel as metric transport channel
 - `docs/modules/runtime/upgrade-strategy.md` — versioning strategy for metrics and alert rules
 - `docs/modules/hal/thread-scheduling-design.md` — RT thread scheduling and cycle measurement
+
+## The `.odiag` dump format (D50 layer 1, landed P2-5)
+
+The binary form of a ring dump, implemented in `crates/opendiads-diag/src/odiag.rs`.
+
+```text
+header:  magic "ODG1" (4) | record_count (u32 LE) | reserved (u32, must be 0)
+record:  seq (u32 LE) | kind (u8) | pad (u8) | pad (u16) | a (u32) | b (u32)
+```
+
+A record is 16 bytes, matching the C struct's shape, so a dump is close to a memcpy of the
+ring -- which is the point of owning the format rather than adopting one.
+
+Three properties the format exists to provide:
+
+- **round-trip fidelity**: a dump reads back into identical records, so a session can be
+  saved and resumed;
+- **forward compatibility**: a record kind this build does not know is preserved as its own
+  byte through a write and a read. A newer core's dump is not truncated by an older reader;
+- **streaming**: the body is walked record by record (`odiag::Records`) so a converter's
+  memory stays bounded however large the run was.
+
+### Why conversion is lossy in one direction, on purpose
+
+The CSV export carries the kind's NAME, not its byte. A kind this build cannot name therefore
+cannot be exported and re-read: `csv::read` rejects an unknown name rather than mapping it to
+something plausible. That asymmetry is deliberate -- the binary form is the truth (D50), CSV
+is an exit -- and it is asserted in `tests/formats.rs` rather than left to be discovered.

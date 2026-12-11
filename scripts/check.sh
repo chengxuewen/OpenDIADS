@@ -47,6 +47,7 @@ p1-9a-dap
 p1-exit
 p2-1-crosscheck
 p2-2-idempotence
+p2-5-formats
 commit-shape
 EOF
   exit 0

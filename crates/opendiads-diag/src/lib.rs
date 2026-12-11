@@ -7,6 +7,9 @@
 //! The text shape is deliberately simple and stable: one record per line, fields separated
 //! by spaces, so it is grep-able and diff-able before any structured format exists.
 
+pub mod csv;
+pub mod odiag;
+
 use opendiads_rte_sys as ffi;
 
 /// One drained record, decoded from its C shape.

@@ -268,6 +268,19 @@ leg_p2_2_idempotence() {
   return 1
 }
 
+leg_p2_5_formats() {
+  # Sabotage: change the record length, drop the magic, or collapse an unknown kind.
+  if ! crates_have opendiads-diag; then
+    say "skip p2-5 (crates/opendiads-diag not landed)"; return 0
+  fi
+  if "${CARGO_CMD[@]}" cargo test -p opendiads-diag --test formats >/dev/null 2>&1; then
+    say "ok   p2-5 the .odiag format round-trips and CSV exports interoperably"
+  else
+    say "FAIL p2-5 format tests (run: cargo test -p opendiads-diag --test formats)"
+    return 1
+  fi
+}
+
 case "$p1" in
   --list)
     cat <<'EOF'
@@ -283,6 +296,7 @@ p1-8a-shim
 p1-9a-dap
 p2-1-crosscheck
 p2-2-idempotence
+p2-5-formats
 EOF
     exit 0
     ;;
@@ -298,5 +312,6 @@ EOF
   p1-9a-dap)       leg_p1_9a_dap ;;
   p2-1-crosscheck) leg_p2_1_crosscheck ;;
   p2-2-idempotence) leg_p2_2_idempotence ;;
+  p2-5-formats)    leg_p2_5_formats ;;
   *) say "skip unknown p1 leg $p1"; exit 0 ;;
 esac

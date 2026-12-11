@@ -140,6 +140,13 @@ found and closed: the golden corpus has no negative immediate and no negative di
 the first sabotage run missed sign-extension and rounding errors; a purpose-built image covers
 both now, and all three semantic sabotages redden.
 
+**P2-5 (LANDED) — the log-analysis formats.** D50's three layers, at the layer that exists
+now: `.odiag` is the truth (round-trips exactly, preserves unknown kinds, streams), CSV is an
+interchange exit (RFC 4180, header-checked). Leg `p2-5-formats`. The Studio UI and the MCAP
+converter ride the Studio batch, as D50 scheduled them. One asymmetry is deliberate and
+asserted: CSV carries kind NAMES, so an unknown kind cannot round-trip through it -- the
+binary form can. Stating that beats discovering it later.
+
 **P2 batches pre-staged (D51/D52; each has minted ammunition)**: FFI hardening (the
 layers themselves are P1 content; P2 = F-2 cross-check + bindgen idempotence) ->
 LSP+SDK face -> Renode CI cross-target (prerequisites ride this batch: ports shims +
