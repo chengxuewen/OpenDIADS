@@ -10,6 +10,8 @@
 //! Keeping both words in one crate is honest about the destination while the reference
 //! interpreter is the part that exists now.
 
+pub mod clock;
 pub mod interp;
 
+pub use clock::Clock;
 pub use interp::{Fault, Interp, LoadError};
