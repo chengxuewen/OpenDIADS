@@ -2634,3 +2634,50 @@ the reference interpreter and the contract document. Not yet: step 1 touches onl
 and its header. The published crates move to a new minor version when step 2 lands. Rollback of
 step 1: delete `task.c`; step 2 has not been built.
 
+
+## D80: A runaway program is stopped by an instruction-count bound in the core; D27's time watchdog no longer carries that guarantee (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 1 of 7: A). AMENDS D27 item 3.
+**Context**: a five-role expert panel found that the single-pass watchdog cannot fire on any host
+that exists. `odi_sched_run_pass` re-reads `*now_us` on every instruction (`src/sched.c:50`), but
+`ports/linux/host.c:77-78` reads the clock once into a local and passes its address, so the
+difference is always zero; the bare-metal build links the same host file
+(`ports/arm-cm/none/gnu/build.sh:60`); no test anywhere asserts `ODI_BC_ERR_WATCHDOG`; and the
+simulator's virtual clock advances only after a clean pass (D69), so a time budget cannot fire
+there at all. A program of `LOAD r0,1; JMP 0` passes all six load rules and hangs its core.
+**Ruling**: THE CORE BOUNDS A PASS BY INSTRUCTION COUNT, SUPPLIED BY THE CALLER. EXCEEDING IT SETS
+`ctx->err = ODI_BC_ERR_WATCHDOG` AND HALTS, EXACTLY AS THE TIME BUDGET WAS SPECIFIED TO DO.
+1. **What it guarantees**: a pass terminates. That is the "must not hang" guarantee and nothing
+   more.
+2. **What it does not guarantee**: real-time behaviour. A count is not a duration, and a loop of
+   cheap instructions can run long without reaching it. Real-time overrun -- a pass that runs too
+   long but does finish -- is NOT decided here; it belongs to the task time and fault rules
+   (adjudications 4 and 5).
+3. **D27 item 3 is amended**: the watchdog is a count bound, not a microsecond budget. D27's clock
+   rules (u32 microseconds, wrap-safe difference) stand unchanged for everything else that uses
+   them.
+4. **The traced variant gets the same bound**, so a pass that writes the ring cannot hang either.
+5. **This aligns the C core with what the project already does**: the Rust wrapper
+   (`crates/opendiads-rte/src/lib.rs`) drives `odi_vm_step` in its own loop with a step cap and
+   never calls the core's pass function; the Rust interpreter (`interp.rs`) bounds by step count.
+   The C core was the only implementation whose bound could not fire.
+6. **A test must exist and must be observed red first** (C0): no test asserts the watchdog code
+   today.
+**Community baseline (lens 1)**: Zephyr supervises tasks with a software watchdog built on KERNEL
+TIMERS, one channel per task, with an optional hardware watchdog as fallback (online first-hand,
+Zephyr documentation). The reference runtime in this tree uses a monitoring thread above every
+task, ten of the task's own periods as the stuck bound, a separate first-scan limit, and a signal
+to abort (in-repo first-hand, `.refinfo/openplc-runtime/core/src/plc_app/task_policy.h`). CODESYS
+is described as "high-priority tasks can preempt low-priority tasks, with watchdog support"
+(in-repo first-hand, `docs/reference/codesys.md`). QP/C has no watchdog or overrun concept in its
+own sources (in-repo first-hand). Both mechanisms that watch real time need an operating system;
+a count is the only bound that works without one. RTEMS and FreeRTOS pages were not retrieved this
+session and are not cited.
+**Long-term account (lens 2)**: this locks "the termination bound is a count". A real-time budget
+later is an addition on top -- the caller's own loop, or a second bound -- not a replacement. The
+count must be re-calibrated when timers arrive in the image format's next version, because
+instruction cost then stops being uniform.
+**Impact**: `src/sched.c` and its traced variant, the declaration in `include/opendiads_bc.h`,
+every caller (`ports/linux/host.c`, `ports/arm-cm/none/gnu/main.c`,
+`crates/opendiads-diag/tests/ring_drain.rs`), and one new test. The bytecode and the load rules are
+untouched. Rollback: restore the time comparison.
+
