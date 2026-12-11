@@ -37,6 +37,15 @@ ledger (source path, mode, line counts) lives in `docs/modules/PROVENANCE.md`.
    ideas re-derived and recorded. Unity is MIT. See `docs/reference/README.md` for the
    per-repo licence boundary.
 
+Agent skills ported from third-party skill libraries: `.agents/skills/brainstorming`,
+`writing-plans`, and `executing-plans` are ports of the identically-named skills from
+obra/superpowers (https://github.com/obra/superpowers), which is MIT-licensed,
+Copyright (c) 2025 Jesse Vincent. The ports preserve the mechanisms (Socratic
+exploration, plan structure, inline-execution ledger discipline) with references
+re-scoped to this repository's own skill set; substantial text from the originals is
+retained, under MIT's permission. The remaining skills under `.agents/skills/` are
+original to this repository.
+
 All code under `.refinfo/` is read-only reference material and is NOT part of this
 product's source distribution.
 

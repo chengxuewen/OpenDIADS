@@ -51,7 +51,7 @@ OpenDIADS/
 - Workspace-wide `cargo fmt`; `pgrep -f`/`pkill -f` on your own command line.
 
 <!-- BEGIN:agents-skills -->
-## SKILL DIRECTORY (29 skills; triggers in .agents/skills/TRIGGERS.md)
+## SKILL DIRECTORY (33 skills; triggers in .agents/skills/TRIGGERS.md)
 
 | Skill | Purpose |
 |---|---|
@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D63: the three decision lenses always-on + superpowers design pipeline lands — decision-lenses, brainstorming, writing-plans, executing-plans (2026-12-11)
 - D62: the P2 exit predicate, executed — bidirectional frames proven both ways (2026-12-11)
 - D61: release records — an INDEX changelog, ruled now, created at the first release (2026-12-11)
 - D60: the C surface's version — development VERSION and release TAG are different paces (2026-12-11)
@@ -136,6 +137,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers
 
 ### status (last)
+- 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->
 <!-- digest is hand-maintained until a generator owns this region (targets.json:

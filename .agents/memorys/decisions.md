@@ -1975,3 +1975,38 @@ while the lockstep half stayed green. That last one is the proof the two clauses
 independent.
 **Impact**: the roadmap's P2 exit is now a command; `crates/opendiads-sim/tests/p2_exit.rs`
 carries the two-direction set; `p1-exit` and `p2-exit` stand side by side in the gate census.
+
+## D63: The three decision lenses are always on — and the superpowers design pipeline lands (2026-12-11)
+
+**Status**: accepted (user-adjudicated one by one; two rulings, this entry records both).
+**Context**: the user reported re-typing the same three prompts ("community/mainstream
+practice?", "long-term account", "most reasonable option") at every adjudication. Root
+cause: `adjudication-walkthrough` rule 5 held the lenses as opt-in follow-ups, so the
+content only appeared when summoned. Separately, the user ruled porting three skills from
+obra/superpowers (MIT, Jesse Vincent 2025): brainstorming, writing-plans, executing-plans.
+**Ruling (lenses)**: a new skill `decision-lenses` makes the three lenses default-on for
+ANY option set presented for a choice — community comparison WITH an evidence-caliber
+column (first-hand vs model knowledge, online-not-run disclosed once per session), the
+long-term account anchored to version horizons, and an explicit stand (or no-contest).
+The three user phrases stay as manual fallback triggers, not the interface.
+`adjudication-walkthrough` rule 5 now points at this skill instead of restating the lenses.
+**Ruling (port)**: the three superpowers skills land under `.agents/skills/` with their
+donor names kept for provenance. References re-scoped to this repo's equivalents —
+superpowers:subagent-driven-development -> parallel-subagent-delivery,
+superpowers:test-driven-development -> test-driven-development,
+superpowers:systematic-debugging -> debugging-and-error-recovery,
+superpowers:requesting-code-review -> code-review-and-quality,
+superpowers:finishing-a-development-branch -> shipping-and-launch,
+superpowers:using-git-worktrees -> the host worktree discipline. Donor scripts
+(sdd-workspace / task-start / task-done / review-package) re-scoped to manual ledger
+discipline inside the skill bodies. Spec/plan homes follow this repo's
+`docs/plans/<track>/DESIGN.md` + `PLAN.md` convention.
+**Community baseline (lens 1, first-hand)**: obra/superpowers is the leading community
+skill library (Superpowers 6); decision/trade-off is a recognized community category
+(mcpmarket "Decision Making" skill, awesome-claude-skills collections), but no surveyed
+skill ships the three lenses default-on — hence the gap this skill fills.
+**Impact**: four new skill directories; TRIGGERS gains four rows; adjudication rule 5
+upgraded; NOTICE gains an MIT attribution paragraph for the three ported skills; the
+Rust-side sync chain lands via `agents sync` (gates below). Rollback: remove the four
+directories + the four TRIGGERS rows + the NOTICE paragraph; rule 5 revert restores the
+opt-in follow-up regime.

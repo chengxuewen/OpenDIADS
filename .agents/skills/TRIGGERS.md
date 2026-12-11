@@ -21,6 +21,10 @@
 | Audit docs / architecture | `audit docs`, `document consistency` | `doc-audit` | Durable ADR -> documentation-and-adrs; whole repo -> repo-audit |
 | Run a bounded multi-role review | `expert panel`, `multi-role review`, `red-team this plan` | `expert-panel-review` | Whether to act -> think-before-act; item rulings -> adjudication-walkthrough |
 | Present decisions one at a time | `adjudicate one by one`, `one at a time`, `裁决逐项` <!-- c1:allow:trigger --> | `adjudication-walkthrough` | Multi-role review -> expert-panel-review; whether to act -> think-before-act |
+| The three lenses on any option set | `社区\主流项目做法?` <!-- c1:allow:trigger -->, `长远考虑` <!-- c1:allow:trigger -->, `最合理优雅方案?` <!-- c1:allow:trigger -->, `community practice`, `long-term`, `most reasonable option` | `decision-lenses` | Lens content rides adjudication-walkthrough; the phrases are the fallback, not the interface |
+| Explore before building something new | `brainstorm`, `what do I actually want`, `design discussion` | `brainstorming` | Discrete either/or -> adjudication-walkthrough; after design approval -> writing-plans |
+| Write an implementation plan from a spec | `write a plan`, `implementation plan`, `task breakdown` | `writing-plans` | Spec discovery -> brainstorming; execution faces -> executing-plans / parallel-subagent-delivery |
+| Execute a plan inline, task by task | `execute the plan`, `inline execution`, `run the plan myself` | `executing-plans` | Per-task subagent review -> parallel-subagent-delivery; branch close -> shipping-and-launch |
 | Simplify hard-to-hold code | `simplify`, `reduce complexity`, `dead code` | `code-simplification` | Review result -> code-review-and-quality; bulk rewrite -> ast-grep-rewrites |
 | Ground external usage in official docs | `official docs`, `which version`, `api usage` | `source-driven-development` | Contract design -> api-interface-design |
 | Borrow before building | `reuse first`, `do we already have`, `before writing new` | `reuse-first` | Approval -> think-before-act |

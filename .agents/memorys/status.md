@@ -40,7 +40,7 @@ supersedes D4's inline register file).
 
 | Module | What |
 |---|---|
-| agent layer | `.agents/` single source -> generated host layers; 29 skills, 9 roles (2 deferred), 3 teams |
+| agent layer | `.agents/` single source -> generated host layers; 33 skills (29 + D63: decision-lenses, brainstorming, writing-plans, executing-plans), 9 roles (2 deferred), 3 teams |
 | product | not started; Rust workspace crates land after the governance layer stable |
 | module docs | reference tree mirrored: 41 translated docs + per-layer READMEs under `docs/modules/` |
 
