@@ -2401,3 +2401,38 @@ git-ignored directory; `scripts/gate-steel.sh` (Task 11) looks for `renode` ther
 cached locally; the kit's size budget grows by about 204 MB. No binary enters git (D68 item 2
 stands). Rollback: point the script back at the `.deb`.
 
+
+## D74: Tool acquisition is a Python module, not shell -- it is the one script a user runs, and users are not all on Linux (2026-12-11)
+**Status**: accepted (user-adjudicated: B). Extends D68 (script in git, tools never in git).
+**Context**: `scripts/provision-cross.sh` obtains two tools (D68, D73). The question was what
+language that acquisition step should be written in, given that the eventual IDE kit will be
+run by people who are not on Linux. Three candidates: keep bash, move to Python, or build a
+Rust binary.
+**Ruling**: TOOL ACQUISITION IS A PYTHON MODULE. THE EXISTING BASH GATE SCRIPTS ARE UNCHANGED.
+1. **The split is by audience, not by taste.** The 26 `gate-*.sh` scripts run in this project's
+   Linux CI and are not user-facing; they stay shell. Acquisition is the ONE step a user
+   executes on their own machine, so it is the one step that must be portable.
+2. **Python is not a new dependency**: 9 scripts under `scripts/agents/` already run on it and
+   `pixi.toml` declares `python = "3.12.*"`. The acquisition module adds no requirement the
+   project does not already carry.
+3. **The standard library is enough**: `urllib` downloads, `tarfile`/`zipfile` unpack, `hashlib`
+   verifies. No third-party package enters the tree.
+4. **Platform choice is data, not code**: one declarative table names each tool's URL, size,
+   hash and unpack rule per platform. Adding Windows means adding rows, not a second script
+   (D24 already makes Windows/macOS official simulator host personas).
+5. **Rust was rejected on ordering**: a Rust binary must be compiled before it can fetch a
+   toolchain, which inverts the problem it exists to solve.
+6. **Node was rejected on availability**: node exists only inside the pixi environment on this
+   host, so an acquisition entry point written in it would depend on pixi being present first.
+**Community baseline (lens 1)**: Zephyr documents plain `wget`/`tar` shell commands for its SDK
+(online first-hand); CMake uses FetchContent (online first-hand); Bazel uses `register_toolchains`
+(online first-hand). That PlatformIO -- the closest analogue, a tool that downloads toolchains and
+builds firmware -- is written in Python is model knowledge, not verified this session, and is
+cited as corroboration only.
+**Long-term account (lens 2)**: B locks in "the user has python3", which the project already
+requires. A (bash) would have locked in "the user has a POSIX shell", false on Windows and
+therefore a reversal later. C (Rust) would have locked in a compile step before acquisition.
+The declarative table is the piece that pays off at the second platform, not at the first.
+**Impact**: a new module under `scripts/tools/`; `provision-cross.sh` becomes a thin wrapper or
+is retired; the gate legs keep their shell form. Rollback: keep the bash script.
+
