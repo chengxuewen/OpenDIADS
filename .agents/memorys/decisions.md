@@ -2860,3 +2860,45 @@ option) adds load exactly when the system is already overloaded.
 core change beyond what D80 and D81 already require. Rollback: none needed while no scheduler
 exists.
 
+
+## D85: One task's fault or overrun stops that task and is counted; only a threshold escalates to a controller stop (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 6 of 9: A).
+**Context**: D32 latches an error per context, so a faulted task already cannot run again until its
+image is re-loaded. D84 skips a release that finds a task busy and counts it. What was undecided is
+how far a task's problem reaches. Two in-repo references answer it the same way: the reference
+runtime lowers the offending task's rate and leaves the others "unaffected", then stops the whole
+controller when a task stays inside one scan for ten of its own periods
+(`.refinfo/openplc-runtime/core/src/plc_app/plc_state_manager.cpp:1244-1247, 1286-1300`;
+`task_policy.h:28,32`); the qitech-control document raises only an alarm for a single body timeout
+and trips the watchdog on an overall loop timeout (`docs/reference/qitech-control.md:315-317`).
+**Ruling**: ONE TASK'S FAULT OR OVERRUN STOPS THAT TASK AND IS COUNTED. IT DOES NOT STOP THE
+CONTROLLER. A THRESHOLD ESCALATES.
+1. **Scope**: a faulted task's context stays latched (D32) and leaves the ready set. Every other
+   task is scheduled exactly as before.
+2. **Counting**: each task carries a fault count and an overrun count (D84). The first pass is
+   exempt from the overrun count.
+3. **Escalation**: when a task's count reaches a threshold, the scheduler stops the controller. The
+   threshold is a configuration value, not a constant compiled into the core, and it is NOT fixed
+   by this ruling: the reference's "ten of its own periods" was measured with one operating-system
+   thread per task, and the preemptive model here has no measurement behind it yet. A default is
+   chosen at implementation time and marked as needing measurement.
+4. **Recovery of a single task** stays a re-load of its image, which is the only thing that clears
+   the latch today; nothing in this ruling makes recovery automatic.
+5. **Not decided here**: what the outputs show when a task stops or the controller stops
+   (adjudication 7); whether a stale output is itself a fault after some time; the first-scan and
+   initial-value rules (adjudication 8); what a breakpoint in one task does to the others
+   (adjudication 9).
+6. **Surfaced gap, now a requirement**: the observability ring record carries a sequence number, a
+   kind and two payload words, and neither a task id nor a duration, so once several tasks exist a
+   fault record cannot say which task faulted.
+**Community baseline (lens 1)**: the two in-repo references cited above. No checked source stops
+the whole controller on the first single-task event.
+**Long-term account (lens 2)**: A locks "there is an escalation threshold"; the number stays
+adjustable, so a later measurement only changes a configuration value. An immediate controller stop
+(the rejected option) would have made one task's defect take down unrelated tasks. Never escalating
+(the other rejected option) would have left a repeatedly failing task in its slot with nothing
+reporting it.
+**Impact**: the scheduler carries two counters per task and one controller-level stop rule; the ring
+record gains a task id. No bytecode or load-rule change. Rollback: none needed while no scheduler
+exists.
+
