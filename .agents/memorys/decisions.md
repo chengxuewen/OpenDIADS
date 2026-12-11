@@ -2095,3 +2095,41 @@ lives is not fixed by this entry: `project.yaml` has exactly five fields by D31,
 the plant section is the next adjudication. The published crates are unaffected until the next
 version. Rollback: remove the three models and the reader.
 
+
+## D66: The plant configuration lives in its own file, `sim.yaml`; project.yaml keeps its five fields (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 3 of 6: A).
+**Context**: D65 made the plant choice configuration. The question is which file holds it.
+`project.yaml` is ruled by D31 to have exactly five fields and no platform field, because the
+manifest describes the PROGRAM and one program runs on many platforms. The plant is part of
+the environment, not the program. Three homes were on the table: a separate file, a sixth
+field in `project.yaml`, or command-line flags with no file at all.
+**Ruling**: THE PLANT CONFIGURATION IS A SEPARATE FILE, `sim.yaml`, AT THE PROJECT ROOT.
+`project.yaml` IS NOT TOUCHED.
+1. **Separation**: `project.yaml` describes the program; `sim.yaml` describes the simulated
+   environment it is tested against. Changing the plant never edits the program's manifest.
+2. **D31 stands unchanged**: five fields, no platform field. No sixth field is added and the
+   manifest validator is not modified.
+3. **Optional by absence**: when `sim.yaml` does not exist, `opendiads run` behaves exactly as
+   it does today. A project with no plant to simulate is not affected in any way.
+4. **Division of labour going forward**: `sim.yaml` describes the simulated environment.
+   `platform.yaml` (D41, not yet built) will describe the deployment target. Neither restates
+   the other.
+5. **Command-line flags are not the home of configuration**: a flag cannot be kept with the
+   project, and D40 rules configuration to be a single YAML source.
+**Community baseline (lens 1)**: every checked source keeps environment configuration apart
+from the artifact under test. Renode: the platform is a `.repl` file and the scenario a `.resc`
+script, both separate from the firmware (online first-hand). openplc-runtime: plugins are
+enabled from a separate configuration file beside `project.yml` (in-repo first-hand,
+`.refinfo/openplc-runtime`). FMI 3.0.2: a model carries its own `modelDescription.xml` and
+does not ask the user to edit a project file (online first-hand). Simulink keeps the plant as
+its own model file by model knowledge, not verified this session.
+**Long-term account (lens 2)**: A reverses cheaply -- merging the section into another file
+later is a move, not a redesign. A sixth field (B) would have overturned an explicit sentence
+of D31 and set the precedent that environment concerns go into the program manifest, which
+grows worse with every new environment concern. Command-line flags (C) cannot become a UI
+project, which D40 requires, and end by needing a file anyway.
+**Impact**: one file convention and one reader in the CLI. D31, the manifest validator and
+`docs/contracts/project-yaml-v1.md` are unchanged. The FIELDS of `sim.yaml` are fixed by the
+plan document, not by this entry. Rollback: remove the reader; projects without the file were
+never affected.
+
