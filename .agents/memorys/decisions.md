@@ -3053,3 +3053,43 @@ gap in a multi-task runtime.
 **Impact**: the scheduler skips a paused task; the resume path clears the flag. No change to the
 breakpoint table or the D36 polling model. Rollback: none needed while no scheduler exists.
 
+
+## D90: Retained variables are not built now; the reference runtime's three-call shape is recorded so the work can start without new research (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 11 of 11: A). DEFERRED with an unlock
+condition.
+**Context**: a controller usually keeps some values across a power loss -- a running total, the state
+before a fault. A five-role panel rated this a high-importance gap in D76-D79 and called it a
+standard IEC requirement (the standard text itself was not verified). The reference runtime in this
+tree answers it with three calls: read once at start before the first scan, save once every scan
+while running, flush once as the program is unloaded
+(`.refinfo/openplc-runtime/core/src/plc_app/plc_retain.h:36-41`). It saves unconditionally every
+scan, without comparing values (lines 44-50); with no storage driver the three calls are no-ops and
+retention degrades to none (lines 32-34); the storage backend is optional and a file-backed one
+exists (`plc_retain.cpp:139-142`). Nothing in this runtime has a non-volatile concept: the shim
+contract is four functions, the core and the start-up code mention none, and on bare metal the image
+is a const array in a flash region declared as 128 KiB with no spare area (`main.c:34-35`;
+`stm32f103.ld:16`).
+**Ruling**: RETAINED VARIABLES ARE NOT BUILT NOW.
+1. **Nothing is implemented and no interface is added.** The shim contract stays at four required
+   functions plus the one optional pair of D78.
+2. **Unlock condition**: the first program that needs a value to survive a power loss, or the first
+   target with a usable non-volatile store.
+3. **The shape to use then, recorded from the reference**: read at start, save on a cadence, flush
+   at stop; with no driver the calls are no-ops.
+4. **One question the reference does not answer for bare metal**: it saves every scan and relies on
+   a file store or a caching driver. A microcontroller's flash is erased a page at a time and has a
+   limited number of erase cycles, so "every scan" cannot be copied as it is. How often to save is
+   a separate design decision for that target.
+5. **Still open when the work starts**: where the list of retained signals is declared (it has no
+   home in the image or in any configuration file today), and what a retained value means together
+   with D87 (a loaded image zeroes its signals) -- a retained value must be applied after that
+   zeroing, which is the order the reference uses.
+**Community baseline (lens 1)**: the reference runtime, cited above (in-repo first-hand). That IEC
+61131-3 requires retained variables is the panel's statement; the standard text was not read.
+**Long-term account (lens 2)**: A locks nothing. The three-call shape is recorded, so the later
+work starts from a verified design instead of a new survey. Defining the interface now (the rejected
+option B) would have added three functions no platform implements and no test can exercise.
+Building it now (the rejected option C) would have needed a contract change for the retained list and
+a flash driver that could not be exercised on any target.
+**Impact**: none. A backlog entry carries the unlock condition. Rollback: not applicable.
+

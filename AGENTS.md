@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D90: retained variables are not built now; the reference's three-call shape is recorded for when they are (2026-12-11)
 - D89: a breakpoint pauses its own task only; every other task and the tick continue (2026-12-11)
 - D88: no first-pass mechanism is added; a program marks its own first pass with a signal that starts at zero (2026-12-11)
 - D87: the signal array is zeroed when an image is loaded; a loaded image starts from the same values on every platform (2026-12-11)
