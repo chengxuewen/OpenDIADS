@@ -2681,3 +2681,55 @@ every caller (`ports/linux/host.c`, `ports/arm-cm/none/gnu/main.c`,
 `crates/opendiads-diag/tests/ring_drain.rs`), and one new test. The bytecode and the load rules are
 untouched. Rollback: restore the time comparison.
 
+
+## D81: Tasks preempt each other at instruction granularity -- no assembly, because the v1 bytecode has no call stack; D28's atomic window is amended (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 2 of 7: B). AMENDS D28.
+**Context**: an earlier message in this session asserted that "tasks run one after another" and
+drew it into the architecture diagram; nothing had ruled it. A panel then showed the consequence:
+with a 10 ms / 1 ms high-priority task and a 100 ms / 12 ms low-priority task both due at t=0, the
+high-priority task waits for the low one and is 3 ms late at 22% utilisation. A second claim from
+earlier in this session -- that preemption would need per-architecture assembly -- was checked and
+found false for this bytecode: `odi_vm_step` keeps no state outside `ctx` (`src/vm.c:268-283`),
+the core has no mutable file-scope state, and the seven v1 opcodes contain no CALL/RET, so there
+is no call stack to switch.
+**Ruling**: A TASK MAY BE PREEMPTED BY A HIGHER-PRIORITY TASK BETWEEN ANY TWO INSTRUCTIONS, AND
+RESUMES WHERE IT STOPPED.
+1. **Mechanism**: the scheduler drives `odi_vm_step` per task. Everything a task owns is already
+   in its `odi_vm_ctx` (pc, flags, registers through a pointer, the signal pointer, the
+   breakpoint table, pause), so a switch is a change of which ctx the loop steps -- not a context
+   switch in the usual sense. No assembly, no stack switching, plain C89.
+2. **Where a pass starts and ends is unchanged**: `odi_sched_pass_begin` still marks a task's
+   pass boundary (D32) and the pass still ends at that task's HALT (D72). A pass may now be split
+   into several slices; it is still one pass.
+3. **The D80 count bound is per task**: each task carries its own step counter, incremented every
+   time that task executes an instruction, so an interleaved pass still terminates.
+4. **D28 is amended**: one pass is an atomic observation window only while it runs to completion.
+   Under preemption a task can be interrupted after reading one signal and before writing
+   another, so it may observe another task's writes mid-pass. The ruling accepts that; it does NOT
+   add the snapshot-and-publish variant (the rejected option C), because that would change the
+   core's signal interface.
+5. **Not decided here**: which task's write wins when two write one signal; what a task sees of
+   another task's outputs inside the same tick; whether the host samples inputs once per tick or
+   between slices; priority direction; tie-break; what a breakpoint in one task does to the
+   others. Those belong to later adjudications.
+6. **The gate's list of legitimate step callers grows**: `scripts/gate-gjb-subset.sh` names the
+   scheduler file and the tests; `src/task.c` becomes a third legitimate caller.
+**Correction recorded**: two statements from earlier in this session were wrong and are corrected
+here -- "tasks run one after another" was never ruled, and "preemption needs per-architecture
+assembly" does not hold for a bytecode without CALL/RET.
+**Community baseline (lens 1)**: the reference runtime in this tree gives every IEC task its own
+thread and lets the OS preempt by priority (in-repo first-hand,
+`.refinfo/openplc-runtime/docs/ARCHITECTURE.md:173`); CODESYS is documented as "high-priority
+tasks can preempt low-priority tasks" and as supporting preemptive multitasking (in-repo
+first-hand, `docs/reference/codesys.md` lines 152, 188, 225); QP/C ships both a cooperative (QV)
+and a preemptive (QK) kernel (in-repo first-hand). All three checked sources offer or use
+preemption; run-to-completion has no precedent among them.
+**Long-term account (lens 2)**: this holds only while the bytecode has no call stack. When the
+image format's next version adds CALL/RET, a task owns a stack and a switch is no longer just a
+change of ctx; the mechanism must be re-examined then. The amendment to D28 is the other cost:
+any later requirement for a consistent multi-signal view inside one pass would need the snapshot
+variant that was rejected here.
+**Impact**: `src/task.c` drives `odi_vm_step`; the gate's caller list gains a third entry; D28
+carries an amendment note. No bytecode change, no load-rule change. Rollback: run each pass to
+completion.
+

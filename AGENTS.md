@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D81: tasks preempt each other at instruction granularity; no assembly needed, and D28's atomic window is amended (2026-12-11)
 - D80: a runaway program is stopped by an instruction-count bound in the core; D27's time watchdog no longer carries it (2026-12-11)
 - D79: the task table belongs to the image and is validated with the code; it lands in two steps (2026-12-11)
 - D78: a shared signal has one writing core by default; any protection comes from the port, never a lock in the core (2026-12-11)
