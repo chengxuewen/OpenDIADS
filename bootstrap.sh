@@ -62,3 +62,7 @@ else
   echo "    cargo --version (native fallback)"
 fi
 echo "[bootstrap] done. Daily entry: ./opendiads.sh   (activate a shell: source scripts/pixi.sh)"
+if ! command -v arm-none-eabi-gcc >/dev/null 2>&1 || ! command -v renode >/dev/null 2>&1; then
+  echo "[bootstrap] the steel target needs two more tools (not required for the default gate):"
+  echo "            bash scripts/provision-cross.sh   # ARM compiler + Renode, needs your password"
+fi
