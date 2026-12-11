@@ -161,7 +161,12 @@ none of the nine keeps nothing. Trigger: the first `git tag` on either repo.
 
 **P2 batches pre-staged (D51/D52; each has minted ammunition)**: FFI hardening (the
 layers themselves are P1 content; P2 = F-2 cross-check + bindgen idempotence) ->
-LSP+SDK face -> Renode CI cross-target (prerequisites ride this batch: ports shims +
+LSP+SDK face (**DEFERRED, trigger-based**: a survey found the real gap is not the LSP
+protocol but that the ST AST carries no source spans -- hover and goto cannot exist without
+them, and the protocol layer is only the thin last mile. The need is real but its user is not
+here yet: ST programs are five lines, there is one file, and no external user exists. Reopen
+when ANY of: an ST program passes ~50 lines, P3 Studio opens, or a first external user asks.
+Until then nothing is built) -> Renode CI cross-target (prerequisites ride this batch: ports shims +
 the platform.yaml schema) -> log-analysis face (converter/API first; the UI rides the
 Studio batch) -> compiler track (LD/FBD/SFC via IL linearisation, D15/D20; ST compiles
 DIRECT and does not route through IL -- D15 says so, and the pipeline doc shows

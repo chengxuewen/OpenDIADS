@@ -47,7 +47,10 @@ pub enum Expr {
     Cmp(CmpOp, Box<Expr>, Box<Expr>),
 }
 
-/// A statement node, with its 1-based source line.
+/// A statement node. It carries NO source position: the lexer and the diagnostics do
+/// (`Diagnostic { line, col }`), but the AST does not. An LSP would need spans here, and
+/// that is the missing piece hover/goto depend on -- recorded in the backlog as the P2-3
+/// trigger, not silently assumed away.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Stmt {
     /// `target := expr;`
