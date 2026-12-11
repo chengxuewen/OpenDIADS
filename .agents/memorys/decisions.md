@@ -2902,3 +2902,42 @@ reporting it.
 record gains a task id. No bytecode or load-rule change. Rollback: none needed while no scheduler
 exists.
 
+
+## D86: On a controller stop every output goes to zero; a single stopped task keeps its outputs and is reported by its counters (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 7 of 9: B).
+**Context**: D85 stops one task without touching the others and escalates at a threshold. What the
+outside world sees was undecided. Three facts framed it: the reference runtime zeroes every output
+on stop, runs one last I/O frame and holds it for 500 ms
+(`.refinfo/openplc-runtime/core/src/plc_app/plc_state_manager.cpp:708-722`;
+`task_policy.h:34-36`); our signals are written in place (`src/vm.c:218-224`), so a task that faults
+leaves a frame that is part new and part old; and the function that can fill the whole array exists
+with no caller anywhere (`src/hal.c:10-20`).
+**Ruling**: A CONTROLLER STOP SETS EVERY SIGNAL TO ZERO, THROUGH THE EXISTING FILL FUNCTION. A
+SINGLE TASK'S STOP CHANGES NO SIGNAL.
+1. **Controller stop**: every signal becomes 0. No new interface is introduced; the function that
+   fills the array is called with 0.
+2. **A single task's stop leaves its outputs alone**: they keep their last values, and the task's
+   fault and overrun counters (D85) are the report that they are stale.
+3. **Why a stopped task's outputs are not zeroed**: the reference leaves them, and zeroing a subset
+   would change what the other tasks read inside the same tick.
+4. **Hold time is an implementation decision**: the reference waits 500 ms so that plugins on other
+   threads can send the last frame. This host is single-threaded; whether any wait is needed is
+   decided when the stop path is written.
+5. **Zero is the default safe value.** A per-signal safe value is a later addition and needs a place
+   to declare it (task table or image); that place is not decided here.
+6. **A stale output is not itself a fault** under this ruling; the counters are the signal.
+7. **Not decided here**: the initial value of the signal array at load (adjudication 8); whether a
+   program can tell its first pass (9); what a breakpoint in one task does to the others (10);
+   retained variables across a power loss (11).
+**Community baseline (lens 1)**: the reference runtime, cited above (in-repo first-hand). The
+qitech-control document says a watchdog is triggered but does not say what happens to outputs
+(in-repo first-hand). No per-signal safe value exists anywhere in this project's contracts or
+reference documents (in-repo first-hand, empty search).
+**Long-term account (lens 2)**: B locks "the default safe value is 0". Declaring a per-signal value
+later is additive, not a reversal. Holding the last value (the rejected option A) would have left
+an invisible failure: nothing outside would learn that the value stopped being maintained. Per-signal
+safe values (the rejected option C) would have needed a declaration site, and therefore a contract
+change, before anything could be built.
+**Impact**: one call to the existing fill function on the controller-stop path. Nothing else
+changes. Rollback: remove the call.
+
