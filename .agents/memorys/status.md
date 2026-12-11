@@ -29,8 +29,8 @@ RTE task scheduling: **ruled, not built** (D76-D93) — `src/task.c` is a core f
 tick-counted rather than clock-read (D83). Tasks preempt each other at a step boundary, and the
 host snapshots the signal array each tick so every pass reads one consistent input set (D93,
 superseding the non-preemptive D91). Priority is derived from the period unless a task overrides
-it, 0 highest (D92). One core (D82), a late release is skipped and counted (D84), a fault stops
-only its own task until a configured threshold escalates (D85). Time and space partitioning is
+it, 0 highest (D92). One core (D82); a late release is skipped and counted (D84); a fault stops the
+whole controller and zeroes every signal (D94, superseding D85's per-task scope). Partitioning is
 deferred: the only steel target is a Cortex-M3 with no MPU. Two defects in committed code stay
 open: the pass watchdog cannot fire on any host, and the bare-metal clock jumps about 233 ms
 whenever a read straddles a counter wrap. Ports follow D75 (`ports/arm-cm/none/gnu/` for bare

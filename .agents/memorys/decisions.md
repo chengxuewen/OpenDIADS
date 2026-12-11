@@ -3344,3 +3344,75 @@ and its publish sentence are corrected; `docs/architecture.md`, the runtime READ
 `source-layout.md` and `status.md` lose the D91 wording. RAM cost 1 KiB. Rollback: drop the snapshot
 and the design collapses to D91.
 
+
+## D94: A task fault stops the controller; a fault is never isolated to one task -- D85's fault scope and escalation are withdrawn (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, restart of the D76-D90 queue, adjudication 4 of 8: A).
+**Supersedes**: D85 items 1, 2 and 3 (fault scope, fault counting, escalation by threshold) and
+D86 item 2 (a single task's stop leaves its outputs alone), which had no subject once faults stop
+stopping a single task. D85 items 4, 5 and 6 stand. D86 items 1, 3-7 stand; item 3's reason ("the
+reference leaves them") now applies only to an overrunning task, not to a faulted one.
+**Context**: D85 contradicted itself. Item 1 latched a faulted context and removed it from the ready
+set -- a behaviour the code already has (`src/sched.c:17-19`: `err != ODI_BC_OK` returns at once).
+Items 2 and 3 then asked that same context to accumulate a fault count until a threshold escalated
+to a controller stop. A context that has left the ready set is never dispatched again, so its fault
+count can only ever be 1 and no threshold above 1 is reachable. The task dies silently, the
+controller keeps running, and nothing reports it -- exactly the outcome D85's own opening sentence
+said it existed to prevent.
+The reference runtime does the opposite of D85 and does it without contradiction: an overrunning
+task is warned about and allowed to run at a reduced rate ("running at reduced rate, other tasks
+unaffected", `.refinfo/openplc-runtime/core/src/plc_app/plc_state_manager.cpp:1244-1261`), while a
+task stuck in one scan for ten of its own periods stops the whole controller ("stopping the PLC",
+`.cpp:1286-1299`, `task_policy.h:28`), and a first scan over 10 s does the same (`.cpp:1289-1291`,
+`task_policy.h:32`). Its disposal is binary -- warn, or stop -- so it needs no fault counter at all.
+Three independent in-repo sources agree that a program-level error stops the whole machine:
+Beremiz's state machine goes `RUNNING -> ERROR -> STOPPED` on an exception (`docs/reference/
+beremiz.md:118,250`), forklift-plc defines `ERROR` as "program execution stopped" entered on
+"runtime error or watchdog timeout" (`docs/reference/forklift-plc.md:484`), and IGH EtherCAT calls
+`ERROR` "an unrecoverable error has occurred" (`docs/reference/igh-ethercat.md:153`). IEC 61131-3's
+EN/ENO propagation (`docs/reference/trust-platform.md:265`) is the one apparent counter-example, but
+it is function-block scope, not program scope.
+**Ruling**: A TASK FAULT STOPS THE CONTROLLER. FAULTS ARE NOT ISOLATED PER TASK.
+1. **What counts as a fault**: a context whose `err` is no longer `ODI_BC_OK`. Today that is one of
+   `ODI_BC_ERR_DIV_ZERO`, `ODI_BC_ERR_WATCHDOG`, `ODI_BC_ERR_OP_UNKNOWN`
+   (`include/opendiads_bc.h:115-118`) -- all three are program errors, so continuing to run the
+   same program can only reproduce the same failure.
+2. **What happens**: the scheduler stops the controller on the tick it observes the fault, records
+   which task faulted and with what code, and every signal goes to zero through the existing fill
+   function (D86 item 1). Recovery is a re-load, which is also the only thing that clears the latch
+   (D32; D85 item 4 stands).
+3. **No fault counter and no fault threshold.** The escalation machinery D85 described is removed;
+   with a binary disposal there is nothing to count. This also removes the configuration value
+   D85 item 3 could not fix.
+4. **Overrun is untouched and stays per task.** A task that merely runs long is skipped on its next
+   release and counted (D84); the other tasks and the controller continue. This is the same split
+   the reference runtime makes, and it is why D84 is not wasted by this ruling.
+5. **What this gives up, said plainly**: one task's program error now stops the machine, so a
+   fault in a low-value task halts a high-value one. That is the price of the consistency the
+   sources show. If error codes ever gain a recoverable class, a graded rule (the rejected option
+   D) becomes available and this entry reopens.
+6. **The gap this exposes and does not close**: the reference distinguishes "slow" from "stuck" --
+   ten of its own periods inside one scan is a stop, while merely exceeding a period is a warning.
+   This runtime counts skipped releases (D84) but has no notion of "stuck". A task that never
+   returns from one pass is caught only by D80's instruction bound, which bounds instructions, not
+   wall time. Recorded as an open item, not fixed here.
+7. **D85 item 6 stands and now matters more**: the observability ring record carries neither a task
+   id nor a duration, so a fault record cannot say which task faulted -- and under this ruling the
+   whole controller stops, so that identification is the first thing an operator needs.
+**Community baseline (lens 1)**: four in-repo sources, three of them first-hand code or first-hand
+translations. The reference runtime's binary disposal is first-hand code
+(`plc_state_manager.cpp:1244-1299`); Beremiz, forklift-plc and IGH EtherCAT are second-hand
+translations in `docs/reference/`. IEC 61131-3's own text was NOT read. No online verification was
+performed for this entry.
+**Long-term account (lens 2)**: this locks "a program error stops the machine", which is what three
+of the four sources do and what a controller with no redundant program can safely do -- a partially
+running plant under a program that has already divided by zero is a worse state than a stopped
+plant. Reversal is cheap: adding a graded rule later is a new entry, and D86's zeroing path stays.
+The rejected per-task isolation (option B) would have preserved D85's intent but needed a
+"reloaded N times" semantic that no source uses and that an operator cannot reason about at 3 a.m.
+The rejected non-latching retry (option C) would have discarded the D32 latch, which is implemented
+and tested, to make a counter move.
+**Impact**: `src/task.c` needs no fault counter and no fault threshold; it needs a stop path that
+identifies the faulted task. `docs/architecture.md`, the runtime README, `source-layout.md` and
+`status.md` lose their per-task-fault-scope wording. The task table loses a field that D85 had
+implied. Rollback: re-mint D85 items 1-3; nothing is built yet.
+

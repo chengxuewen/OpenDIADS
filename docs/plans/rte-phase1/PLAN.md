@@ -216,6 +216,7 @@ MC/DC) + the licensing question handed to the P2-opening adjudication (D52).
 | Time and space partitioning (D93 item 8) | Deferred with a hardware unlock: space partitioning needs a target with an MPU (Cortex-M33/M7 class), and time partitioning needs a certified deployment plus a clock-reading scheduler, which D83 rules out today. Until then D77's static core binding and D78's single-writer rule are the isolation story. |
 | Cooperative yield (D93 item 7) | A `YIELD` opcode would take the eighth and last slot under the R-1 ceiling and cannot replace preemption -- a program that never yields still needs the bound. Added only when a program genuinely needs to choose its own switch points. |
 | Multi-core mechanics: where the core count comes from, starting a second core, one ring per core | D82 implements one core because no multi-core target exists to test it. Unlock: a multi-core target. |
+| Stuck-versus-slow detection (D94 item 6) | D84 counts skipped releases but has no notion of "stuck"; D80 bounds instructions, not wall time. The reference stops the machine when a task stays ten of its own periods inside one scan. Owed with the first measurement on steel. |
 | IEC configuration-level completion: configuration and resource layers, one task calling several programs, event-triggered tasks | D76-D85 give the scheduler's execution rules, not the configuration model. Unlock: the image format v2 design. |
 | Retained variables across a power loss | D90: no program needs one and no target has a verified store. Unlock: the first program that needs one, or a target with a usable non-volatile store. The reference's read/save/flush shape is recorded in D90. |
 
@@ -237,5 +238,6 @@ MC/DC) + the licensing question handed to the P2-opening adjudication (D52).
 - **D36 and the code disagree** on where a pause takes effect (pass boundary per D36, between two
   instructions in `src/vm.c`). Undecided; no code change until the user picks a side.
 - **Two gaps are requirements without an implementation**: the D35 ring record carries no task id
-  (D85 makes one necessary), and the caller-provided register block is not zeroed at load (D87
+  (D85 item 6 makes one necessary, and D94 makes it urgent), and the caller-provided register
+  block is not zeroed at load (D87
   zeroes the signal array and lists the register block as a no-discretion follow-up).

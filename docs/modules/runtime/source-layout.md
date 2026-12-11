@@ -16,7 +16,7 @@
 | `include/types.h` | T4 | folded into `opendiads_bc.h` (D38); see §3 |
 | `src/vm.c` | T5 | `switch` dispatch + sectioned helpers + `odi_vm_ctx` |
 | `src/sched.c` | T6 | how one program runs one pass: the D32 boundary and the D80 instruction bound |
-| `src/task.c` | D76 | which program runs next and when: tick counting (D83), one pass per task with no preemption (D91), skip (D84), fault scope (D85), breakpoint scope (D89). Ruled, not yet written |
+| `src/task.c` | D76 | which program runs next and when: tick counting (D83), step-boundary preemption with a tick snapshot (D93), priority (D92), skip on a late release (D84), stop on a fault (D94), breakpoint scope (D89). Ruled, not yet written |
 | `src/hal.c` | T7 | in-process signal array backend, including the load-time zeroing of D87 |
 | `src/ring.c` | P1-6 | the D35 ring implementation |
 | `tools/asm.c` | T8 | C89 assembler, host-only (R-4) |
@@ -216,8 +216,11 @@ a core edit (the QP/C lesson).
   task. The derivation runs once at start-up, never per tick.
 - **Release against a busy task** (D84): skipped, never queued, never abandoned; counted, first
   pass exempt.
-- **Fault scope** (D85): a faulted task latches and leaves the ready set; a configured threshold
-  escalates to a controller stop. `odi_sched_run_pass` stays the only way a pass starts.
+- **Fault scope** (D94, superseding D85 items 1-3): a faulted context latches (`sched.c:17-19`) and
+  the CONTROLLER STOPS on that tick, naming the task and its code, with every signal zeroed (D86).
+  There is no fault counter and no threshold -- the disposal is binary, as the reference runtime's
+  is. An overrun is the other half and stays per task: skipped and counted (D84), machine keeps
+  running.
 - **Stop outputs** (D86), **load zeroing** (D87), **first pass** (D88, no mechanism),
   **breakpoint scope** (D89, pauses its own task only).
 - **What it may assume**: one `odi_vm_ctx` per task (D23), and nothing else. It adds no opcode

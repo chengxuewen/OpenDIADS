@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D94: a task fault stops the controller, never isolated to one task (supersedes D85 1-3) (2026-12-11)
 - D93: tasks preempt at a step boundary, an input snapshot keeps each pass consistent; partitioning deferred (2026-12-11)
 - D92: priority defaults to a period-derived value and may be overridden; 0 is highest (2026-12-11)
 - D91: tasks do not preempt each other; a task runs its pass to the end (supersedes D81 items 1-3) (2026-12-11)

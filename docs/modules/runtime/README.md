@@ -64,8 +64,8 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | How the scheduler tells time | Counts ticks, never reads a clock; a period is whole ticks | D83 (amends D69) |
 | Where priority comes from | Period-derived by default, overridable; 0 is highest, 0-48, out of range rejected | D92 |
 | Release against a busy task | Skipped, not queued, not abandoned; counted | D84 |
-| One task faults | That task stops and is counted; a configured threshold escalates | D85 |
-| Stop outputs | Controller stop zeroes all; a single stopped task keeps its own | D86 |
+| One task faults | The controller stops, the faulted task and its code are recorded, all signals zero | D94 (supersedes D85 1-3) |
+| Stop outputs | Controller stop zeroes all; an overrunning task is skipped, not a stop | D86, D94 |
 | Signal values at load | Zeroed through `odi_hal_signal_init` | D87 |
 | First pass | No mechanism; a program marks its own first pass | D88 |
 | Breakpoint scope | Pauses its own task only; the tick and other tasks continue | D89 |
