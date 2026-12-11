@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D59: bindgen is a development tool — binding committed, build needs no LLVM (2026-12-11)
 - D58: publishing the -sys layer — vendored C89 core, machine-generated and gate-pinned (2026-12-11)
 - D57: version discipline — three numbers, independent, one executable declaration (2026-12-11)
 - D56: P2 cross-check — a second VM in Rust, not a third-party comparison (2026-12-10)

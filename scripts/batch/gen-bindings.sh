@@ -99,9 +99,25 @@ if [ "${1:-}" = "--check" ]; then
       if cmp -s "$OUT1" "$OUT2"; then
         fail "--formatter=none appears to have no effect; rustfmt is on PATH but the output is identical"
       fi
-      printf 'ok gen-bindings: idempotent at bindgen %s (%s bytes, %s opcodes); formatter pin is effective\n' "$ver" "$bytes" "$ops"
+      printf 'ok gen-bindings: idempotent at bindgen %s (%s bytes, %s opcodes)\n' "$ver" "$bytes" "$ops"
     else
       printf 'ok gen-bindings: idempotent at bindgen %s (%s bytes, %s opcodes); formatter pin unproven (no rustfmt)\n' "$ver" "$bytes" "$ops"
+    fi
+
+    # D59: the committed binding must equal a fresh generation, minus the banner this
+    # repository prepends (the generator does not emit it). Comparing against the committed
+    # file is what makes "the binding is current" a checkable fact.
+    COMMITTED="crates/opendiads-rte-sys/src/bindings.rs"
+    if [ -f "$COMMITTED" ]; then
+      # Strip the banner block (everything up to and including the first "*/").
+      sed '1,/^ \*\/$/d' "$COMMITTED" > "$OUT2"
+      if cmp -s "$OUT1" "$OUT2"; then
+        echo "ok gen-bindings: the committed binding is current"
+        exit 0
+      fi
+      echo "FAIL gen-bindings: the committed binding is STALE; run scripts/batch/gen-bindings.sh and commit" >&2
+      diff -u "$OUT2" "$OUT1" | head -15 >&2
+      exit 1
     fi
     exit 0
   fi

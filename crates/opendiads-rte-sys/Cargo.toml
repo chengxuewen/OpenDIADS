@@ -15,7 +15,6 @@ links = "opendiads_rte"
 [dependencies]
 
 [build-dependencies]
-bindgen = "0.73"
 cc = "1"
 
 [lints.rust]
