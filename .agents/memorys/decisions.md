@@ -3121,3 +3121,72 @@ appears only in its definition, in `src/sched.c`, in the generated binding, and 
 wrapper's step-cap conversion. D80 replaces the time watchdog with an instruction-count bound and
 requires a test that is observed red before it is trusted. D83 has already amended D69 item 1
 (virtual time advances per tick). This addendum records the false coverage claim only.
+
+## D91: Tasks do not preempt each other; a task runs its pass to the end before another starts -- D81's instruction-granularity preemption is withdrawn (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, restart of the D76-D90 queue, adjudication 1 of 8: B).
+**Supersedes**: D81 items 1, 2 and 3. D81 item 4 (the amendment to D28) is withdrawn with them,
+because the condition it amended for no longer exists. D81 items 5 and 6 stand: item 6's
+correction of two false statements from that session remains true, and the clause it added to
+`scripts/gate-gjb-subset.sh` is unaffected.
+**Context**: D81 ruled that a higher-priority task may take over between any two instructions,
+and that a pass may therefore be split into slices. A panel review of D76-D90 found that ruling
+had three consequences nobody had costed. (1) It contradicts D76 item 4, which has `task.c`
+start a pass through the existing `odi_sched_run_pass` and promises "no change to `sched.c`" --
+that function resets `pc` at entry (`src/sched.c:38`, resets at `:20-23`), so it cannot deliver a
+slice. (2) It contradicts the bytecode contract's "one pass is one atomic observation window"
+and its "a `SIG` write publishes at pass end" (`docs/contracts/opendiads-bc.md:69-72`), while the
+code writes the shared array at once (`src/vm.c:222`). (3) Nothing in the ruling set said how
+often the switch happens, so the scheduler -- which by D83 never reads a clock -- had no way to
+know when a tick had ended, and a high-priority task could consume the whole tick while a
+low-priority task never ran. Costing the alternatives: QP/C's preemptive kernel QK carries a
+priority-ceiling lock (`actPrio/actThre/lockCeil`, `.refinfo/qpc/include/qk.h`) while its
+non-preemptive kernel QV defines the scheduler lock as an empty macro because it needs none
+(.refinfo/qpc/include/qv.h); the reference runtime gets preemption free from one OS thread per
+task (`PLC_FIFO_TASK_MAX 49`, `.refinfo/openplc-runtime/core/src/plc_app/task_policy.h`). This
+target is a single-threaded bare-metal loop, so preemption would have to be written by hand.
+**Ruling**: A TASK RUNS ITS PASS TO THE END. NO TASK TAKES OVER FROM ANOTHER.
+1. **Dispatch**: the scheduler picks the highest-priority ready task and runs one whole pass of
+   it through `odi_sched_run_pass`. While that call is running, no other task executes.
+2. **A pass is atomic again**: D28's "one pass is one atomic observation window" holds without
+   qualification, and the contract's "publishes at pass end" (`opendiads-bc.md:72`) describes
+   the implementation truthfully again. No code change is needed for that sentence to become
+   true.
+3. **No switch point, therefore no quantum**: the number the earlier adjudication would have had
+   to invent (how many instructions before yielding) does not exist. `src/task.c` needs no such
+   field and no default value that could only be guessed.
+4. **D76 item 4 now holds as written**: `task.c` starts a pass through the existing
+   `odi_sched_run_pass`, and `sched.c` is not modified. The contradiction the panel found between
+   D76 and D81 is dissolved by withdrawing D81, not by editing D76.
+5. **Worst-case response, stated honestly**: a task waits for its own pass plus the longest single
+   pass of any lower-priority task, plus the passes of any higher-priority tasks that release in
+   between. It is NOT the sum of all tasks' periods.
+6. **The limit this ruling accepts**: if two tasks' periods differ by an order of magnitude (the
+   commercial norm is 1 ms / 10 ms / 100 ms, `docs/reference/codesys.md:221`), a fast task can
+   miss many releases behind one long scan. **Unlock condition: the first program whose fastest
+   and slowest task periods differ by more than 10:1 reopens this adjudication.** That ratio is
+   chosen because at 10:1 the longest blocking already consumes a tenth of the fast task's
+   period. Recorded in the backlog so it is not forgotten.
+7. **What this does not decide**: whether a task's outputs may be stale before that is a fault
+   (D86 item 6 says not); priority direction and tie-break (adjudications 2 and 3 of this
+   restart); how a task recovers (adjudication 6); whether a paused task counts as overrunning
+   (adjudication 5).
+**Community baseline (lens 1)**: QP/C's QV kernel is the same shape and its scheduler lock is an
+empty macro, in-repo first-hand (`.refinfo/qpc/include/qv.h`). QP/C's QK shows what preemption
+costs -- a priority-ceiling lock, in-repo first-hand (`.refinfo/qpc/include/qk.h`). The reference
+runtime takes the opposite route because its platform supplies threads, in-repo first-hand
+(`task_policy.h`). CODESYS documents preemptive priorities with a watchdog and typical 1/10/100 ms
+periods, in-repo second-hand translation (`docs/reference/codesys.md:221-225`). No claim here was
+verified online.
+**Long-term account (lens 2)**: this locks "a pass is atomic", which is the property the IEC scan
+model exists to provide and the property a control law needs -- a controller must see one
+consistent snapshot of its inputs. It locks out "a fast task is never delayed by a slow one". The
+unlock condition in item 6 is what makes that lock reversible: the ratio, not a vague "later".
+Option A (an instruction quantum) would have kept preemption and cost a field whose default value
+had no measurement behind it, plus a permanently false contract sentence. Option C (a time slice)
+would have required the scheduler to read a clock -- against D83 -- and would have rested on the
+bare-metal clock that is currently defective (`ports/arm-cm/none/gnu/plat.c:30-31,35,66-69`).
+**Impact**: `src/task.c` calls `odi_sched_run_pass` once per task release and has no slice logic;
+`sched.c`, `vm.c` and `hal.c` are untouched, as D76 promised. The architecture document's
+preemption row, the runtime module README's rulings table, `source-layout.md` section 9 and
+`status.md` lose their preemption wording. Rollback: re-mint D81 items 1-3; nothing is built yet.
+

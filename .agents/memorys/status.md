@@ -26,8 +26,9 @@ published by activation. Ten gate legs registered (`scripts/gate-p1-batches.sh`,
 the C89 compile+link (P1-2), the D35 ring (P1-6), and the `opendiads run` producer (P1-7).
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
 RTE task scheduling: **ruled, not built** (D76-D90) — `src/task.c` is a core file of its own,
-tick-counted (not clock-read), preemptive at instruction granularity, single-core, skip on a
-late release, per-task fault scope with a configured escalation threshold. Two defects in
+tick-counted (not clock-read), non-preemptive -- a task runs its pass to the end (D91, withdrawing
+D81 items 1-3), single-core, skip on a late release, per-task fault scope with a configured
+escalation threshold. Two defects in
 committed code stay open: the pass watchdog cannot fire on any host, and the bare-metal clock
 never advances. Ports are laid out by D75 (`ports/arm-cm/none/gnu/` for bare metal).
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),

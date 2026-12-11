@@ -16,7 +16,7 @@
 | `include/types.h` | T4 | folded into `opendiads_bc.h` (D38); see §3 |
 | `src/vm.c` | T5 | `switch` dispatch + sectioned helpers + `odi_vm_ctx` |
 | `src/sched.c` | T6 | how one program runs one pass: the D32 boundary and the D80 instruction bound |
-| `src/task.c` | D76 | which program runs next and when: tick counting (D83), preemption (D81), skip (D84), fault scope (D85), breakpoint scope (D89). Ruled, not yet written |
+| `src/task.c` | D76 | which program runs next and when: tick counting (D83), one pass per task with no preemption (D91), skip (D84), fault scope (D85), breakpoint scope (D89). Ruled, not yet written |
 | `src/hal.c` | T7 | in-process signal array backend, including the load-time zeroing of D87 |
 | `src/ring.c` | P1-6 | the D35 ring implementation |
 | `tools/asm.c` | T8 | C89 assembler, host-only (R-4) |
@@ -197,10 +197,13 @@ a core edit (the QP/C lesson).
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against `plat_now_us()`. On bare metal the host must read the
   clock at least every 233 ms or the shim's accumulator under-counts.
-- **Preemption** (D81): a higher-priority task runs between any two instructions and its victim
-  resumes in its own `odi_vm_ctx`. No assembly: v1 has no CALL/RET. `odi_sched_pass_begin` still
-  marks the boundary and a pass still ends at that task's `HALT`; a pass may be split into
-  slices.
+- **No preemption** (D91, withdrawing D81 items 1-3): the scheduler runs one whole pass of the
+  highest-priority ready task through `odi_sched_run_pass`, and nothing takes over until it ends.
+  A pass is atomic again, so D28 holds without qualification. This is also what makes D76 item 4
+  work as written: `sched.c` needs no change, because no slice ever has to resume mid-pass.
+  Worst-case response is the task's own pass plus the longest lower-priority pass, never the sum
+  of all periods. The accepted limit: a fast task can miss releases behind one long scan, and a
+  period ratio beyond 10:1 reopens the ruling.
 - **Release against a busy task** (D84): skipped, never queued, never abandoned; counted, first
   pass exempt.
 - **Fault scope** (D85): a faulted task latches and leaves the ready set; a configured threshold
