@@ -278,16 +278,38 @@ impl Interp {
         Err(Fault::Watchdog)
     }
 
+    /// Clears the armed fault and returns it, if any.
+    ///
+    /// A fault is a latch (D32): a faulted interpreter runs no further pass. A host that
+    /// recovers must re-load the image, which is the cold-restart lifecycle action.
+    fn take_latched_fault(&self) -> Option<Fault> {
+        self.err
+    }
+
+    /// Starts a pass: the D32 boundary, and nothing else.
+    ///
+    /// Resets `pc`, the zero flag and the halt flag. Registers and the signal array persist
+    /// across passes, and a latched fault blocks the boundary entirely. A host that drives
+    /// passes itself (to act between them) must call this before each pass; a second [`run`]
+    /// without it does nothing, because the halt flag is still set.
+    ///
+    /// [`run`]: Interp::run
+    pub fn begin_pass(&mut self) {
+        if self.take_latched_fault().is_some() {
+            return;
+        }
+        self.pc = 0;
+        self.flags_zero = false;
+        self.halted = false;
+    }
+
     /// Runs `passes` passes through the D32 boundary.
     pub fn run_passes(&mut self, passes: usize, step_cap: usize) -> Result<(), Fault> {
         for _ in 0..passes {
-            if let Some(e) = self.err {
+            if let Some(e) = self.take_latched_fault() {
                 return Err(e);
             }
-            // D32: pc/Z/halted reset; registers and signals persist.
-            self.pc = 0;
-            self.flags_zero = false;
-            self.halted = false;
+            self.begin_pass();
             self.run(step_cap)?;
         }
         Ok(())

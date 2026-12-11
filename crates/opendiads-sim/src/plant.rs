@@ -52,7 +52,13 @@ impl Tank {
         level_signal: usize,
         level_per_pass: i32,
     ) -> Self {
-        Self { fill_signal, drain_signal, level_signal, level_per_pass, level: 0 }
+        Self {
+            fill_signal,
+            drain_signal,
+            level_signal,
+            level_per_pass,
+            level: 0,
+        }
     }
 
     /// The level carried between passes, in the scaled units of the level signal.
@@ -139,7 +145,13 @@ pub struct OnOff {
 impl OnOff {
     /// Creates an on/off device, initially off.
     pub fn new(command_signal: usize, state_signal: usize, on_above: i32, off_below: i32) -> Self {
-        Self { command_signal, state_signal, on_above, off_below, on: false }
+        Self {
+            command_signal,
+            state_signal,
+            on_above,
+            off_below,
+            on: false,
+        }
     }
 
     /// Whether the device is on.

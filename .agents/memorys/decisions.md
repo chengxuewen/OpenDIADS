@@ -2328,3 +2328,40 @@ is unaffected until the next version. The plan's global constraint that the inte
 modified is narrowed to: its CONTRACT reading is not modified; the pass boundary is factored
 out. Rollback: inline the resets back into `run_passes`.
 
+
+## D72: HALT ends a PASS, never the run -- a session runs every pass it is given; only the budget, a step timeout or a fault stops it (2026-12-11)
+**Status**: accepted (user-adjudicated: A; raised during Task 3 of the plant plan when the
+session's red-first check could not be made to redden).
+**Context**: the session loop (D64) ran one pass, called the plant, and then stopped as soon as
+the program reported a halt. Because every image the v1 toolchain lowers ends in `HALT`
+(`crates/opendiads-st/src/lower.rs`, `ODI_BC_OP_HALT` emitted as the last instruction), that
+meant exactly one pass per session, whatever the pass budget: measured with a budget of three
+passes, virtual time stopped at one step. A plant that never sees a second pass cannot simulate
+anything. Neither the contract nor any ruling had defined "the program finished".
+**Ruling**: HALT MEANS THE PASS IS OVER. IT DOES NOT MEAN THE RUN IS OVER.
+1. **A session runs every pass it is given.** After a pass ends, the plant runs, the clock
+   advances, and the next pass starts through the pass boundary. v1 has no notion of "the
+   program finished": an image is written to be run once per pass, forever.
+2. **What stops a run**: the pass budget, a step budget exhausted inside one pass, or a fault.
+   There is no "halted" outcome, and the `Stop::Halted` variant the plan listed is removed.
+3. **This restates the core, it does not change it.** `odi_sched_run_pass` returns `ODI_BC_OK`
+   when the program halts and `odi_sched_pass_begin` clears the halt flag at the next boundary
+   (`src/sched.c`). The multi-pass golden `g003_multi_pass` ends in `HALT` and accumulates 5
+   per pass (`S[0]` = 5 after one pass, 10 after two). D32 rules the same resets. A host that
+   stopped at the first halt would disagree with the core running the same image.
+4. **Starting or stopping a controller is the host's state**, not the program's. A run/stop
+   control belongs to the host persona when one exists; the image never expresses it.
+**Community baseline (lens 1)**: every checked source is this repository and agrees -- the C89
+core, the `g003_multi_pass` golden, D28 ("one pass is one atomic observation window") and D32
+(in-repo first-hand). That cyclic scan under a run/stop switch is the PLC industry's shape is
+model knowledge, not verified this session. The openplc-runtime checkout's main loop was NOT
+found by this session's search and is not cited.
+**Long-term account (lens 2)**: A adds no concept. B (halt ends the run) would have made the
+host disagree with the core on every multi-pass image and would have had to be undone when v2
+timers arrive, since a timer needs many passes. Reversing A is a one-line change in the session
+loop and nothing depends on it beyond that loop.
+**Impact**: `Session::run` loses its early return on halt; `Stop` is `PassesDone`,
+`BudgetExhausted`, `Fault`. The plan's Task 3 test that expected three passes at `3_000` us is
+correct under A and was wrong only under the earlier reading. No C surface changes; the
+published crates are unaffected until the next version. Rollback: restore the early return.
+

@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D72: HALT ends a pass, never the run; only the budget, a step timeout or a fault stops a session (2026-12-11)
 - D71: the reference interpreter gains a public pass boundary, begin_pass, so a host can act between passes (2026-12-11)
 - D70: no simulator interface now; it belongs to Studio, and the DAP transport gap is registered (2026-12-11)
 - D69: simulation time is virtual, a fixed step per pass, never the host clock (2026-12-11)
