@@ -184,6 +184,7 @@ one program runs one pass (D32 boundary, D80 bound).
 | Input consistency | the host copies the 256-slot array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array, so one pass sees one consistent input set (D93). Outputs reach the next tick, never a concurrent pass |
 | Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected (D92). An override forfeits the rate-monotonic bound, and the loader warns |
 | Preemption | at a **step boundary**: each task counts instructions; at the caller's quantum the scheduler switches ctx if a higher-priority task is ready (D93). Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch |
+| Event order on one step | fault, then breakpoint or pause, then preemption (D93 addendum 2): a pause is observable to a human, a preemption is not, so the visible stop wins and the preemption defers one quantum |
 | Release while still in pass | skipped, never queued and never abandoned; counted, first pass exempt (D84) |
 | One task faults | the controller stops on that tick, the faulted task and its error code are recorded, every signal goes to zero (D94, superseding D85 1-3). Faults are never isolated to one task |
 | What stops | a controller stop zeroes every signal through the existing fill function (D86). An overrunning task is not a stop: it is skipped and counted, and its outputs keep their last values (D84) |
@@ -263,6 +264,9 @@ Ruled but unbuilt, with the gap named:
 - **The register block is not zeroed at load.** D87 zeroes the signal array; the caller-provided
   register block is the same class of uninitialised RAM on bare metal and D87 lists it as a
   no-discretion follow-up.
+- **The ring's threading rule is unstated** (D99): one ring per controller written between steps is
+  safe only while D82 builds one core. A multi-core target must make it per-core or give it a
+  port-supplied lock.
 - **The ring record carries no task id.** D85 item 6 makes that a requirement once several tasks
 exist, and D94 raises its priority: a fault now stops the whole controller, so identifying which
 task faulted is the first thing an operator needs.

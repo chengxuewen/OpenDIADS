@@ -3533,3 +3533,182 @@ mechanism note is corrected to say the pause lands at a step boundary; the ledge
 withdrawal. No code change -- `src/vm.c:280,293` already behave this way. Rollback: none needed,
 since nothing is changed.
 
+
+## Addendum to D93 recorded 2026-12-11, after a panel review of the new rulings
+
+The ledger is append-only, so these are new text. D93 keeps its original wording.
+
+### Addendum 1 to D93 item 7: the opcode ceiling cited there says the opposite of what it was cited for
+
+D93 item 7 rejects a `YIELD` opcode because it "would take the eighth and last slot under the
+R-1 ceiling (`bc.md:11`; seven opcodes used)". Line 11 does say "R-1: <= 8 opcodes", but the same
+contract states twelve paragraphs later: "Budget language is per-segment occupancy, **not a single
+count**" (`docs/contracts/opendiads-bc.md:145-146`), and the control-flow segment `0x50-0x6F` holds
+only `JMP 0x50` and `JZ 0x51`, with `CALL`/`RET` reserved for v2 in that same segment
+(`bc.md:144`). Under the contract's own rule a `YIELD` at `0x52` costs nothing. The binding
+constraint is not the contract but two gates that hardcode the count:
+`3rdparty/OpenDIADS-RTE/check.sh:88` (`[ "$n" -eq 7 ]`) and `scripts/gate-p1-batches.sh:108`.
+
+What survives from item 7 is the decision, not the reason: `YIELD` is not needed. A quantum of
+N = 1 gives a switch opportunity at every instruction boundary, which strictly contains every
+voluntary yield point a task could name, and needs no opcode at all. Cooperative execution is
+therefore not "preemption plus a YIELD opcode"; it is "preemption with a large N". The ceiling
+argument was wrong and is withdrawn; the outcome stands on a better argument.
+**Evidence**: `opendiads_bc.md:11` vs `:144-146`; `opendiads_bc.h:88-94` (seven identifiers);
+`check.sh:88`; `gate-p1-batches.sh:108`.
+
+### Addendum 2 to D93 item 2: the four events share a boundary, but the order among them was never stated
+
+D93 item 2 says preemption, a fault, a breakpoint and a pause "share that one boundary" without
+saying what happens when two are due on the same step. The code already decides part of it: a
+faulted context returns before anything else (`src/vm.c:277-279`), and a breakpoint match sets
+`pause` and returns before the instruction executes (`src/vm.c:288-297`). The quantum check lives
+in `src/task.c`, which does not exist, so the scheduler-side order is not merely undocumented --
+it is unwritten and would be chosen by accident by whoever writes that file.
+
+Recorded order, to be used when `task.c` is written: **fault, then breakpoint or pause, then
+preemption**. The reason is that a pause is observable to a human and a preemption is not: if
+preemption won a tie, single-stepping across a quantum boundary would silently skip a stop the
+debugger asked for, while if the breakpoint wins the preemption is merely deferred one quantum and
+nothing is lost. D89 item 1 then makes this self-consistent without a second rule, because a paused
+task leaves the ready set.
+
+### Addendum 3 to D93 item 3: the snapshot needs an input/output pair, not "one pointer"
+
+D93 item 3 says the host copies the array and that `SIG dir=0` reads the snapshot while
+`SIG dir=1` writes the live array. D93's impact note then says the change is "a second pointer in
+`odi_vm_ctx`". The code shows why one extra pointer is not enough: both directions go through the
+same field today -- `ctx->reg[ins[3]] = ctx->signal[ins[2]]` for a read and
+`ctx->signal[ins[2]] = ctx->reg[ins[3]]` for a write (`src/vm.c:219-223`). Separating them needs
+either two fields (`inputs` and `outputs`, with the existing `signal` becoming one of them) or one
+field plus a per-tick mode flag. Which of the two is an implementation choice; the point of this
+addendum is that "one more pointer" undersells the change, and that the append-only field rule of
+D38 makes either option a tail addition that must be recorded when it lands.
+**Evidence**: `src/vm.c:219-223`; `opendiads_bc.h:127-139`; D38.
+
+
+## D97: A 0-48 priority range is not a band reservation, and the runtime owns no priority because it is not a thread (2026-12-11)
+**Status**: accepted (panel-reviewed; closes a question the SylixOS profile raised against D92).
+**Context**: the SylixOS source profile shows a priority banding scheme -- 0 reserved for the
+exception thread, 10 for the tick thread, 20 for the interval timer, and application bands below
+(`.refinfo`-stage archive read as `docs/reference/sylixos.md` section 3.1). D92 gives tasks 0-48
+with no reserved range, which reads like a defect against that reference.
+**Ruling**: D92's range stays as it is. The banding comparison does not transfer.
+1. **SylixOS reserves 0 because a real kernel thread lives there.** The exception thread can be
+   starved, so it needs the top. Our scheduler is not a thread: D83 item 1 has the host emit ticks
+   and the scheduler run inline, so there is no thread to protect and nothing for band 0 to buy.
+2. **Nothing breaks today if a task declares 0.** Under D93 it runs first at every quantum; the
+   tick emitter and the debugger are host code that runs when the scheduler returns, so they cannot
+   be locked out; the pass is still bounded by D80's count.
+3. **The one future cost, recorded rather than pre-paid**: the day the runtime injects its own
+   ready-set client (an idle or sanity task), it has nowhere above 0 to sit. Reserving a band then
+   is a backward-incompatible change, because D92 item 4 rejects out-of-range values rather than
+   clamping, so narrowing the range reds images that already declare 0.
+4. **0-48 is a mapping table's endpoints, not a band schedule.** It comes from the reference
+   runtime's IEC priority mapping (`task_policy.h:65-77`, 0 to SCHED_FIFO 49, 48 to 1). Copying
+   SylixOS's bands would mean re-deriving the range against a different scheduler, not narrowing
+   this one.
+**Community baseline (lens 1)**: SylixOS bands are `k_priority.h` (in-repo archive read, quoted in
+`sylixos.md` section 3.1). The reference runtime's 0-48 comes from `task_policy.h:65-77`, in-repo
+first-hand. QP/C has no priority banding at all (a fixed number of priorities), in-repo first-hand.
+**Long-term account (lens 2)**: documenting "0 is available to applications" costs nothing and is
+reversible; reserving a band costs an image-format rule that cannot be narrowed later without
+breaking images. The YAGNI reading and D92's own reject-rather-than-guess discipline point the same
+way.
+**Impact**: one clarification, no code. `src/task.c` needs no reserved range. Rollback: none
+needed.
+
+
+## D98: Partitioning's unlock condition is two independent capabilities, not one conjunction -- an MPU for space, a clock-reading scheduler for time (2026-12-11)
+**Status**: accepted (panel-reviewed; corrects D93 item 8's unlock condition, which could never open as
+written).
+**Context**: D93 item 8 deferred time AND space partitioning behind one sentence: "Unlock: a target
+with an MPU (Cortex-M33/M7 class) for space partitioning, and a certified deployment for time
+partitioning". Read as written that is a conjunction, and each half is wrong for the other's
+purpose. An MPU is necessary for space partitioning and irrelevant to time partitioning; a
+certified deployment is the reverse. Gated together, the condition can never be satisfied by any
+single target, so "deferred" silently becomes "abandoned".
+Two reference profiles bear on the question. SylixOS sells partitioning as **Matrix653**, a
+separate OS, and its general RTOS has no partition mode
+(`docs/reference/sylixos.md` section 4). Wind River sells it as **VxWorks 653** and the **Helix**
+hypervisor, never as a mode of VxWorks (`docs/reference/vxworks.md` section 3). A third fact
+settles the technical half: the only steel target declares a bare `CPU.CortexM` with no MPU node
+at all -- Cortex-M3 has none.
+**Ruling**: TWO UNLOCK CONDITIONS, EACH NAMING A CAPABILITY RATHER THAN A PRODUCT.
+1. **Space partitioning unlocks on an MPU that can isolate signal-array regions.** An MPU target is
+   sufficient by itself here, because the runtime is the only software running on the machine --
+   unlike Matrix653 or VxWorks 653, which must partition FOREIGN code. We would partition our own
+   tasks, so no hypervisor and no second OS is needed.
+2. **Time partitioning unlocks on a scheduler allowed to read a clock.** This is the real blocker
+   and it is self-inflicted: D83 item 1 forbids the scheduler any clock call, and a fixed
+   time-window schedule is by definition a clock-reading scheduler. Buying a hypervisor would not
+   fix it, and would import a product dependency this project does not need.
+3. **"A partitioned OS or a hypervisor" is the correct COMMERCIAL framing and the wrong technical
+   requirement.** It describes what the two vendors sell; it does not describe what we would have to
+   build. Recorded so a future reader does not mistake the market shape for our unlock.
+4. **Neither half is being started.** D82 builds one core, the steel target has no MPU, and D83
+   forbids the clock. This entry changes a gate, not a plan.
+**Community baseline (lens 1)**: both vendors' product splits are in-repo second-hand translations
+of vendor pages (`docs/reference/sylixos.md` section 4, `docs/reference/vxworks.md` section 3).
+Matrix653's and VxWorks 653's internal partition-scheduling algorithms were NOT read, and this entry
+does not depend on them. ARINC 653 itself was not read.
+**Long-term account (lens 2)**: naming capabilities keeps both halves reachable and independent --
+either can arrive first. Naming products would have made both wait for a purchase decision. The
+conjunction, which is what D93 actually wrote, made both unreachable.
+**Impact**: `docs/plans/rte-phase1/PLAN.md`'s deferred table splits into two rows. No code, no
+contract change. Rollback: restore the single sentence.
+
+
+## D99: "The core carries no lock" covers the signal path only; three other shared objects have no ruling, and two are named here for the first time (2026-12-11)
+**Status**: accepted (panel-reviewed; an incompleteness in D78 and D93, not a reversal of either).
+**Context**: the contract's D28 paragraph ends "The core carries no lock or barrier"
+(`docs/contracts/opendiads-bc.md`, amended by D93). A panel enumerated every shared mutable object
+in the committed core against the rulings and found that the sentence is true of the signal path
+and false of the diagnostic path. Three objects carry no ruling:
+1. **The observability ring** (`include/opendiads_ring.h:41-47`, written by `src/ring.c:42-65`, read
+   by `:67-99`). D35 relies on "single-writer structure discipline" plus "volatile hints" to keep
+   it safe. **The core contains zero `volatile` qualifiers** -- `grep -rn volatile src/ include/`
+   returns nothing. Single-threaded execution makes that harmless today; nothing in the ledger says
+   whether the ring becomes per-core or stays shared once a second core exists.
+2. **`ctx->pause`** (`include/opendiads_bc.h:135`) has two writers with no ordering rule between
+   them: `src/vm.c:293` sets it on a breakpoint match and `src/sched.c:23` clears it at every pass
+   boundary. D95 item 2 already calls the clear site a known defect and says the ruling "cannot
+   hold" until it moves; D96 then ruled that the code defines WHERE a pause lands, without fixing
+   the clear site. The ledger and the code still disagree.
+3. **The caller-provided register block** (`odi_i32 *reg`, `opendiads_bc.h:128`) is reset by nobody.
+   `odi_vm_load` clears `pc`, `flags`, `err`, `halted`, `pause` and the breakpoint table
+   (`src/vm.c:143-151`) but never the register contents, so a reloaded image inherits the previous
+   program's registers. D87 zeroes the signal array and lists the register block as a
+   "no-discretion follow-up"; it has stayed a follow-up.
+**Ruling**: THE SCOPE OF "NO LOCK IN THE CORE" IS DECLARED, AND THE TWO UNRECORDED GAPS BECOME
+RECORDED REQUIREMENTS.
+1. **The claim covers the signal path**: signal slots are protected by D78's single-writer
+   load-time check and by D93's tick snapshot. That is the path D28 and D93 are about.
+2. **The ring is explicitly out of scope and needs its own rule before a second core exists.** Until
+   then: one ring per controller, written only by the scheduler between steps, which is single-
+   threaded by construction. The moment D82's single-core restriction lifts, either the ring becomes
+   per-core or D35's single-writer rule gains a lock supplied by the port -- the same shape D78 uses
+   for signals. **Unlock: the first multi-core target.**
+3. **The pause flag's clear site is fixed as part of D95, not re-ruled here.** `src/sched.c:23`
+   loses the assignment; the resume path clears the flag. This entry only records that until that
+   edit lands, D93 item 2's "a task's state is always consistent at the point the scheduler looks at
+   it" is not true of `pause`.
+4. **The register block is zeroed on the load path, alongside the signals.** This promotes D87's
+   follow-up from a note to a requirement with a named anchor: `odi_vm_load`, `src/vm.c:143`.
+   Without it a reloaded image starts from another program's registers, which contradicts D87's own
+   purpose -- "a loaded image starts from the same values on every platform".
+5. **No new mechanism is introduced.** Two edits to existing files and one rule for a future target.
+**Community baseline (lens 1)**: no in-repo source answers "who writes the diagnostic ring on a
+multi-core machine". D35's own text is the only guidance and it assumes one writer. SylixOS solves
+the same class with spinlocks and IPIs (`docs/reference/sylixos.md` section 2), which we cannot use
+because D24 forbids the core an OS call -- so the port must supply it, exactly as D78 already does
+for signals. No claim here is online-verified.
+**Long-term account (lens 2)**: declaring the scope costs one paragraph and prevents a future
+reader from believing a guarantee the core never made. Deferring the ring rule is safe only because
+D82 builds one core; recording the unlock here is what makes that deferral honest rather than
+forgotten. Zeroing the register block is a two-line change that removes a cross-program state leak.
+**Impact**: `src/vm.c:143` gains a register-block reset; `src/sched.c:23` loses an assignment
+(already owed to D95); the contract's D28 paragraph gains a scope sentence;
+`docs/plans/rte-phase1/PLAN.md` gains the ring-unlock row. No opcode, no ABI change.
+Rollback: delete the scope sentence; the two code points are fixes either way.
+

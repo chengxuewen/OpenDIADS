@@ -90,6 +90,9 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D99: no-lock covers the signal path only; the ring, pause flag and register block get rules (2026-12-11)
+- D98: partitioning unlocks on two independent capabilities, MPU for space and a clock-reading scheduler for time (2026-12-11)
+- D97: no reserved priority band; 0-48 stays, because the runtime is not a thread (2026-12-11)
 - D96: a pause takes effect at a step boundary; D36's pass-boundary sentence withdrawn (2026-12-11)
 - D95: a paused task is counted apart from an overrun; only a resume clears pause (2026-12-11)
 - D94: a task fault stops the controller, never isolated to one task (supersedes D85 1-3) (2026-12-11)

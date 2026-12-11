@@ -73,7 +73,10 @@ therefore sees one consistent input set for its whole duration, whatever other t
 same tick, and its own writes become visible to the NEXT tick's snapshot — never to a concurrent
 pass. This is real-PLC scan sampling: inputs latch at the tick, mid-pass changes land next tick.
 Tasks may preempt each other at a step boundary (D93), so a pass can be split; that is why the
-consistency lives in the snapshot and not in the pass. The core carries no lock or barrier.
+consistency lives in the snapshot and not in the pass. The core carries no lock or barrier **on
+this path** -- the scope is the signal array only (D99). The observability ring is a separate
+question with its own rule, and until a second core exists the ring is written by one scheduler
+between steps.
 
 **Pass boundary (D32)**: at the start of every pass the host resets `pc=0`, `Z=0`,
 `halted=0`. Registers and the signal array persist across passes — re-initialisation is

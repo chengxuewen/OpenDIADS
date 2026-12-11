@@ -207,8 +207,9 @@ a core edit (the QP/C lesson).
 - **Input snapshot** (D93 item 3): the host copies the signal array into a read-only snapshot at
   tick start; `SIG dir=0` reads the snapshot, `SIG dir=1` writes the live array. A pass therefore
   sees one consistent input set regardless of what other tasks do. Outputs reach the next tick's
-  snapshot, never a concurrent pass. This needs a second pointer in `odi_vm_ctx` (append-only
-  under D38) and 1 KiB of RAM.
+  snapshot, never a concurrent pass. Both directions share one field today
+  (`src/vm.c:219-223`), so this needs an input/output **pair** or a per-tick flag, not "one more
+  pointer" (D93 addendum 3); either way it is a tail addition under D38. RAM cost 1 KiB.
 - **`sched.c` changes after all** (D93 item 5): `odi_sched_run_pass` resets `pc` at entry and loops
   to `HALT`, so it cannot deliver a slice. It gains a step-limited variant returning "still in the
   pass" separately from "halted". D76's "no change to `sched.c`" is withdrawn.

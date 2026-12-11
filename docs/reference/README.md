@@ -104,6 +104,8 @@ the code is, its architecture, what we may take, and the **licence boundary**.
 | [`mcap`](mcap.md) | web (mcap.dev spec) | container spec, Rust/C++/Py impls | **MIT (mcap)** | Indexed, chunk-compressed robotics log container |
 | [`blackbox`](blackbox.md) | web (betaflight docs) | C (betaflight) | **GPLv3 (betaflight)** | Delta-encoded flight logger: intra/inter/slow/event frames |
 | [`renode`](renode.md) | web (renode docs, antmicro, DeepWiki) | C# core + Python models | **MIT (Renode)** | Full-system simulator: platforms-as-text, Python peripherals, multi-node |
+| [`sylixos`](sylixos.md) | web (vendor archive `sylixos-base-v183.zip`, 57 MB) | C, 295 kernel `.c`, ~159k LOC | **commercial + open source, terms not read** | Production RTOS: priority banding, two-level ready bitmap, SMP IPIs, partitioned OS sold separately |
+| [`vxworks`](vxworks.md) | web (windriver.com product pages) | **closed source, none read** | **commercial** | Certification practice: per-program evidence, partitioning as a separate product, multi-core interference as the obstacle |
 
 ### Licence boundary (CRITICAL)
 
