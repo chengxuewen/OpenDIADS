@@ -47,6 +47,7 @@ p1-8a-shim
 p1-9a-dap
 p1-exit
 p2-1-crosscheck
+p2-exit
 p2-2-idempotence
 p2-5-formats
 p2-4-vendor
@@ -104,6 +105,7 @@ run_leg() {
     doc-recon) bash scripts/gate-doc-recon.sh && note "ok doc-recon" || note "FAIL doc-recon" ;;
     p1-preflight) bash scripts/gate-p1-batches.sh p1-preflight && note "ok p1-preflight" || note "FAIL p1-preflight" ;;
     p1-exit) bash scripts/gate-p1-exit.sh && note "ok p1-exit" || note "FAIL p1-exit" ;;
+    p2-exit) bash scripts/gate-p2-exit.sh && note "ok p2-exit" || note "FAIL p2-exit" ;;
     p2-*) bash scripts/gate-p1-batches.sh "$1" && note "ok $1" || note "FAIL $1" ;;
     p1-*) bash scripts/gate-p1-batches.sh "$1" && note "ok $1" || note "FAIL $1" ;;
     cargo-check) leg_cargo_check ;;

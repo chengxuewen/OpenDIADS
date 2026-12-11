@@ -306,6 +306,18 @@ exists (R-5; D39 tier-2 -- QEMU is out of the mainline).
 **Exit**: bidirectional golden frames pass; the same `.hex` produces identical output from
 two independent implementations.
 
+**LANDED as a runnable command (D62)**: `bash scripts/gate-p2-exit.sh`, leg `p2-exit`. Both
+directions are asserted, because the word "bidirectional" had no definition and TWO readings
+turned out to be intended:
+- **C -> Rust**: the assembler's bytes decode, re-encode to an identical token stream
+  (including the header-on-one-line shape), and reach the same signal state in the reference.
+- **Rust -> C**: an image BUILT BY the Rust toolchain loads in the C library and reaches the
+  state its source implies -- the SDK user's actual path, which a golden-only suite cannot
+  see, since every golden is C-authored.
+The leg was observed red from an opcode change (7 failures), a header-shape regression (5
+failures), and a bad checksum in the Rust emitter -- the last one reddening the Rust->C half
+while the lockstep half stayed green, which is the proof the two clauses are independent.
+
 ### P3 — distributed, then motion
 
 61499 application/resource/device mapping, real zenoh transport, cross-node clock sync.

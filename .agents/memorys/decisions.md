@@ -1944,3 +1944,34 @@ staleness guard -- machinery this repo prices carefully.
 **Impact**: the roadmap's release section now carries the ruling and its trigger (the first
 `git tag` on either repo). No files are created by this entry; that is the deferral, stated
 explicitly rather than left as an omission.
+
+## D62: The P2 exit predicate, executed — bidirectional frames, both directions proven (2026-12-11)
+**Status**: accepted (maintainer-ratified; the user directed the batch after the presenter
+recommended it, on the ground that P1's never-executed exit block carried three defects).
+**Context**: P2's exit reads "bidirectional golden frames pass; the same `.hex` produces
+identical output from two independent implementations". After D56 the second clause was
+covered by `p2-1-crosscheck`, but the FIRST clause -- "bidirectional" -- was asserted nowhere.
+P1's precedent is the reason this matters: its exit block sat in the roadmap unexecuted and
+turned out to name a directory that did not exist (`out/` vs `build/`), a flag the verb did
+not take (`--image` vs `--project`), and a verb that was never implemented (`deploy`).
+**Ruling**: the predicate is one runnable command, `scripts/gate-p2-exit.sh`, leg `p2-exit`,
+asserting two directions:
+- **C -> Rust**: the assembler's bytes decode in the reference interpreter, re-encode to an
+  identical token stream (including the header-on-one-line shape the C writer emits), and
+  reach the same signal state as the C side over the same pass count.
+- **Rust -> C**: an image BUILT BY the Rust toolchain (`opendiads-st`) loads in the C library
+  and reaches the state its source implies -- the path an SDK user actually takes. This is
+  the clause a golden-only suite cannot see: if it broke, every checked-in golden would still
+  pass, because goldens are all C-authored.
+Both directions are also asserted to REJECT the corrupt image for the same rule 6.
+**Why this is a ruling and not just a test**: it fixes what "bidirectional" MEANS. The word
+was in the roadmap with no definition; two readings were possible (decode-and-re-encode vs
+compile-and-execute) and both turned out to be intended, so both are now asserted. An
+undefined predicate is exactly the shape that lets an exit be declared met without evidence.
+**Sabotage evidence**: the leg was observed red twice -- once from an opcode constant change
+(7 failures) and once from a header-line shape regression (5 failures) -- and separately red
+end-to-end from a bad checksum in the Rust emitter, which is the Rust->C direction failing
+while the lockstep half stayed green. That last one is the proof the two clauses are
+independent.
+**Impact**: the roadmap's P2 exit is now a command; `crates/opendiads-sim/tests/p2_exit.rs`
+carries the two-direction set; `p1-exit` and `p2-exit` stand side by side in the gate census.
