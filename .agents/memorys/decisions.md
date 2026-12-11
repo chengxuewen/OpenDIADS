@@ -2981,3 +2981,40 @@ and left bare metal reading uninitialised RAM.
 **Impact**: one call on the load path. No new interface, no bytecode or load-rule change.
 Rollback: remove the call.
 
+
+## D88: No first-pass mechanism is added; a program marks its own first pass with a signal that starts at zero (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 9 of 11: A).
+**Context**: a program that must initialise something once cannot tell its first pass. Every pass
+restarts at pc = 0 (D32), the context's flag byte holds only the zero flag
+(`include/opendiads_bc.h:76,130`), and the language subset has no special identifier for it. A probe
+on 2026-12-11 showed that a program can do it today with no new mechanism:
+`f := S[7]; if f = 0 then S[0] := 5; S[7] := 1; end_if;` compiled, ran, assigned on the first pass
+and not again on the next two (`S[0]=5, S[7]=1` on passes 1 to 3). It works because a loaded image
+zeroes its signals (D87) and signals persist across passes (D32).
+**Ruling**: NO FIRST-PASS MECHANISM IS ADDED. A PROGRAM MARKS ITS OWN FIRST PASS WITH A SIGNAL THAT
+STARTS AT 0.
+1. **The idiom**: read a signal into a variable, test it against 0, do the one-time work, then set
+   the signal to 1. It is written into the language subset's documentation as the way to do
+   one-time initialisation.
+2. **Why no slot supplied by the host**: the host would become the writer of a signal that no task
+   owns, which D78's single-writer rule does not allow, and the scheduler would carry extra state
+   for it.
+3. **Why no flag bit and instruction**: that is a new opcode and therefore a contract version, and
+   nothing needs it yet.
+4. **What a controller stop does**: the array is zeroed (D86), so the mark is lost and the one-time
+   work runs again after a restart. That is a cold restart and is intended.
+5. **Cost, stated**: each task that needs one-time initialisation spends one signal slot on its
+   mark, and nothing checks that the idiom is used correctly.
+6. **Not decided here**: what a breakpoint in one task does to the others (adjudication 10);
+   retained variables across a power loss (adjudication 11).
+**Community baseline (lens 1)**: D32 already rules that re-initialisation is the program's own load
+prefix (in-repo first-hand). The reference runtime's "first scan" is internal -- it only exempts
+the first scan from the stuck count (`task_policy.h:85-88`) -- and its initial values come from what
+the program declares, not from a first-scan test (in-repo first-hand). No checked reference document
+describes a program-visible first-scan flag (in-repo first-hand, empty search). That commercial PLCs
+expose one is model knowledge, not verified.
+**Long-term account (lens 2)**: A locks nothing. A language-level flag later (the rejected option)
+would be an addition for the image format's next version, and programs written with the idiom keep
+working.
+**Impact**: a documentation change in the language subset; no code change. Rollback: none needed.
+

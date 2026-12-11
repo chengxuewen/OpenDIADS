@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D88: no first-pass mechanism is added; a program marks its own first pass with a signal that starts at zero (2026-12-11)
 - D87: the signal array is zeroed when an image is loaded; a loaded image starts from the same values on every platform (2026-12-11)
 - D86: on a controller stop every output goes to zero; a single stopped task keeps its outputs and is reported by its counters (2026-12-11)
 - D85: one task's fault or overrun stops that task and is counted; only a threshold escalates to a controller stop (2026-12-11)
