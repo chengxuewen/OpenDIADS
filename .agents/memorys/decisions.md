@@ -3478,3 +3478,58 @@ its meaning but loses its per-pass reset. No opcode, no bytecode change. The arc
 the runtime README, `source-layout.md` and `status.md` gain the two-counter rule. Rollback: count
 both together again, i.e. delete one field.
 
+
+## D96: A pause takes effect at a step boundary, as the code already does; D36's pass-boundary sentence is withdrawn (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, restart of the D76-D90 queue, adjudication 6 of 6: A).
+**Withdraws**: the sentence in D36 that "a paused VM finishes the current pass and stops at the pass
+boundary -- never mid-scan", together with its stated reason. The rest of D36 stands: the fixed
+8-slot u16 breakpoint table, the pc comparison, the host polling the pause bit at human pace, and
+the refusal of callbacks under GJB 5369.
+**Context**: the ledger and the code have disagreed since the day the breakpoint path was written.
+D36 says a pause stops at the pass boundary and forbids a mid-scan stop because that would tear
+D28's atomic observation window. The code sets `pause` the moment a breakpoint matches
+(`src/vm.c:293`) and the step function returns on the flag between two instructions (`src/vm.c:280`).
+D93 then ruled that preemption, a fault, a breakpoint and a pause all land on the SAME step
+boundary -- which cannot coexist with a pass-boundary pause. Finally, D36's stated reason no longer
+holds: D93 replaced D28's atomic pass with an atomic INPUT (the tick snapshot), so stopping mid-pass
+tears nothing. The sentence's premise was removed by a later ruling, and the code had already been
+behaving as if it were removed.
+**Ruling**: A PAUSE TAKES EFFECT AT A STEP BOUNDARY.
+1. **The code is the specification here.** `odi_vm_step` sets `pause` on a breakpoint match and
+   returns on the flag at the next step; that behaviour is now what the ledger says. No code change.
+2. **D36's prohibition is withdrawn because its reason is gone.** The prohibition existed to protect
+   D28's observation window; D93 made the input atomic instead of the pass, and a read-only
+   snapshot is unaffected by where a task stops. This is a withdrawal after the premise was removed,
+   not a reversal of a live judgement.
+3. **One boundary, not two.** A pause joins preemption, a fault and a breakpoint on the step
+   boundary D93 named, so the scheduler and the debugger look at task state at the same instant.
+   A separate pass-boundary pause path would have been a second mechanism with its own bugs.
+4. **What a debugger gets, said plainly**: it can stop on any instruction, which is what
+   single-stepping is for. Stopping only at a pass end would show only the final state of a scan and
+   would make stepping through an expression impossible.
+5. **What a paused task's signals look like**: the live array may hold a partial control cycle, but
+   no reader is affected, because every task reads the tick snapshot (D93 item 3). The observation
+   that a paused task's own outputs stay at their last values is D89 item 4, unchanged.
+6. **The contract's field table must follow**: `docs/contracts/opendiads-bc.md` says the pause flag
+   makes "a paused VM stop at the pass boundary (D36)". That line describes the withdrawn sentence,
+   not the code, and is corrected with this entry.
+7. **Not decided here**: whether a paused task can be resumed mid-instruction (it cannot -- a step
+   boundary is the only place the flag is read); how the DAP adapter presents a mid-pass stop to a
+   user who expects scan-granular state.
+**Community baseline (lens 1)**: the reference runtime offers no instruction-level debugging at all,
+so it supplies no precedent for where a pause lands -- an in-repo first-hand negative result (no
+breakpoint mention under `.refinfo/openplc-runtime/core/src/plc_app`). This repository's own D36
+reasoning cited JVM safepoints, Chrome's inspector and CODESYS's breakpoint-in-scan-cycle as
+"flag plus poll" precedents, which is about the MECHANISM, not about the boundary. General debuggers
+that stop on an instruction boundary are model knowledge and are NOT cited as evidence. No online
+verification was performed.
+**Long-term account (lens 2)**: this locks "one boundary serves every stop reason", which is what
+makes a single scheduler loop and a single debugger loop coherent. Reversing it means re-introducing
+a second boundary and losing instruction-level stepping. The rejected alternative (keeping D36 and
+changing the code) would have modified a working breakpoint path to satisfy a sentence whose reason
+had already been deleted by D93 -- work to make the record match a premise nobody holds any more.
+**Impact**: `docs/contracts/opendiads-bc.md`'s pause-flag row is corrected; `source-layout.md`'s D36
+mechanism note is corrected to say the pause lands at a step boundary; the ledger gains this
+withdrawal. No code change -- `src/vm.c:280,293` already behave this way. Rollback: none needed,
+since nothing is changed.
+

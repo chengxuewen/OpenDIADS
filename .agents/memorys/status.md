@@ -86,15 +86,14 @@ D83 amends D69's per-pass time step).
 
 ## Open items
 
-- ~~RTE submodule not wired (S-1 manual)~~ RESOLVED 2026-12-10: remote pushed (083934e,
-  D53 six-file skeleton), submodule wired and pinned; fake `--force` submodule residue
-  cleaned (PIT-3). RTE Phase-1 T3-T13 unblocked; Rust side likewise.
-- **Two defects in committed RTE code** (backlog S, T): the pass watchdog cannot fire on any
-  host (`host.c` snapshots the clock before the loop), and the bare-metal clock never advances
-  (reload value versus wrap arithmetic; measured 0 us after up to 1,000 us). D80 rules the
-  replacement for the first; the second needs its arithmetic fixed plus a unit test (PIT-12).
-- **D36 versus the code**: D36 says a pause stops at the pass boundary, the code pauses between
-  two instructions. Which side wins is the user's call and is not decided.
+- ~~RTE submodule not wired~~ RESOLVED 2026-12-10 (D53 skeleton, pinned; PIT-3 residue cleaned).
+- **Two defects in committed RTE code**: the pass watchdog cannot fire on any host (`host.c`
+  snapshots the clock before the loop), and the bare-metal clock's reload value disagrees with its
+  wrap arithmetic, so a read that straddles a wrap adds about 233 ms. D80 rules the replacement for
+  the first; the second needs its arithmetic fixed plus a unit test (PIT-12).
+- ~~D36 versus the code~~ RESOLVED by D96: a pause takes effect at the next step boundary, which is
+  what `src/vm.c:280,293` already did. D36's pass-boundary sentence is withdrawn because D93 made
+  the input atomic, so a mid-pass stop tears nothing.
 - **Gaps D85/D87 name**: the ring record carries no task id; the caller-provided register block
   is not zeroed at load. Both are recorded as requirements, neither is implemented.
 - Deferred with an unlock condition (backlog): image format v2 (task-table layout, checksum

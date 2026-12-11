@@ -235,8 +235,9 @@ MC/DC) + the licensing question handed to the P2-opening adjudication (D52).
   arithmetic assumes a full 24-bit range, so a read that straddles a wrap adds about 233 ms. A
   repair must keep the reload at full range and add a unit test (PIT-12). D83 rests tick pacing on
   this clock, so the repair is a prerequisite for any real-time claim on steel.
-- **D36 and the code disagree** on where a pause takes effect (pass boundary per D36, between two
-  instructions in `src/vm.c`). Undecided; no code change until the user picks a side.
+- ~~D36 and the code disagree~~ RESOLVED by D96: a pause takes effect at the next step boundary,
+  matching `src/vm.c:280,293`. No code change was needed; the contract's pause-flag row and the D36
+  mechanism note were corrected instead.
 - **Two gaps are requirements without an implementation**: the D35 ring record carries no task id
   (D85 item 6 makes one necessary, and D94 makes it urgent), and the caller-provided register
   block is not zeroed at load (D87

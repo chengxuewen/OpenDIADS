@@ -266,11 +266,8 @@ Ruled but unbuilt, with the gap named:
 - **The ring record carries no task id.** D85 item 6 makes that a requirement once several tasks
 exist, and D94 raises its priority: a fault now stops the whole controller, so identifying which
 task faulted is the first thing an operator needs.
-- **D36 versus the code.** D36 says a pause stops at the pass boundary, never mid-scan; the code
-  sets the pause flag at once and returns between instructions. Not decided which side wins.
-- **Not ruled at all**: the value of the quantum, whether a paused task counts as overrunning, and
-  how "stuck" is distinguished from "slow" (the reference uses ten of the task's own periods; this
-  runtime has no such notion). Tie-break is settled by D22; priority direction by D92; fault
+- **Not ruled at all**: the value of the quantum, and how "stuck" is distinguished from "slow" (the
+  reference uses ten of the task's own periods; this runtime has no such notion). Tie-break is settled by D22; priority direction by D92; fault
   handling by D94.
 - **Partitioning is deferred, not designed**: the only steel target is a Cortex-M3 with no MPU
   (`renode/steel_run.resc:12`), so space partitioning has no hardware; time partitioning also needs

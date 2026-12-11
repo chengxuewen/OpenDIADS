@@ -61,7 +61,7 @@ offset  size  field
 | `err` | single-value error enum, latch (D32): first fault freezes the ctx |
 | `halted` | pass-boundary flag (D32) |
 | Breakpoint table | 8-slot u16 pc table in ctx, host-written (D36) |
-| Pause flag | ctx flag; a paused VM stops at the pass boundary (D36) |
+| Pause flag | ctx flag; a paused VM stops at the next step boundary, not the pass boundary (D96, withdrawing D36's sentence) |
 
 Register type is `i32` in Phase 1. `f32`/`f64` registers need a tagged or banked register
 file and are Phase 2.

@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D96: a pause takes effect at a step boundary; D36's pass-boundary sentence withdrawn (2026-12-11)
 - D95: a paused task is counted apart from an overrun; only a resume clears pause (2026-12-11)
 - D94: a task fault stops the controller, never isolated to one task (supersedes D85 1-3) (2026-12-11)
 - D93: tasks preempt at a step boundary, an input snapshot keeps each pass consistent; partitioning deferred (2026-12-11)
