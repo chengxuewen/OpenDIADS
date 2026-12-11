@@ -2171,3 +2171,41 @@ recover once third-party code is relied on.
 frozen header and the published crates are unchanged. The wiring work on Linux is part of the
 plan, not of this entry. Rollback: remove the two files.
 
+
+## D68: Cross tools come from a provisioning script in git; the tools themselves never enter git (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 5 of 6: C-prime -- the user
+chose C and added the question of whether the tools should be committed; the answer is no).
+**Context**: direction two needs an ARM compiler and Renode, and this machine has neither.
+Installing needs an administrator password, which the agent does not have. Three routes were on
+the table: install each tool by hand with nothing recorded; declare both in `pixi.toml`; or a
+provisioning script kept in the repository.
+**Ruling**: A PROVISIONING SCRIPT IN THE REPOSITORY RECORDS HOW THE TOOLS ARE OBTAINED. THE
+TOOLS THEMSELVES ARE NEVER COMMITTED.
+1. **Script, not tools**: the script names each tool, its source and its version, and the user
+   runs it once with an administrator password. The compiler comes from the Ubuntu archive
+   (`gcc-arm-none-eabi`, five packages, about 271 MB). Renode comes from its official release
+   page (the `.deb` package, about 38.7 MB, release 1.17.1 at the time of this entry).
+2. **Why the tools stay out of git**: the repository is 14 MB today and its largest tracked
+   file is about 0.33 MB; the two tools total about 310 MB, roughly twenty times the whole
+   repository, and what enters git history never leaves it. A compiler is also installed into
+   system directories, so a committed package would still need the install step and would only
+   serve as a file store. Committing third-party binaries would add a redistribution duty the
+   project does not otherwise carry.
+3. **`pixi.toml` is not the route for these two**: neither tool exists on conda-forge, so the
+   mechanism that provisions the C toolchain cannot provision these. Tools that DO exist on
+   conda-forge keep using `pixi.toml`.
+4. **Renode is installed from the system package**: it is the form the project publishes for
+   Ubuntu and installs for every project at once. The portable archive remains the fallback
+   for a machine without an administrator password.
+**Community baseline (lens 1)**: this repository already keeps the recipe and not the tool --
+`pixi.toml` and `pixi.lock` are tracked while `.pixi/` is ignored (in-repo first-hand). The
+Renode documentation's install page points at the GitHub release page and offers no Ubuntu
+archive package (online first-hand). Committing toolchains to a repository is not a practice
+the presenter could name a mainstream project for; that absence is model knowledge, not a
+checked fact.
+**Long-term account (lens 2)**: the script is cheap to change -- a version bump is one line.
+A committed toolchain is the opposite: the bytes stay in history after the tool is dropped.
+**Impact**: one script under `scripts/`, one entry in the project's setup documentation. No
+binary enters the repository. Renode's package dependencies on Ubuntu were NOT verified this
+session and are to be confirmed when the script is written. Rollback: remove the script.
+
