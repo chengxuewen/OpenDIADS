@@ -1915,3 +1915,32 @@ config yet (R-9 forbids it), and pre-building that machinery would be over-desig
 **Impact**: RTE `CMakeLists.txt` gains VERSION 0.1.0 and the generated header; a new leg
 `rte-version` guards the tag-moment coherence; the first release tag is now a meaningful
 action rather than an arbitrary one.
+
+## D61: Release records — an INDEX changelog, ruled now, created at the first release (2026-12-11)
+**Status**: accepted (maintainer-ratified, adjudication V45 part 4 = B-prime; the presenter's
+original "no CHANGELOG" recommendation was refuted by in-repo evidence during the
+community/long-term follow-up).
+**Context**: neither repo keeps a CHANGELOG, and the P2 release batch is open. The first
+recommendation was to skip one entirely and rely on `git log`, on the argument that a
+hand-maintained document rots. The community follow-up falsified that: a first-hand survey
+of the nine reference checkouts found NINE of nine keep some release record -- libuv's
+`ChangeLog` (7,034 lines), MediaServo's `CHANGELOG.md` (1,256), CppMicroServices'
+`CHANGELOG.rst` (1,088), celix's `CHANGES.md` (435), dora's `Changelog.md` (485) as the
+accumulating shape; iceoryx2's `CHANGELOG.md` as a 16-LINE INDEX into
+`doc/release-notes/vX.Y.Z.md`; qpc and zenoh as CHANGELOG files that point to an external
+page (qpc's README sends readers to state-machine.com's history page; zenoh's file says
+changes are tracked in GitHub Releases). The zero-option has no in-repo precedent.
+**Ruling**: the form is the INDEX. `CHANGELOG.md` holds one line per released version,
+linking to a per-version file under `docs/release-notes/`. It is created at the FIRST real
+release, not now: no tag has been cut, so building the directory today produces an empty
+promise rather than a record. The accumulating single-file shape is rejected on the same
+evidence that makes it common -- it grows without bound (libuv's 7,034 lines show where that
+road ends) and every release edits one large shared file.
+**Why not A (no CHANGELOG)**: refuted by the survey. Why not B (accumulating)**: it is the
+majority shape but the worst one to live with at version 10; iceoryx2 shows the index
+survives maturity with 16 lines. Why not C (auto-generated)**: it adds a generator and a
+template to save one manual action per release, and the generated artifact would need its own
+staleness guard -- machinery this repo prices carefully.
+**Impact**: the roadmap's release section now carries the ruling and its trigger (the first
+`git tag` on either repo). No files are created by this entry; that is the deferral, stated
+explicitly rather than left as an omission.

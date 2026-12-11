@@ -147,6 +147,18 @@ converter ride the Studio batch, as D50 scheduled them. One asymmetry is deliber
 asserted: CSV carries kind NAMES, so an unknown kind cannot round-trip through it -- the
 binary form can. Stating that beats discovering it later.
 
+**Release records (D61, ruled at the P2 release batch, deferred to the first real release).**
+No CHANGELOG exists and none is created now: the first tag has not been cut, so a directory
+of empty release notes would announce a project with no releases. The SHAPE is ruled now so
+the first release does not improvise it: an **index** `CHANGELOG.md` (one line per version,
+linking out) plus one file per version under `docs/release-notes/`. The index stays short
+forever -- that is the whole reason to prefer it over a single accumulating file, and the
+in-repo evidence is decisive: of nine reference projects surveyed first-hand, nine keep some
+release record (libuv's ChangeLog is 7,034 lines; MediaServo's 1,256; CppMicroServices' 1,088
+-- the accumulation shape), while iceoryx2's mature CHANGELOG is only 16 lines because it is
+an index into per-version files. qpc and zenoh keep a CHANGELOG that is a pointer elsewhere;
+none of the nine keeps nothing. Trigger: the first `git tag` on either repo.
+
 **P2 batches pre-staged (D51/D52; each has minted ammunition)**: FFI hardening (the
 layers themselves are P1 content; P2 = F-2 cross-check + bindgen idempotence) ->
 LSP+SDK face -> Renode CI cross-target (prerequisites ride this batch: ports shims +
