@@ -3,3 +3,4 @@
 //! without spawning a process).
 
 pub mod manifest;
+pub mod simconf;

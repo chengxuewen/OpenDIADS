@@ -22,5 +22,7 @@ path = "src/lib.rs"
 opendiads-bytecode = { version = "0.1.0", path = "../opendiads-bytecode" }
 opendiads-st = { version = "0.1.0", path = "../opendiads-st" }
 opendiads-rte = { version = "0.1.0", path = "../opendiads-rte" }
+opendiads-sim = { version = "0.1.0", path = "../opendiads-sim" }
 
 [dev-dependencies]
+opendiads-sim = { version = "0.1.0", path = "../opendiads-sim" }

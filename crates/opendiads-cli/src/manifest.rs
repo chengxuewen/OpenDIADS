@@ -59,7 +59,10 @@ impl std::fmt::Display for ManifestError {
 impl std::error::Error for ManifestError {}
 
 fn bad(line: Option<usize>, message: impl Into<String>) -> ManifestError {
-    ManifestError { line, message: message.into() }
+    ManifestError {
+        line,
+        message: message.into(),
+    }
 }
 
 /// The one runtime id v1 has (D31: "exactly one"; the page names it).
@@ -96,7 +99,10 @@ fn flatten(text: &str) -> Result<Flat, ManifestError> {
         }
         let indent = line.len() - line.trim_start().len();
         if line.contains('\t') {
-            return Err(bad(Some(line_no), "tabs are not allowed in project.yaml; use spaces"));
+            return Err(bad(
+                Some(line_no),
+                "tabs are not allowed in project.yaml; use spaces",
+            ));
         }
         let body = line.trim();
 
@@ -105,13 +111,18 @@ fn flatten(text: &str) -> Result<Flat, ManifestError> {
             if body.starts_with(bad_start) {
                 return Err(bad(
                     Some(line_no),
-                    format!("unsupported YAML construct '{bad_start}': v1 accepts block mappings only"),
+                    format!(
+                        "unsupported YAML construct '{bad_start}': v1 accepts block mappings only"
+                    ),
                 ));
             }
         }
 
         let Some(colon) = body.find(':') else {
-            return Err(bad(Some(line_no), format!("expected 'key: value', found {body:?}")));
+            return Err(bad(
+                Some(line_no),
+                format!("expected 'key: value', found {body:?}"),
+            ));
         };
         let key = body[..colon].trim().to_string();
         let rest = body[colon + 1..].trim();
@@ -142,7 +153,10 @@ fn flatten(text: &str) -> Result<Flat, ManifestError> {
             values.insert(key, (unquote(rest), line_no));
         } else {
             let Some(p) = &parent else {
-                return Err(bad(Some(line_no), format!("'{key}' is indented but no parent key precedes it")));
+                return Err(bad(
+                    Some(line_no),
+                    format!("'{key}' is indented but no parent key precedes it"),
+                ));
             };
             values.insert(format!("{p}.{key}"), (unquote(rest), line_no));
         }
@@ -183,7 +197,10 @@ fn validate(flat: &Flat) -> Result<Project, ManifestError> {
     let (version, vline) = flat.get("version").expect("checked");
     // Rule 3: semver triple.
     if !is_semver_triple(version) {
-        return Err(bad(Some(*vline), format!("version {version:?} is not MAJOR.MINOR.PATCH")));
+        return Err(bad(
+            Some(*vline),
+            format!("version {version:?} is not MAJOR.MINOR.PATCH"),
+        ));
     }
 
     let (runtime, rline) = flat.get("target.runtime").expect("checked");
@@ -201,10 +218,16 @@ fn validate(flat: &Flat) -> Result<Project, ManifestError> {
         let full = format!("paths.{key}");
         let (val, line) = flat.get(&full).expect("checked");
         if Path::new(val).is_absolute() {
-            return Err(bad(Some(*line), format!("{full} is absolute; v1 requires a relative path")));
+            return Err(bad(
+                Some(*line),
+                format!("{full} is absolute; v1 requires a relative path"),
+            ));
         }
         if val.split('/').any(|seg| seg == "..") {
-            return Err(bad(Some(*line), format!("{full} escapes the project with '..'")));
+            return Err(bad(
+                Some(*line),
+                format!("{full} escapes the project with '..'"),
+            ));
         }
         if val.is_empty() {
             return Err(bad(Some(*line), format!("{full} is empty")));
@@ -214,7 +237,10 @@ fn validate(flat: &Flat) -> Result<Project, ManifestError> {
 
     let (req, _) = flat.get("opendiads_version").expect("checked");
     if !is_semver_req(req) {
-        return Err(bad(None, format!("opendiads_version {req:?} is not a version requirement")));
+        return Err(bad(
+            None,
+            format!("opendiads_version {req:?} is not a version requirement"),
+        ));
     }
 
     // Any other key under `target` is a value error: D31 ruled no platform field exists.
@@ -245,7 +271,9 @@ fn validate(flat: &Flat) -> Result<Project, ManifestError> {
 
 fn is_iec_ident(s: &str) -> bool {
     let mut chars = s.chars();
-    let Some(first) = chars.next() else { return false };
+    let Some(first) = chars.next() else {
+        return false;
+    };
     if !(first.is_ascii_alphabetic() || first == '_') {
         return false;
     }
@@ -254,7 +282,10 @@ fn is_iec_ident(s: &str) -> bool {
 
 fn is_semver_triple(s: &str) -> bool {
     let parts: Vec<&str> = s.split('.').collect();
-    parts.len() == 3 && parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
 }
 
 fn is_semver_req(s: &str) -> bool {
@@ -264,9 +295,8 @@ fn is_semver_req(s: &str) -> bool {
 
 /// Reads and validates `path`, returning the manifest or the first error.
 pub fn load(path: &Path) -> Result<Project, ManifestError> {
-    let text = std::fs::read_to_string(path).map_err(|e| {
-        bad(None, format!("cannot read {}: {e}", path.display()))
-    })?;
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| bad(None, format!("cannot read {}: {e}", path.display())))?;
     parse(&text)
 }
 
