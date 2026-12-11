@@ -281,6 +281,22 @@ leg_p2_5_formats() {
   fi
 }
 
+leg_p2_4_vendor() {
+  # Sabotage: edit a vendored C file by hand -> the copy no longer matches the submodule.
+  if [ ! -d "$RTE/src" ] || [ ! -d crates/opendiads-rte-sys/c89 ]; then
+    say "skip p2-4 (the vendored copy or the submodule is absent)"; return 0
+  fi
+  local out rc
+  out=$(bash scripts/batch/vendor-c89.sh --check 2>&1)
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    say "ok   p2-4 $out"
+    return 0
+  fi
+  say "FAIL p2-4 $out"
+  return 1
+}
+
 case "$p1" in
   --list)
     cat <<'EOF'
@@ -297,6 +313,7 @@ p1-9a-dap
 p2-1-crosscheck
 p2-2-idempotence
 p2-5-formats
+p2-4-vendor
 EOF
     exit 0
     ;;
@@ -313,5 +330,6 @@ EOF
   p2-1-crosscheck) leg_p2_1_crosscheck ;;
   p2-2-idempotence) leg_p2_2_idempotence ;;
   p2-5-formats)    leg_p2_5_formats ;;
+  p2-4-vendor)     leg_p2_4_vendor ;;
   *) say "skip unknown p1 leg $p1"; exit 0 ;;
 esac

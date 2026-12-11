@@ -48,6 +48,7 @@ p1-exit
 p2-1-crosscheck
 p2-2-idempotence
 p2-5-formats
+p2-4-vendor
 commit-shape
 EOF
   exit 0

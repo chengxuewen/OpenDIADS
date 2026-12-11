@@ -1818,3 +1818,37 @@ Model-knowledge claims about the broader Rust ecosystem were not web-verified th
 **Impact**: `opendiads-bytecode` gains the declaration constant plus two tests; the parser
 and the reference interpreter consult it instead of a literal; release notes must state the
 supported format versions; the P2 release batch's version-matrix item now has content.
+
+## D58: Publishing the -sys layer — vendoring the C89 core, machine-generated and gate-pinned (2026-12-11)
+**Status**: accepted (maintainer-ratified, adjudication V45 part 2 = B, walked under the
+adjudication-walkthrough protocol).
+**Context**: preparing the eight crates for publication (D57's batch) hit a structural wall:
+`opendiads-rte-sys`'s build script compiles `../../3rdparty/OpenDIADS-RTE/src/*.c`, and a
+crates.io tarball contains only the crate's own directory. Measured with
+`cargo publish --dry-run`: the package verified fine but failed to BUILD, with
+`cc: error: .../3rdparty/OpenDIADS-RTE/src/vm.c: No such file or directory`. So the crate was
+unpublishable as written, and six of the other seven crates depend on it, so they were
+blocked too. The first check also exposed that all nine names ARE free on crates.io (404);
+the earlier 403s were a user-agent rejection, not occupancy.
+**Ruling**: vendor the C89 core INTO `opendiads-rte-sys/c89/`, but only as a MACHINE-
+GENERATED, gate-checked product. Three conditions, all required:
+(1) `scripts/batch/vendor-c89.sh` is the only writer of that directory; each vendored file
+carries a banner naming the submodule commit it came from, and a `VENDORED` stamp records
+the pin;
+(2) `vendor-c89.sh --check` re-renders into a scratch tree and byte-compares against the
+committed copy, so a hand edit or a stale copy reddens (leg `p2-4-vendor`, observed red by
+appending a line to a vendored file);
+(3) the submodule remains the single source of truth: the vendored directory is a product,
+never a place to patch. This is the distinction from T-1's forbidden "two hand-written
+copies" -- there, two authors write two sources; here, one source emits one verified cache.
+**Why not A (do not publish rte-sys)**: it would retract half of D46 ("the Rust surface:
+the crate family ships on crates.io") at execution time instead of amending the ruling
+openly, and it would leave seven of eight names unclaimed.
+**Why not C (fetch the submodule at build time)**: it makes the build network-dependent and
+breaks reproducibility -- the same lockfile could produce different bytes on different days.
+Community evidence (in-repo first-hand): iceoryx2 ships `iceoryx2-ffi/c/` with the C
+sources inside the published crate. Model-knowledge claims about the wider `-sys` ecosystem
+were not web-verified this session.
+**Impact**: `crates/opendiads-rte-sys/c89/` (7 files, 844 lines) enters the tree as generated
+content; `build.rs` compiles and binds from it; a new leg `p2-4-vendor` guards coherence; the
+crate becomes publishable in principle, and the six dependents unblock once it is published.
