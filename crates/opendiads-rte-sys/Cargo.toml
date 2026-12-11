@@ -4,7 +4,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Generated raw FFI over opendiads_bc.h plus the C89 core link (T-2 layer 2)."
+description = "Generated raw FFI over the OpenDIADS runtime core header, plus the C89 build."
+repository = "https://github.com/chengxuewen/OpenDIADS"
+readme = "README.md"
+keywords = ["plc", "iec61131", "runtime", "bytecode"]
+categories = ["embedded", "development-tools::ffi"]
 build = "build.rs"
 links = "opendiads_rte"
 

@@ -82,6 +82,16 @@ pub const ODI_BC_MAGIC0: u8 = 0x4F;
 pub const ODI_BC_MAGIC1: u8 = 0x44;
 /// The only image version this contract defines.
 pub const ODI_BC_VERSION: u8 = 0x01;
+
+/// The image versions this build can READ (D57's version discipline).
+///
+/// This is the declaration that makes "version alignment" checkable instead of a promise in
+/// a document: crate semver, contract version and image magic each move for their own
+/// reason, so their RELATIONSHIP is stated here as data, and every loader consults it.
+///
+/// Adding a version means extending this slice; it does NOT mean a major crate bump. The
+/// contract may reach v3 (D20's IL carrier) while this crate stays on 0.x.
+pub const SUPPORTED_IMAGE_VERSIONS: &[u8] = &[ODI_BC_VERSION];
 /// Header byte count before the code segment.
 pub const ODI_BC_HDR_LEN: usize = 12;
 /// Every instruction is exactly four bytes.
@@ -182,7 +192,7 @@ pub fn parse_image(text: &str) -> Result<Image, HexError> {
     if magic != [ODI_BC_MAGIC0, ODI_BC_MAGIC1] {
         return Err(HexError::BadMagic { got: magic });
     }
-    if bytes[2] != ODI_BC_VERSION {
+    if !SUPPORTED_IMAGE_VERSIONS.contains(&bytes[2]) {
         return Err(HexError::BadVersion { got: bytes[2] });
     }
     if bytes[3] != 0 {
@@ -230,6 +240,41 @@ pub fn encode_hex(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_version_declaration_is_coherent() {
+        // D57: the declaration must be non-empty, must contain the contract's version, and
+        // must be sorted+unique so a duplicate cannot hide a gap. A loader that reads a
+        // version the declaration omits is a bug the compiler cannot catch, so this pins it.
+        assert!(!SUPPORTED_IMAGE_VERSIONS.is_empty(), "a build that reads nothing is not a build");
+        assert!(
+            SUPPORTED_IMAGE_VERSIONS.contains(&ODI_BC_VERSION),
+            "the contract's own version must be readable by the crate that implements it"
+        );
+        let mut seen = SUPPORTED_IMAGE_VERSIONS.to_vec();
+        seen.sort_unstable();
+        seen.dedup();
+        assert_eq!(seen.len(), SUPPORTED_IMAGE_VERSIONS.len(), "no duplicate versions");
+        assert_eq!(
+            seen.as_slice(),
+            SUPPORTED_IMAGE_VERSIONS,
+            "the declaration must be in ascending order"
+        );
+    }
+
+    #[test]
+    fn an_unlisted_version_is_refused_by_the_parser() {
+        // The declaration is not decorative: a version outside it must fail.
+        let mut bytes = vec![0x4f, 0x44, 0x02, 0x00]; // version 2
+        bytes.extend_from_slice(&4u32.to_le_bytes());
+        bytes.extend_from_slice(&fnv1a32(&[0x70, 0x00, 0x00, 0x00]).to_le_bytes());
+        bytes.extend_from_slice(&[0x70, 0x00, 0x00, 0x00]);
+        let text = encode_hex(&bytes);
+        match parse_image(&text) {
+            Err(HexError::BadVersion { got }) => assert_eq!(got, 2),
+            other => panic!("version 2 must be refused while unlisted, got {other:?}"),
+        }
+    }
 
     #[test]
     fn opcode_values_match_the_contract_table() {

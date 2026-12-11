@@ -4,7 +4,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "The toolchain front door: build and run verbs over project.yaml."
+description = "The OpenDIADS toolchain front door: build and run verbs over project.yaml."
+repository = "https://github.com/chengxuewen/OpenDIADS"
+readme = "README.md"
+keywords = ["plc", "iec61131", "runtime", "bytecode"]
+categories = ["command-line-utilities", "development-tools"]
 
 [[bin]]
 name = "opendiads"
@@ -15,8 +19,8 @@ name = "opendiads_cli"
 path = "src/lib.rs"
 
 [dependencies]
-opendiads-bytecode = { path = "../opendiads-bytecode" }
-opendiads-st = { path = "../opendiads-st" }
-opendiads-rte = { path = "../opendiads-rte" }
+opendiads-bytecode = { version = "0.1.0", path = "../opendiads-bytecode" }
+opendiads-st = { version = "0.1.0", path = "../opendiads-st" }
+opendiads-rte = { version = "0.1.0", path = "../opendiads-rte" }
 
 [dev-dependencies]

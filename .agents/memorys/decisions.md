@@ -1412,7 +1412,8 @@ the D44 bridge + D37 monitor + D36 mechanism chained). Multi-language: one thin 
 layer per language (C and Rust native; Python/JS thin layers -- the zenoh delivery shape,
 not a unified binding framework). The ONE new face this ruling adds: the version-alignment
 discipline -- bc.h contract version x crate semver x image magic version align as a
-rule (details land with the P2 release batch; the discipline is law now). SDK examples +
+rule (details land with the P2 release batch; the discipline is law now). **LANDED as D57**:
+the three numbers evolve independently and the relationship is an executable declaration. SDK examples +
 bindings are the main repo's first real C consumer -- the polyglot assembly layer lands
 with them (V25/V26 note).
 **Why A over A'/B/C**: full deferral (A') leaves the shape vacuum right where the
@@ -1774,3 +1775,46 @@ hardening remains P2-2.
 **Impact**: `docs/modules/runtime/source-layout.md` gains the second-implementation note; the
 roadmap's P2 list gains P2-1 with its acceptance; F-2's ruling text is annotated (the ruling
 stands -- no reference code is ported in -- but the comparison target is corrected).
+
+## D57: Version discipline — three numbers, independent evolution, one executable declaration (2026-12-11)
+**Status**: accepted (maintainer-ratified, adjudication V45 = A, walked under the
+adjudication-walkthrough protocol).
+**Context**: D46 ruled that "bc.h contract version x crate semver x image magic version align
+as a rule (details land with the P2 release batch)". The P2 release batch is now open and the
+details were never written, so the law had no content. A census of the release surface found:
+eight crates all inheriting a single workspace `0.1.0`; no `repository`/`readme`/`keywords`/
+`categories` on any of them; no `publish` field anywhere; every path dependency carrying
+`path` WITHOUT `version` (which `cargo publish` refuses); no CHANGELOG; zero git tags; and on
+the RTE side only the image-format byte `ODI_BC_VERSION 0x01`, no package version at all.
+
+**Ruling**: the three numbers are INDEPENDENT and each moves for its own reason.
+- **Image format** (`ODI_BC_VERSION`, a byte inside every `.hex`) changes when the byte
+  layout or machine semantics change (D26 arithmetic, D32 boundary, a new opcode).
+- **Crate semver** follows ordinary Rust API rules and knows nothing about the format.
+- **Contract document** version tracks the spec's own evolution (D20 already fixed that the
+  IL subset rides contract v3).
+
+What "alignment" means concretely: every build DECLARES which image versions it reads, and
+that declaration is data, not prose. `opendiads-bytecode::SUPPORTED_IMAGE_VERSIONS` is the
+single source; every loader consults it (the parser and the reference interpreter both do);
+a test pins it non-empty, ascending, duplicate-free and containing the contract's own
+version; and an unlisted version must be refused by the parser, which is asserted.
+Adding a format version is therefore one slice extension, never a major crate bump.
+
+**Why A over B/C/D**: B (major crate == format) makes a Rust API change look like a format
+change, and cannot express a build that reads TWO versions during a transition. C (format
+in the minor) overloads semver's "backward-compatible addition" meaning. D (all three equal)
+welds three differently-paced facts to one number, and contract v3 is already ruled to come
+(D20), so D guarantees a future forced renumber of all eight crates. The one honest weakness
+of A is that a consumer cannot infer compatibility from the version number alone and must
+read the declaration; that is answered by the declaration being machine-checked, where B/C/D
+offer a human-readable number with no check behind it.
+**Community evidence (caliber stated)**: QP/C keeps TWO numbers alive for two decades -- the
+package version 8.1.7 and `QP_API_VERSION` as a compatibility-layer generation, with
+`#if (QP_API_VERSION < 816)` conditionals in the shipped header (in-repo first-hand:
+`.refinfo/qpc/include/qpc.h:40-67`, `qpc_8.1.7.sha256`). iceoryx2 pins path dependencies with
+`version` AND `path` together (in-repo first-hand: `.refinfo/iceoryx2/Cargo.toml:128-140`).
+Model-knowledge claims about the broader Rust ecosystem were not web-verified this session.
+**Impact**: `opendiads-bytecode` gains the declaration constant plus two tests; the parser
+and the reference interpreter consult it instead of a literal; release notes must state the
+supported format versions; the P2 release batch's version-matrix item now has content.

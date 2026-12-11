@@ -4,10 +4,14 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "The simulator persona: a pure-Rust reference interpreter over the same contract."
+description = "The OpenDIADS simulator persona and the pure-Rust reference interpreter."
+repository = "https://github.com/chengxuewen/OpenDIADS"
+readme = "README.md"
+keywords = ["plc", "iec61131", "runtime", "bytecode"]
+categories = ["simulation", "emulators"]
 
 [dependencies]
-opendiads-bytecode = { path = "../opendiads-bytecode" }
+opendiads-bytecode = { version = "0.1.0", path = "../opendiads-bytecode" }
 
 [dev-dependencies]
-opendiads-rte = { path = "../opendiads-rte" }
+opendiads-rte = { version = "0.1.0", path = "../opendiads-rte" }

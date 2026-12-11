@@ -4,10 +4,14 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Structured Text front end: lexer, parser, AST, diagnostics (v1 subset)."
+description = "The OpenDIADS Structured Text front end: lexer, parser, AST and lowering."
+repository = "https://github.com/chengxuewen/OpenDIADS"
+readme = "README.md"
+keywords = ["plc", "iec61131", "runtime", "bytecode"]
+categories = ["compilers", "parser-implementations"]
 
 [dependencies]
-opendiads-bytecode = { path = "../opendiads-bytecode" }
+opendiads-bytecode = { version = "0.1.0", path = "../opendiads-bytecode" }
 
 [dev-dependencies]
-opendiads-rte = { path = "../opendiads-rte" }
+opendiads-rte = { version = "0.1.0", path = "../opendiads-rte" }

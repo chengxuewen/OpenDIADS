@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "The bytecode contract's Rust face: constants, the .hex image codec."
+description = "The OpenDIADS bytecode contract's Rust face: constants and the .hex image codec."
+repository = "https://github.com/chengxuewen/OpenDIADS"
+readme = "README.md"
+keywords = ["plc", "iec61131", "runtime", "bytecode"]
+categories = ["compilers", "embedded"]
 
 [dependencies]

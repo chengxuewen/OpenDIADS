@@ -108,7 +108,9 @@ impl Interp {
         if image[0] != 0x4f || image[1] != 0x44 {
             return Err(LoadError::Opcode(image[0]));
         }
-        if image[2] != 1 {
+        // D57: consult the crate's declaration, not a literal. A second hard-coded 1 would
+        // drift the moment the declaration is extended.
+        if !opendiads_bytecode::SUPPORTED_IMAGE_VERSIONS.contains(&image[2]) {
             return Err(LoadError::Opcode(image[2]));
         }
         let code_len = u32::from_le_bytes([image[4], image[5], image[6], image[7]]);

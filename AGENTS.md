@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D57: version discipline — three numbers, independent, one executable declaration (2026-12-11)
 - D56: P2 cross-check — a second VM in Rust, not a third-party comparison (2026-12-10)
 - D55: compliance stance — no conformance claim, but a machine-checked subset (2026-12-10)
 - D54: P1 split into ten batches + acceptance repair — executable per-batch legs, three added DAG nodes (2026-12-10)

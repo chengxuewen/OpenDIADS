@@ -4,7 +4,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "DAP control plane over the running VM (D34/D36/D54 P1-9a)."
+description = "A DAP control plane over the OpenDIADS runtime core."
+repository = "https://github.com/chengxuewen/OpenDIADS"
+readme = "README.md"
+keywords = ["plc", "iec61131", "runtime", "bytecode"]
+categories = ["development-tools::debugging"]
 
 [dependencies]
-opendiads-rte = { path = "../opendiads-rte" }
+opendiads-rte = { version = "0.1.0", path = "../opendiads-rte" }
