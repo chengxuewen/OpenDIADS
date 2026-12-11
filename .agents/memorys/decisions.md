@@ -2010,3 +2010,88 @@ upgraded; NOTICE gains an MIT attribution paragraph for the three ported skills;
 Rust-side sync chain lands via `agents sync` (gates below). Rollback: remove the four
 directories + the four TRIGGERS rows + the NOTICE paragraph; rule 5 revert restores the
 opt-in follow-up regime.
+
+## D64: Plant models are host-side, between passes, and meet the program only at the signal array (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 1 of 6: A).
+**Context**: the runtime has only the PLC side of a control loop. A signal holds whatever the
+program assigns; nothing plays the tank, the motor or the conveyor. Every test program so far
+is therefore a counter ("x := x + 1, assert x"), which proves the VM but cannot prove a control
+program such as "level above 80 -> stop the pump". Three homes for the missing side were on
+the table: the Rust host between passes, the C89 core itself, or the bytecode image running
+plant code inside the same VM.
+**Ruling**: the plant ("the controlled object": tank, motor, conveyor -- whatever the PLC drives)
+is MODELLED ON THE HOST, BETWEEN PASSES, AND MEETS THE PROGRAM ONLY AT THE SIGNAL ARRAY.
+1. **Layer**: the model is ordinary host code (Rust, in `opendiads-sim`), never core code. It
+   runs AFTER one pass completes and BEFORE the next pass begins. The C89 core is unchanged,
+   and still knows nothing about platforms or models -- the D24 boundary is untouched.
+2. **Interface**: a model reads the signal array, computes, and writes the signal array. It
+   never touches registers, the program counter, or code bytes. A model is therefore blind to
+   HOW the program produced an output; it reacts to what the program DID, which is what real
+   hardware does.
+3. **Consequence for the image**: the plant never enters the `.hex`. The same image runs on
+   x86 with a model behind it and on steel with real I/O behind it. A cross-target golden that
+   runs a control program against a plant model is thereby a test of the PROGRAM, on both
+   targets, through one image.
+4. **Rejection of the core-home option**: plant code in the core would be test-only code inside
+   a GJB/MISRA-checked freestanding core, compiled into firmware that never executes it, and
+   writable only in C89.
+5. **Rejection of the bytecode-home option**: v1 arithmetic is integer-only and has no
+   register-to-register add, so a plant cannot be expressed; and a plant inside the same VM
+   shares registers and signals with the program, so the result stops being the program's
+   behaviour.
+**Community baseline (lens 1, model knowledge -- NOT verified online this session)**: Renode
+models peripherals in the simulator, not in the firmware; hardware-in-the-loop benches put the
+plant outside the controller under test. Both converge on the same shape: the simulated world
+is the simulator's business, the controller never knows it is being simulated.
+**Long-term account**: plants grow (PID tuning, interlocked devices) while the core must stay
+small enough to audit. Keeping every plant on the host side keeps that growth out of the core
+permanently, instead of inviting a future cleanup.
+**Impact**: `opendiads-sim` gains a between-pass hook and its first plant model; `opendiads run`
+gains a multi-pass loop (it runs exactly one pass today, `crates/opendiads-cli/src/main.rs`
+`fn run`); the published crates are unaffected (no C surface changes). The model declaration
+format is adjudication 2 and is NOT fixed here. Rollback: remove the hook and the model; nothing
+else depends on them.
+
+
+## D65: Plant declaration -- models are code, the choice is configuration; built-ins first, FMI later and optional (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 2 of 6: A).
+**Context**: D64 put the plant on the host, between passes. The next question is how a user
+says "this run simulates a tank". Three forms were on the table: built-in models parameterised
+from YAML; models written in Rust and linked in as library plugins; or adopting the FMI
+standard (the industrial inter-operability format for simulation models).
+**Ruling**: A PLANT MODEL IS CODE; WHICH MODELS A RUN USES AND THEIR PARAMETERS ARE
+CONFIGURATION.
+1. **Form**: the first models are built in, written in Rust inside `opendiads-sim`. The user
+   selects a model and supplies its parameters from a YAML file. The model's mathematics is
+   never written in the configuration file.
+2. **First set**: three models, chosen from what the present runtime can express -- a tank
+   (a level that integrates inflow minus outflow), a pure delay (an output that appears N
+   passes after its input), and an on/off device (a two-state component with a switch-on and
+   a switch-off threshold). The set is expected to grow; adding one is an ordinary code change.
+3. **FMI is not adopted now**: FMI 3.0 brings no benefit while signals are 32-bit integers
+   and the core has no floating point (zero `float`/`double` in `include/` and `src/`). FMI's
+   strength is floating-point exchange, and no ruling puts floating point into v2 -- v2 is
+   typed arithmetic, timers and counters. FMI stays a possible OPTIONAL import path once
+   floating point exists in the contract.
+4. **No Rust-plugin interface is published now**: a public trait is a compatibility promise.
+   It is published when a second author needs one, not before.
+**Correction recorded**: an earlier draft of this adjudication said v2 introduces floating
+point. That was wrong; the correction is item 3.
+**Community baseline (lens 1)**: three checked sources agree on the same split. Renode: a
+peripheral model is written in C#; the platform is a `.repl` file and the scenario a `.resc`
+script (Renode documentation, online first-hand). FMI 3.0.2: the model ships as a package
+whose interface is described by `modelDescription.xml`, in three interface types (online
+first-hand). openplc-runtime, a checkout in this repo: drivers are code and are enabled from a
+configuration file (in-repo first-hand, `.refinfo/openplc-runtime`). In all three the model is
+code and the selection is configuration. OpenModelica and Simulink follow the same shape by
+model knowledge, not verified this session.
+**Long-term account (lens 2)**: A locks in the least. The models are plain Rust functions and
+the YAML is a parameter table, so both move unchanged to a plugin interface or to FMI. A Rust
+trait published now (B) would become a compatibility promise before a second author exists.
+FMI now (C) would be designed against integer signals, the case it is weakest at, and would
+likely be redone when floating point arrives.
+**Impact**: `opendiads-sim` gains three models and a parameter reader. WHERE the configuration
+lives is not fixed by this entry: `project.yaml` has exactly five fields by D31, so the home of
+the plant section is the next adjudication. The published crates are unaffected until the next
+version. Rollback: remove the three models and the reader.
+

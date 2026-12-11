@@ -90,6 +90,8 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D65: plant declaration -- models are code, the choice is configuration; FMI deferred (2026-12-11)
+- D64: plant models are host-side, between passes, signal-array-only (2026-12-11)
 - D63: the three decision lenses always-on + superpowers design pipeline lands — decision-lenses, brainstorming, writing-plans, executing-plans (2026-12-11)
 - D62: the P2 exit predicate, executed — bidirectional frames proven both ways (2026-12-11)
 - D61: release records — an INDEX changelog, ruled now, created at the first release (2026-12-11)
