@@ -19,6 +19,7 @@
 ## Global Constraints
 
 - The C89 core (`src/vm.c`, `src/sched.c`, `src/hal.c`, `src/ring.c`, `include/*.h`) is NOT modified by any task in this plan. A task that appears to need a core change is a STOP: report it, do not make it.
+- The reference interpreter (`crates/opendiads-sim/src/interp.rs`) is changed in exactly one way: Task 3 adds `begin_pass` and makes `run_passes` call it (D71). Its reading of the contract -- opcodes, load rules, arithmetic, the pass-boundary resets -- is not modified.
 - No new external crate. The workspace has zero external dependencies and this plan keeps that (`[workspace.dependencies]` in the root `Cargo.toml` stays empty).
 - All artifacts are English (C1). Chat may be Chinese.
 - Every gate leg added here is observed RED once by a named sabotage before it is trusted (C0). The sabotage is written in the task.
@@ -214,11 +215,12 @@ git commit -m "feat(sim): add the plant trait and three built-in models"
 
 **Files:**
 - Create: `crates/opendiads-sim/src/session.rs`
+- Modify: `crates/opendiads-sim/src/interp.rs` (`run_passes`, lines 282-290: factor the resets into `begin_pass`)
 - Modify: `crates/opendiads-sim/src/lib.rs`
 - Test: `crates/opendiads-sim/tests/session.rs`
 
 **Interfaces:**
-- Consumes: `Interp` (Task 0, existing), `Plant` (Task 2), `Clock` (Task 1).
+- Consumes: `Interp` (existing) plus its new `begin_pass` (this task, D71), `Plant` (Task 2), `Clock` (Task 1).
 - Produces:
   - `pub enum Stop { Halted, PassesDone, BudgetExhausted, Fault(String) }`
   - `pub struct Session`
@@ -245,6 +247,7 @@ fn a_session_without_a_plant_runs_the_image_and_stops_at_the_pass_budget() {
     let stop = s.run(3, 10_000);
     assert_eq!(stop, Stop::PassesDone);
     assert_eq!(s.signal(0), 5);
+    // 3_000 proves three passes ran: without begin_pass the 2nd and 3rd are silent no-ops (D71).
     assert_eq!(s.now_us(), 3_000);
 }
 ```
@@ -256,12 +259,35 @@ Expected: FAIL with `unresolved import opendiads_sim::Session`
 
 - [ ] **Step 3: Add `pub mod session;` and `pub use session::{Session, Stop};` to `lib.rs`, then implement `Session` in `session.rs`**
 
-`run` loops `max_passes` times. Each iteration: if the previous pass halted the program, the session is already finished and must not run again -- return the recorded `Stop`. Otherwise run one pass with `Interp::run(step_cap)`; on `Err(Fault::Watchdog)` return `Stop::BudgetExhausted`; on any other fault return `Stop::Fault`; then, only if the pass succeeded, call `plant.step(signals)` and `clock.advance()`.
+First factor the pass boundary. `pub fn begin_pass(&mut self)` on `Interp` does exactly what `run_passes` does today at the top of each pass -- return at once when `self.err` is `Some` (the D32 latch), else set `pc = 0`, `flags_zero = false`, `halted = false` -- and `run_passes` becomes `for _ in 0..passes { self.begin_pass(); self.run(step_cap)?; }`. This is required because `Interp` has no other way to start a second pass: after a halt a plain `run` returns `Ok` without executing anything (measured: `result=() halted=true signal0=5`).
+
+`Session::run` loops `max_passes` times. Each iteration: call `interp.begin_pass()`; then one pass with `Interp::run(step_cap)`; on `Err(Fault::Watchdog)` return `Stop::BudgetExhausted`; on any other fault return `Stop::Fault`; then, only if the pass succeeded, call `plant.step(signals)` and `clock.advance()`. A pass that ends because the step budget ran out does not call the plant and does not advance the clock. The session reads and writes the signals through `Interp::signal` and `set_signal`, copying into a scratch `Vec` once per pass.
+
+- [ ] **Step 3b: Add one direct test of `begin_pass` on `Interp`, in `crates/opendiads-sim/tests/session.rs`**
+
+```rust
+#[test]
+fn begin_pass_starts_a_second_pass_and_the_signals_survive() {
+    let raw = image();
+    let img = opendiads_bytecode::parse_image(&opendiads_bytecode::encode_hex(&raw)).unwrap();
+    let mut it = opendiads_sim::Interp::load(&img.image, 2).unwrap();
+    it.run(10_000).unwrap();
+    assert!(it.halted(), "the first pass halts");
+    it.set_signal(1, 77);
+    it.begin_pass();
+    assert!(!it.halted(), "begin_pass clears the halt flag");
+    it.run(10_000).unwrap();
+    assert!(it.halted(), "the second pass ran and halted again");
+    assert_eq!(it.signal(1), 77, "the signal array survives the boundary (D32)");
+}
+```
+
+Observe it red once (C0): comment out the `it.begin_pass();` line and run the test -- it must FAIL at `!it.halted()`, because the second `run` is a silent no-op. Restore the line and see it pass.
 
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `bash -c 'source scripts/toolchain.sh && $(opd_cargo_prefix) cargo test -p opendiads-sim --test session'`
-Expected: PASS, 1 test
+Expected: PASS, 2 tests
 
 - [ ] **Step 5: Add the three tests that pin the Review Focus items 3, 4 and the plant timing**
 
@@ -301,7 +327,7 @@ Expected: PASS, 4 tests
 - [ ] **Step 7: Commit**
 
 ```bash
-git add crates/opendiads-sim/src/session.rs crates/opendiads-sim/src/lib.rs crates/opendiads-sim/tests/session.rs
+git add crates/opendiads-sim/src/session.rs crates/opendiads-sim/src/lib.rs crates/opendiads-sim/src/interp.rs crates/opendiads-sim/tests/session.rs
 git commit -m "feat(sim): run passes with a plant between them on a virtual clock"
 ```
 

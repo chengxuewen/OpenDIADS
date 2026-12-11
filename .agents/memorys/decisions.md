@@ -2282,3 +2282,49 @@ debug face needs too -- so the choice is about WHEN, and the answer is with Stud
 **Impact**: one line in the plan's "does not do" list and one backlog row. No code changes.
 Rollback: remove both.
 
+
+## D71: The reference interpreter gains a public pass boundary -- `begin_pass` -- so a host can act between passes (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 1 of 2 from the plan review: A).
+**Context**: the plant plan (D64) needs pass -> plant -> pass. The Rust reference interpreter
+could not do that: it has no public way to start a new pass. The pass-boundary resets (pc, zero
+flag, halt flag) exist only inside `run_passes`, which runs every pass in one call, and the
+struct fields are private. A probe run on 2026-12-11 confirmed it: after a halt, a second
+`run` returned `Ok` with `halted == true` and the signal unchanged -- the second pass did not
+execute and nothing reported it. The expert panel's review of the plan found this as its one
+blocking finding.
+**Ruling**: `Interp` GAINS ONE PUBLIC METHOD, `begin_pass(&mut self)`, THAT PERFORMS THE PASS
+BOUNDARY AND NOTHING ELSE.
+1. **What it does**: exactly the D32 resets the interpreter already applies inside
+   `run_passes` -- `pc = 0`, zero flag cleared, halt flag cleared -- and nothing when a fault
+   is latched (the D32 error latch: a faulted interpreter runs no further pass).
+2. **`run_passes` is unchanged in behaviour** and becomes a caller of `begin_pass`, so the
+   boundary has ONE implementation in the interpreter and cannot fork into two.
+3. **It copies no host-side concern**: no breakpoint, no ring record, no clock. It is the
+   contract's pass boundary, which the interpreter already implements (interp.rs header, "What
+   it must agree on").
+4. **Shape, not callback**: the library offers the boundary and the step; the host owns the
+   loop. A run-with-callback method was rejected because it fixes what a host may do between
+   passes and overlaps `run_passes`.
+5. **Same shape as the C side**: the C wrapper's `Vm::run_passes` already calls the core's
+   `odi_sched_pass_begin`; the interpreter now mirrors it.
+**Community baseline (lens 1)**: both existing implementations in this repository -- the C89
+core (`odi_sched_pass_begin`, `src/sched.c`) and the Rust wrapper over it (`Vm::run_passes`) --
+separate the boundary from the step and leave the loop to the host (in-repo first-hand).
+FreeRTOS tick hooks and other interpreters following the same shape is model knowledge, not
+verified this session.
+**Long-term account (lens 2)**: A promises one small thing, the boundary, and reverses cheaply.
+A callback-based API (B) would promise a signature that later timer work could force to
+change. Routing the session through the C core instead (C) is not available: `Vm::run_passes`
+has the same all-passes-in-one-call shape, and the steel comparison needs the interpreter as
+the independent x86 reading (D56).
+**Known cost, stated**: a host that forgets `begin_pass` gets a silent no-op second pass -- the
+exact failure the probe showed. The session type that wraps the loop exists to make that
+mistake impossible for plant users; a direct user of `Interp` must call `begin_pass`.
+**Correction to the panel record**: the panel also doubted the plan's division-by-zero test,
+saying v1 could not express a run-time division by zero. A probe disproved that: `S[0] := 1 / 0;`
+compiles and the run returns `Fault::DivZero`. That test stands unchanged.
+**Impact**: one method on `Interp`; `run_passes` refactored to call it; the published `0.1.0`
+is unaffected until the next version. The plan's global constraint that the interpreter is not
+modified is narrowed to: its CONTRACT reading is not modified; the pass boundary is factored
+out. Rollback: inline the resets back into `run_passes`.
+
