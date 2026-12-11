@@ -1882,3 +1882,36 @@ release instead of a user's build failing after.
 **Impact**: `src/bindings.rs` (8,096 bytes, banner-tagged) enters the tree; `build.rs` keeps
 only the C compile; `[build-dependencies]` drops to `cc` alone. Measured: publishing verifies
 with `LIBCLANG_PATH` explicitly unset, and the workspace's 27 test suites stay green.
+
+## D60: The C surface's version — a development VERSION and a release TAG are different paces (2026-12-11)
+**Status**: accepted (maintainer-ratified, adjudication V45 part 3 = A-prime; the user split
+the two meanings, which the original A conflated).
+**Context**: D46 promises a C surface ("a firmware team find_package's it and links") but the
+RTE repo carried NO version at all: `project(opendiads_rte C)` with no VERSION, no tags, and
+only the image-format byte `ODI_BC_VERSION 0x01`. A consumer could reference it only by
+commit hash, so `find_package(... 0.1 REQUIRED)` was unexpressible.
+**Ruling**: two artefacts with two different paces, deliberately not required to be equal.
+- `project(opendiads_rte VERSION x.y.z)` is the **development** version: it moves as the code
+  moves, and a developer reads it to know what they are building.
+- `git tag vX.Y.Z` is the **release identity**: a snapshot, and what a firmware team pins.
+Neither is the image-format version (D57 keeps the three independent: the format moves when
+the byte layout does, this moves when the C library's behaviour does).
+Coherence is enforced at the ONE moment it must hold: `scripts/gate-rte-version.sh` compares
+tag against VERSION **only when HEAD is exactly at a tag**. No tags yet means nothing to
+compare (ok); HEAD past a tag means development has moved on (ok); HEAD at a tag that
+disagrees FAILS. A generated `opendiads_version.h` (build tree, never source tree) lets a
+consumer record which library it was built against, so CMake's VERSION stays single-source.
+**Why A-prime over the original A**: A required tag and VERSION to agree, which is false --
+the next commit after a release legitimately bumps VERSION while the old tag stays put. The
+user's split removes a false invariant instead of encoding it.
+**Community evidence (in-repo first-hand)**: qpc keeps THREE surfaces alive --
+`#define QP_VERSION_STR "8.1.7"` and `#define QP_VERSION 817U` in `include/qp.h:40-41`, a
+`version-*` file name that CMake globs for its package config
+(`CMakeLists.txt:253-255, 291-293`), and `project(qpc LANGUAGES C)` with NO VERSION at all
+(`:48`). Its package compatibility is `ExactVersion`, worth carrying forward when this repo
+gains CMake packaging: a frozen ctx ABI makes "exact" the honest policy. We adopt
+`project(VERSION)` rather than qpc's filename mechanism because we have no CMake package
+config yet (R-9 forbids it), and pre-building that machinery would be over-design.
+**Impact**: RTE `CMakeLists.txt` gains VERSION 0.1.0 and the generated header; a new leg
+`rte-version` guards the tag-moment coherence; the first release tag is now a meaningful
+action rather than an arbitrary one.

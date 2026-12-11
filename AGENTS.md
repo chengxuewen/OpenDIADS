@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D60: the C surface's version — development VERSION and release TAG are different paces (2026-12-11)
 - D59: bindgen is a development tool — binding committed, build needs no LLVM (2026-12-11)
 - D58: publishing the -sys layer — vendored C89 core, machine-generated and gate-pinned (2026-12-11)
 - D57: version discipline — three numbers, independent, one executable declaration (2026-12-11)
