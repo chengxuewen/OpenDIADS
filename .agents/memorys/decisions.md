@@ -3018,3 +3018,38 @@ would be an addition for the image format's next version, and programs written w
 working.
 **Impact**: a documentation change in the language subset; no code change. Rollback: none needed.
 
+
+## D89: A breakpoint pauses its own task only; every other task and the tick continue (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 10 of 11: A).
+**Context**: D36 rules that a paused VM "finishes the current pass and stops at the pass boundary --
+never mid-scan", with the host polling the pause bit at about 10 Hz. The code differs: a breakpoint
+sets `pause` at once (`src/vm.c:292-293`) and the step function returns on it between two instructions
+(`src/vm.c:280`). In a task loop that clears `pause` at every pass boundary (`src/sched.c:23`), a
+paused task would restart on its next release before a debugger could look at it. No checked source
+shows a multi-task breakpoint policy: the reference runtime does no instruction-level debugging (no
+file under `plc_app` mentions breakpoints), and the GDB page that describes all-stop versus non-stop
+was not retrieved this session.
+**Ruling**: A BREAKPOINT PAUSES THE TASK THAT HIT IT AND NOTHING ELSE.
+1. **The paused task does not start a new pass**: the scheduler leaves it out of the ready set while
+   its pause flag is set. The flag is cleared only by whoever resumes it, not by the pass boundary.
+2. **Every other task keeps running**, and the host keeps emitting ticks. This follows D85: one
+   task's condition does not reach the others.
+3. **What this costs**: while a task is paused, the others go on changing signals, so what the
+   paused task sees when it resumes depends on what they did in the meantime. Single-stepping is
+   therefore not guaranteed to be repeatable across a pause.
+4. **The paused task's outputs hold their last values** (D86 for a single stopped task). A
+   breakpoint in a task that drives equipment is a condition the user must account for.
+5. **Not decided here**: whether D36 or the code is right about where a pause takes effect; that is
+   a separate no-discretion correction and needs the user's choice of direction. Retained variables
+   across a power loss are adjudication 11.
+**Community baseline (lens 1)**: D85 in this ledger (in-repo first-hand). The reference runtime has
+no instruction-level debugging (in-repo first-hand, empty search). The all-stop versus non-stop
+distinction in GDB is model knowledge this session and is not cited as evidence.
+**Long-term account (lens 2)**: A locks "debugging does not stop the rest of the system". A
+freeze-everything mode later (the rejected option B) would be an addition for whoever needs
+repeatable stepping, and would have to decide what happens to equipment whose outputs freeze.
+Disallowing breakpoints with several tasks (the other rejected option) would have left a permanent
+gap in a multi-task runtime.
+**Impact**: the scheduler skips a paused task; the resume path clears the flag. No change to the
+breakpoint table or the D36 polling model. Rollback: none needed while no scheduler exists.
+
