@@ -3252,3 +3252,95 @@ a range check, a suspicious-pair warning and an override warning; `src/task.c` d
 once at start-up rather than per tick. No opcode, no bytecode change, nothing in `sched.c`.
 Rollback: make the field mandatory and the ruling collapses to option A.
 
+
+## D93: Tasks preempt each other at instruction granularity again, and an input snapshot restores the consistent view; time and space partitioning is deferred with a hardware condition (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, restart of the D76-D90 queue, adjudication 3 of 8: E).
+**Supersedes**: D91 item 1 (a task runs its pass to the end) and D91 item 3 (no switch point, therefore
+no quantum). D91 item 2 stands in amended form: a pass is no longer atomic as a whole, but the INPUT
+a pass observes is atomic (item 3 below). D91 items 4-7 stand; item 4 needs the correction recorded
+here, because `sched.c` must now change.
+**Context**: D91 was chosen on the argument that preemption would have to be written by hand and
+would contradict D76's "no change to `sched.c`". A user challenge asked why the runtime could not be
+preemptive and cooperative, and partitioned, from the start, citing QP/C. Checking the citations
+showed the argument rested on two analogies that do not hold here.
+(1) QP/C's preemptive kernel is **pure C**: `src/qk/qk.c` is 380 lines of C, and the context switch
+lives in the PORT (`ports/arm-cm/qk/gnu/qk_port.c:345`, a `PendSV_Handler` containing
+`__asm volatile`). QP/C's non-preemptive kernel is `src/qv/qv.c`, 197 lines. So "preemption needs
+assembly" is true only of the switch, never of the scheduler.
+(2) More important, the switch is **cheap for this runtime and expensive for QP/C**. `src/vm.c` has
+no file-scope mutable state (`grep '^static'` finds no variables; the header comment states the
+rule) and `odi_vm_step` reads and writes only its `odi_vm_ctx` (`include/opendiads_bc.h:127-139`,
+40 bytes). Switching a task is therefore choosing which ctx the next `odi_vm_step` receives -- one
+pointer -- while QK must `PUSH {r0,lr}` and save a real call stack. The cost argument that decided
+D91 was imported from a runtime with a different structure.
+(3) The real cost of preemption here is not the switch, it is CONSISTENCY: with `SIG` writing the
+shared array immediately (`src/vm.c:222`), a preempted task's control law can read a half-updated
+pair of signals. That is what D28's atomic window existed to prevent. The contract already names the
+mechanism that prevents it -- "inputs latch at the scan point" (`docs/contracts/opendiads-bc.md:72`)
+-- and the array is only 256 slots of 4 bytes (`ports/arm-cm/none/gnu/plat.c:39`;
+`bc.md:114`), so a snapshot costs 1 KiB of the 20 KiB RAM. TwinCAT does exactly this:
+"unified input update -> module execution (sorted) -> output update"
+(`docs/reference/beckhoff.md:208`).
+(4) Partitioning was checked against the hardware: the only steel target declares
+`@platforms/cpus/stm32f103.repl` (`ports/arm-cm/none/gnu/renode/steel_run.resc:12`), a Cortex-M3
+with no MPU, so SPACE partitioning cannot be built on it at all.
+**Ruling**: PREEMPTION AT INSTRUCTION GRANULARITY, WITH AN INPUT SNAPSHOT PER TICK; PARTITIONING
+DEFERRED.
+1. **The scheduler dispatches at a step boundary.** Each task carries a count of instructions
+   executed since it was last dispatched. On reaching the caller-supplied quantum N, the scheduler
+   checks whether a higher-priority task is ready; if one is, it switches -- which is selecting
+   another `odi_vm_ctx` for the next `odi_vm_step`, not a machine context switch. No assembly is
+   required, because no stack is switched.
+2. **Four events share that one boundary**: preemption (item 1), a fault (the ctx latch),
+   a breakpoint (D36's pc match), and a pause (D89). A task's state is always consistent at the
+   point the scheduler looks at it, because the boundary is the same for all four.
+3. **The input snapshot is what makes preemption safe.** At the start of a tick the host copies
+   the 256-slot signal array into a read-only snapshot. A task's `SIG dir=0` reads the snapshot; its
+   `SIG dir=1` writes the live array. A running pass therefore sees one consistent set of inputs
+   for its whole duration, whatever other tasks do. D28 is amended accordingly: a pass is not an
+   atomic window, but **the inputs one pass observes are atomic**.
+4. **What this costs, stated**: outputs are visible to the next tick's snapshot, not to a
+   concurrent pass in the same tick. Two tasks in one tick do not see each other's outputs. That is
+   deliberate -- it is the scan model -- and it must be written into the contract rather than left
+   implicit.
+5. **`sched.c` must be split, and D76 item 4's promise is withdrawn.** `odi_sched_run_pass` resets
+   `pc` at entry (`src/sched.c:38`, resets at `:20-23`) and loops to `HALT` (`:42-56`), so it cannot
+   deliver a slice. The split is: `odi_sched_pass_begin` (already exists, unchanged) plus a step
+   loop that runs at most N instructions and returns a "still inside the pass" status distinct from
+   "halted". D76's "no change to `sched.c`" no longer holds; this entry replaces that promise.
+6. **The quantum N is a configuration value with a default that needs measurement.** No evidence in
+   this tree fixes it. A default is chosen at implementation time, marked as unmeasured, and
+   recorded with the measurement that replaces it. This is the same discipline D85 item 3 applies
+   to the fault threshold.
+7. **Cooperative yielding is NOT added now.** A `YIELD` opcode would take the eighth and last slot
+   under the R-1 ceiling (`bc.md:11`; seven opcodes used, `include/opendiads_bc.h:88-94`), and it
+   cannot replace preemption -- a program that never yields still needs the bound. It is recorded as
+   an option for when a program genuinely needs to choose its own switch points.
+8. **Time and space partitioning is DEFERRED, with a hardware unlock condition.** Unlock: a target
+   with an MPU (Cortex-M33/M7 class) for space partitioning, and a certified deployment for time
+   partitioning, which also needs a clock-reading scheduler -- against D83 item 1. Until then the
+   static core binding of D77 and the single-writer rule of D78 are the isolation story.
+9. **Not decided here**: the value of N (item 6); whether the snapshot is taken at tick start or at
+   each task's dispatch (item 3 says tick start, which is the scan model, but a per-task snapshot
+   would suit a different model); how the snapshot interacts with D86's zeroing on a stop.
+**Community baseline (lens 1)**: QP/C's two kernels were read directly -- `src/qk/qk.c` (380 lines,
+pure C, switch in `qk_port.c:345`) and `src/qv/qv.c` (197 lines, no preemption). TwinCAT's input
+update / execute / output update sequence is in-repo second-hand (`beckhoff.md:208`). The reference
+runtime takes the thread route and therefore never faces the starvation question
+(`plc_state_manager.cpp:488-492`). ARINC-653 time-and-space partitioning is model knowledge and is
+NOT cited as evidence.
+**Long-term account (lens 2)**: this keeps three concerns separate instead of trading them against
+each other. Preemption buys responsiveness; the snapshot buys a consistent control law; the
+deferral keeps partitioning honest about needing hardware. D91 (the rejected default) bought
+consistency by giving up responsiveness. A preemptive design without the snapshot (the other
+rejected option) would have bought responsiveness by giving up the property the scan model exists
+to provide. The snapshot is the cheap part: 1 KiB, one copy per tick, and it is already named in
+the contract's vocabulary.
+**Impact**: `src/task.c` gains the quantum, the four-event boundary and the snapshot hand-off;
+`sched.c` gains a step-limited pass function and a "still running" status; `vm.c` gains a
+read-from-snapshot path for `SIG dir=0` (the signal pointer becomes "inputs" plus "outputs", which
+touches the frozen `odi_vm_ctx` -- an append-only change under D38); the contract's D28 paragraph
+and its publish sentence are corrected; `docs/architecture.md`, the runtime README,
+`source-layout.md` and `status.md` lose the D91 wording. RAM cost 1 KiB. Rollback: drop the snapshot
+and the design collapses to D91.
+

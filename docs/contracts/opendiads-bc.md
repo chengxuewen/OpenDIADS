@@ -66,12 +66,14 @@ offset  size  field
 Register type is `i32` in Phase 1. `f32`/`f64` registers need a tagged or banked register
 file and are Phase 2.
 
-**Signal concurrency (D28)**: one pass is one atomic observation window. Host writes to
-the signal array land **between** passes (the host outer loop's load phase); during a
-pass the array is read-only to all but the VM, and the VM's own `SIG dir=1` writes
-publish at pass end. This is real-PLC scan sampling — inputs latch at the scan point;
-mid-scan changes land next pass. Concurrency protection is a host-persona choice (lock,
-double buffer, ISR dirty-flag); the core carries no mechanism.
+**Signal concurrency (D28, amended by D93)**: a pass is not an atomic window, but **the inputs
+one pass observes are**. At tick start the host copies the signal array into a read-only snapshot;
+during a pass `SIG dir=0` reads that snapshot and `SIG dir=1` writes the live array. A pass
+therefore sees one consistent input set for its whole duration, whatever other tasks do in the
+same tick, and its own writes become visible to the NEXT tick's snapshot — never to a concurrent
+pass. This is real-PLC scan sampling: inputs latch at the tick, mid-pass changes land next tick.
+Tasks may preempt each other at a step boundary (D93), so a pass can be split; that is why the
+consistency lives in the snapshot and not in the pass. The core carries no lock or barrier.
 
 **Pass boundary (D32)**: at the start of every pass the host resets `pc=0`, `Z=0`,
 `halted=0`. Registers and the signal array persist across passes — re-initialisation is

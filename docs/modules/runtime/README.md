@@ -57,7 +57,9 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Shared signal writes | One writing core by default, rejected at load; protection from the port only | D78 |
 | Task table | Part of the image, validated with the code; in-memory table first | D79 |
 | Runaway pass | Instruction count supplied by the caller, not a time budget | D80 (amends D27) |
-| Preemption | **None**: a task runs its pass to the end; D28's atomic window holds unqualified | D91 (withdraws D81 items 1-3) |
+| Preemption | At a step boundary: instruction counting, ctx switch at the quantum | D93 (supersedes D91 item 1) |
+| Input consistency | Per-tick read-only snapshot; a pass reads inputs, writes live outputs | D93 |
+| Time/space partitioning | Deferred; needs an MPU target and a clock-reading scheduler | D93 item 8 |
 | Cores implemented | One; every task's core number is 0, the loader rejects others | D82 |
 | How the scheduler tells time | Counts ticks, never reads a clock; a period is whole ticks | D83 (amends D69) |
 | Where priority comes from | Period-derived by default, overridable; 0 is highest, 0-48, out of range rejected | D92 |

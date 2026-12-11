@@ -197,13 +197,19 @@ a core edit (the QP/C lesson).
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against `plat_now_us()`. On bare metal the host must read the
   clock at least every 233 ms or the shim's accumulator under-counts.
-- **No preemption** (D91, withdrawing D81 items 1-3): the scheduler runs one whole pass of the
-  highest-priority ready task through `odi_sched_run_pass`, and nothing takes over until it ends.
-  A pass is atomic again, so D28 holds without qualification. This is also what makes D76 item 4
-  work as written: `sched.c` needs no change, because no slice ever has to resume mid-pass.
-  Worst-case response is the task's own pass plus the longest lower-priority pass, never the sum
-  of all periods. The accepted limit: a fast task can miss releases behind one long scan, and a
-  period ratio beyond 10:1 reopens the ruling.
+- **Preemption at a step boundary** (D93, superseding D91 item 1): each task counts instructions;
+  at the caller's quantum the scheduler switches which `odi_vm_ctx` the next `odi_vm_step` gets.
+  No assembly and no stack switch, because the VM keeps all its state in the ctx (`vm.c` has no
+  file-scope variables). Preemption, a fault, a breakpoint and a pause all land on that one
+  boundary.
+- **Input snapshot** (D93 item 3): the host copies the signal array into a read-only snapshot at
+  tick start; `SIG dir=0` reads the snapshot, `SIG dir=1` writes the live array. A pass therefore
+  sees one consistent input set regardless of what other tasks do. Outputs reach the next tick's
+  snapshot, never a concurrent pass. This needs a second pointer in `odi_vm_ctx` (append-only
+  under D38) and 1 KiB of RAM.
+- **`sched.c` changes after all** (D93 item 5): `odi_sched_run_pass` resets `pc` at entry and loops
+  to `HALT`, so it cannot deliver a slice. It gains a step-limited variant returning "still in the
+  pass" separately from "halted". D76's "no change to `sched.c`" is withdrawn.
 - **Priority** (D92): derived from the period by default, so a shorter period outranks a longer
   one; a declared number overrides it. 0 is highest, range 0-48, out of range rejected rather
   than clamped. An override forfeits the rate-monotonic bound, so the loader warns naming the
