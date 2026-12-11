@@ -2775,3 +2775,46 @@ shape and would be reworked when the first real dual-core target contradicts it.
 **Impact**: `src/task.c` holds one scheduler; the loader gains a "core must be 0" rule with its own
 error code; D79's second rule is narrowed as described. Rollback: none needed; the model is intact.
 
+
+## D83: The scheduler counts ticks and never reads a clock; the host emits ticks, and a period is a whole number of ticks (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 4 of 8: A). AMENDS D69.
+**Context**: D76 put the scheduler in the core, D81 made tasks preemptable, D82 limited the build
+to one core. Nothing said what tells the scheduler that time has passed. The reference runtime in
+this tree uses a base tick equal to the greatest common divisor of all task intervals and releases
+a task when the master tick count divides by that task's divisor
+(`.refinfo/openplc-runtime/core/src/plc_app/plc_state_manager.cpp:948-950, 1001-1007`); it refuses
+to clamp a sub-millisecond base tick because clamping "breaks the per-task time grid". The shim
+contract has no wait function, and the Linux host loop runs back to back without pacing.
+**Ruling**: THE SCHEDULER COUNTS TICKS AND NEVER READS A CLOCK. THE HOST DECIDES WHEN A TICK HAS
+HAPPENED.
+1. **The scheduler's input is a tick**: one call means one tick. It marks every task whose period
+   has elapsed as ready and runs them by priority (D81). It contains no time comparison and no
+   clock call.
+2. **A period is a whole number of ticks.** The tick length is the host's choice; the natural one
+   is the greatest common divisor of the declared periods, so every period lands on the grid.
+3. **The host paces ticks against the shim clock**: a bare-metal main loop polls `plat_now_us()`
+   and emits a tick when the boundary has passed; a Linux host sleeps until it. The shim contract
+   gains nothing.
+4. **A hard constraint on bare metal**: the clock's accumulator detects one wrap per read, and a
+   full-range SysTick wraps every 233 ms, so the loop must read the clock at least that often or
+   the clock under-counts. Recorded as a limit of the current bare-metal shim, to be written into
+   its notes when that clock is repaired.
+5. **D69 is amended**: virtual time in the simulator advances one configured step per TICK, not
+   per pass. A tick may contain several tasks and several pass slices; the step belongs to the
+   tick.
+6. **Not decided here**: what happens when a tick arrives late, or when a task is still inside its
+   pass at its next release (adjudication 5); how many missed activations become a fault
+   (adjudication 6); how a period that is not a multiple of the tick is handled if the greatest
+   common divisor is not used.
+**Community baseline (lens 1)**: the reference runtime (in-repo first-hand, cited above). No
+checked source has a scheduler read a clock to decide releases; the ones examined count ticks.
+Zephyr's task watchdog runs on kernel timers, which is the kernel supplying the tick (online
+first-hand, Zephyr documentation).
+**Long-term account (lens 2)**: A makes the scheduler a pure function of a tick sequence, which is
+why it can be tested with a fixed sequence and compared across implementations. A clock-reading
+scheduler (the rejected option) would make dispatch depend on call timing and would have needed
+D69 rewritten before it could be tested at all.
+**Impact**: `src/task.c` takes a tick and a task table; the hosts emit ticks; D69 carries an
+amendment note; the bare-metal shim notes gain the 233 ms constraint. No bytecode or load-rule
+change. Rollback: none needed while no scheduler exists.
+
