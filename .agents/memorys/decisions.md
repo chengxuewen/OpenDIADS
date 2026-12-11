@@ -3712,3 +3712,69 @@ forgotten. Zeroing the register block is a two-line change that removes a cross-
 `docs/plans/rte-phase1/PLAN.md` gains the ring-unlock row. No opcode, no ABI change.
 Rollback: delete the scope sentence; the two code points are fixes either way.
 
+
+## D100: A pause can hold a half-written output frame; zero is a defined safe value but not a proven one; and the trust boundary is undeclared (2026-12-11)
+**Status**: accepted (panel-reviewed; three trust findings that the D91-D99 batch created or left).
+**Context**: a safety panel reviewed the new rulings against the in-repo reference corpus and the
+committed steel code. Three findings are load-bearing and each is independently verifiable.
+(1) D96 moved a pause to the step boundary and justified it as "a mid-pass stop tears nothing".
+That is true of INPUTS, because D93 made them atomic through the tick snapshot, and false of
+OUTPUTS: `SIG dir=1` writes the live array immediately (`src/vm.c:222`, `op_data`), so a task
+paused between two writes leaves a HALF-WRITTEN frame, while D89 item 4 says "the paused task's
+outputs hold their last values" (`decisions.md:3040`) as though the frame were consistent. Before
+D96 the pause landed at the pass boundary and the held frame was complete, so this ruling made the
+property strictly worse. (2) D86 item 5 says "zero is the default safe value"; the in-repo
+reference argues the opposite in as many words -- a fail-safe value must be "predefined ... rather
+than the previous cycle value or a default zero value", with read-back verification and a
+per-cycle watchdog (`docs/reference/hollysys.md:655-662`). Zero is safe only by luck of an
+encoding: in the plant model zero closes both valves and holds the level
+(`crates/opendiads-sim/src/plant.rs:71-83`), but a valve wired 1=closed or a brake that needs
+energy to hold makes zero the dangerous direction. (3) No authentication, authorisation or
+transport exists anywhere -- `grep -rn audit crates/` returns nothing while D37 states
+"Force/write operations are audit-logged (engineer accountability)"
+(`decisions.md:1139-1140`), and the debug adapter takes a bare string
+(`crates/opendiads-dap-adapter/src/server.rs:75`).
+**Ruling**: THREE THINGS ARE NAMED, ONE IS REVERSED, AND TWO ARE LEFT OPEN WITH AN OWNER.
+1. **D96 item 5 is corrected**: a pause does not preserve an output frame. A task paused between
+   two `SIG dir=1` writes leaves a partial frame that every other task reads as input at the next
+   tick's snapshot, for as long as the pause lasts. D89 item 4's "outputs hold their last values"
+   describes a hold, not a consistent set of values. This is the one property the D91-D99 batch
+   made worse, and it is recorded as such rather than argued away.
+2. **The mitigation is named and not built**: a task that drives equipment must be able to
+   complete its output writes before yielding. That is a property of the program (write the frame
+   as one coherent group) or of the runtime (a commit boundary), and neither exists. Until it
+   does, a breakpoint in a task that drives equipment is a hazard the operator must account for,
+   which is what D89 item 4 already said without saying why.
+3. **Zero stays the controller-stop value and is no longer called "safe".** D86 item 5's phrase
+   "Zero is the default safe value" is withdrawn. Zero is a DEFINED value; whether it is safe is
+   a property of the machine, not of this runtime, and a per-signal safe value needs a declaration
+   site that does not exist (D86 item 5 already said so).
+4. **The trust boundary is declared**: the debug face is same-trust-domain. Whoever can call it can
+   write `reg`, `signal` and `code` through raw pointers (`include/opendiads_bc.h:127-140`), so
+   authenticating the debug API against a caller who already has the machine would be theatre.
+   There is no transport and no network face in this repository, so there is nothing to
+   authenticate yet. **The moment a transport is added, this declaration must be revisited.**
+5. **D37's audit sentence is a C5 violation and is marked as such.** The ledger says force and
+   write operations are audit-logged; nothing logs anything. D37 predates the D91 evidence gate, so
+   no leg reds. The requirement stands, the implementation does not exist, and the sentence is
+   wrong until it does.
+6. **Not decided here**: whether to add a per-signal safe value and its declaration site (needs
+   the image format's next version); whether to add read-back verification (needs a field-bus
+   binding layer); whether a task should be able to declare an output frame as a coherent group.
+**Community baseline (lens 1)**: the in-repo reference states the per-signal fail-safe rule,
+read-back verification and per-cycle watchdog as HAL requirements
+(`docs/reference/hollysys.md:655-662`, second-hand translation). The plant model's zero semantics
+are in-repo first-hand (`plant.rs:71-83`). The absence of audit, auth and transport is in-repo
+first-hand from grep. **DO-330, IEC 60204-1, ISO 13849 and ARINC 653 were not read**; every
+statement about what a certifier requires is reasoning from the reference corpus, not from a
+standard.
+**Long-term account (lens 2)**: naming zero as "defined" rather than "safe" costs a sentence and
+prevents a future reader from believing the runtime guarantees something about machinery it cannot
+know. Declaring the trust boundary now means the transport work starts from an honest threat model
+instead of retrofitting one. Correcting D96 item 5 is the only honest option: the alternative is a
+ledger that says a paused task's outputs are consistent while the code makes them partial.
+**Impact**: `docs/architecture.md` and the runtime README lose "zero is the safe value" and the
+claim that a paused task's outputs are a coherent frame. The DAP adapter gains an audit requirement
+it does not meet. No code change is made by this entry; three requirements are recorded, and the
+transport one carries an explicit revisit trigger. Rollback: restore the two withdrawn sentences.
+

@@ -65,7 +65,8 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Where priority comes from | Period-derived by default, overridable; 0 is highest, 0-48, out of range rejected | D92 |
 | Release against a busy task | Skipped, not queued, not abandoned; counted | D84 |
 | One task faults | The controller stops, the faulted task and its code are recorded, all signals zero | D94 (supersedes D85 1-3) |
-| Stop outputs | Controller stop zeroes all; an overrunning task is skipped, not a stop | D86, D94 |
+| Stop outputs | Controller stop zeroes all; zero is defined, not proven safe | D86, D100 |
+| Paused task's outputs | May be a **partial frame** if the pause lands between two writes | D100 |
 | Signal values at load | Zeroed through `odi_hal_signal_init` | D87 |
 | First pass | No mechanism; a program marks its own first pass | D88 |
 | Breakpoint scope | Pauses its own task only; the tick and other tasks continue | D89 |

@@ -33,8 +33,9 @@ it, 0 highest (D92). One core (D82); a late release is skipped and counted (D84)
 whole controller and zeroes every signal (D94, superseding D85's per-task scope). Partitioning is
 deferred: the only steel target is a Cortex-M3 with no MPU. Two defects in committed code stay
 open: the pass watchdog cannot fire on any host, `sched.c:23` clears `pause` at every pass
-boundary against D89 item 1, and the bare-metal clock jumps about 233 ms whenever a read straddles
-a counter wrap. Ports follow D75 (`ports/arm-cm/none/gnu/` for bare metal). Rulings still owed:
+boundary against D89 item 1, the register block is never zeroed at load, the bare-metal vector table
+has two entries so a HardFault jumps into `.text`, and the clock jumps about 233 ms whenever a read
+straddles a counter wrap. Ports follow D75 (`ports/arm-cm/none/gnu/` for bare metal). Rulings still owed:
 the quantum value (needs measurement) and per-task recovery.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).

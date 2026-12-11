@@ -187,10 +187,10 @@ one program runs one pass (D32 boundary, D80 bound).
 | Event order on one step | fault, then breakpoint or pause, then preemption (D93 addendum 2): a pause is observable to a human, a preemption is not, so the visible stop wins and the preemption defers one quantum |
 | Release while still in pass | skipped, never queued and never abandoned; counted, first pass exempt (D84) |
 | One task faults | the controller stops on that tick, the faulted task and its error code are recorded, every signal goes to zero (D94, superseding D85 1-3). Faults are never isolated to one task |
-| What stops | a controller stop zeroes every signal through the existing fill function (D86). An overrunning task is not a stop: it is skipped and counted, and its outputs keep their last values (D84) |
+| What stops | a controller stop zeroes every signal through the existing fill function (D86). Zero is a **defined** value, not a proven safe one: whether it is safe belongs to the machine, and a per-signal safe value has no declaration site yet (D100) |
 | Load | zeroes every signal through `odi_hal_signal_init`, so one image starts identically everywhere (D87) |
 | First pass | no mechanism; a program marks its own first pass with a signal that starts at 0 (D88) |
-| Breakpoint | pauses the task that hit it; every other task and the tick continue (D89). A paused task's skipped releases go to a **separate** counter, never the overrun count, and only a resume clears `pause` (D95) |
+| Breakpoint | pauses the task that hit it; every other task and the tick continue (D89). Its skipped releases go to a **separate** counter, never the overrun count, and only a resume clears `pause` (D95). A pause between two output writes leaves a **partial frame** that every other task reads next tick (D100) |
 | Runaway pass | bounded by an instruction count supplied by the caller; exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget for this purpose) |
 | Shared signal | one writing core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair -- the core holds no lock (D78) |
 

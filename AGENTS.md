@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D100: a pause can hold a half-written frame; zero is defined, not proven safe; trust boundary declared (2026-12-11)
 - D99: no-lock covers the signal path only; the ring, pause flag and register block get rules (2026-12-11)
 - D98: partitioning unlocks on two independent capabilities, MPU for space and a clock-reading scheduler for time (2026-12-11)
 - D97: no reserved priority band; 0-48 stays, because the runtime is not a thread (2026-12-11)

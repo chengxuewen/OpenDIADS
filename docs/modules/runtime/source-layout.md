@@ -226,6 +226,11 @@ a core edit (the QP/C lesson).
   running.
 - **Stop outputs** (D86), **load zeroing** (D87), **first pass** (D88, no mechanism),
   **breakpoint scope** (D89, pauses its own task only).
+- **A pause can hold a partial output frame** (D100): `SIG dir=1` writes the live array at once
+  (`src/vm.c:222`), so a task paused between two writes leaves an inconsistent frame that other
+  tasks read at the next tick's snapshot. D89 item 4's "outputs hold their last values" describes a
+  hold, not a coherent set. The mitigation -- a coherent write group or a commit boundary -- is
+  named and unbuilt.
 - **Paused-task accounting** (D95): two counters per task. A release that finds the task paused
   increments a pause-skip count, never the overrun count, so the overrun figure describes the
   program and not the debugger. `pause` is cleared only by a resume -- `src/sched.c:23` clears it at
