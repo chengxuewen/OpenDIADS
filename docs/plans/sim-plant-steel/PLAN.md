@@ -884,6 +884,9 @@ bash scripts/gate-steel.sh    # ok   steel <name>: 8 signals agree on x86 and ar
 - No change to `project.yaml` (D66).
 - No change to the C89 core or to the frozen header `opendiads_bc.h`. The new header `opendiads_plat.h` declares functions that already exist; it adds nothing the core calls.
 - No real-time claim. Renode proves the program's RESULT is the same on both targets; it does not prove how fast the real chip runs it.
+- No interface for the simulator: no terminal interface, no graphical interface, no editor
+  connection. Interfaces belong to Studio (D48, D50); the missing DAP transport is a
+  registered backlog item, not a task here (D70).
 - No new crate version is published by this plan. The published `0.1.0` crates stay as they are; the plant feature reaches users with the next version.
 
 ## Self-review

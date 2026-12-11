@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D70: no simulator interface now; it belongs to Studio, and the DAP transport gap is registered (2026-12-11)
 - D69: simulation time is virtual, a fixed step per pass, never the host clock (2026-12-11)
 - D68: cross tools come from a provisioning script in git; the tools themselves never enter git (2026-12-11)
 - D67: the bare-metal shim is the three core functions plus minimal start-up, nothing more (2026-12-11)

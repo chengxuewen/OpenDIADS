@@ -2244,3 +2244,41 @@ of executed instructions, which has no physical meaning once timers arrive in v2
 **Impact**: the simulator gains a virtual clock and one `sim.yaml` setting. The core, the
 frozen header and the published crates are unchanged. Rollback: remove the clock.
 
+
+## D70: No simulator interface now -- the interface belongs to Studio; the DAP transport gap is registered, not built (2026-12-11)
+**Status**: accepted (user-adjudicated one by one: A).
+**Context**: with the plant and steel plan written, the question was whether the simulator
+needs an interface of its own now -- a command-line view, a full-screen terminal interface,
+or a graphical one. D48 and D50 already rule that every interface lives in Studio and that
+D40's files are its only data source. A check of the DAP adapter found a fact worth keeping:
+it is a library with no transport and no entry point -- `crates/opendiads-dap-adapter/src/`
+holds `json.rs`, `lib.rs` and `server.rs` and no code reads or writes a stream or a socket,
+the crate declares no binary, and only its own tests call it. It has passed its tests and
+has never faced a real editor.
+**Ruling**: THE SIMULATOR GETS NO INTERFACE OF ITS OWN NOW.
+1. **No terminal interface and no graphical interface in this phase**: both would contradict
+   D48 and D50, would add the workspace's first external crates, and would have no plant data
+   to show. They are not built.
+2. **The command line stays the simulator's face**: `opendiads run` prints the signal array,
+   and that is sufficient while programs are a few lines long.
+3. **The editor connection is not a configuration file**: an earlier message in this session
+   said a VS Code connection needed only a short configuration file. That was wrong and is
+   corrected here. It needs a transport (messages over standard input and output), an entry
+   point that starts it, and then the configuration file. That is a feature, not a check.
+4. **The gap is registered, not closed**: the missing transport is an open item in the
+   backlog. It becomes required when Studio's debug face is built, which D48 places in P2.
+   Building it then is not extra work, because Studio needs it.
+5. **Order of work**: data before drawings. A plant trace needs a plant (D64), a clock (D69)
+   and a record of each step; the first two are the plan's Track A.
+**Community baseline (lens 1)**: the two reference PLC checkouts in this repo keep the
+interface out of the runtime core -- openplc-editor carries the graphical program and a
+preview module, openplc-runtime's core holds drivers and libraries (in-repo first-hand,
+directory structure; not read file by file). That debugger tools implement the protocol and
+leave the view to the editor is model knowledge, not verified this session.
+**Long-term account (lens 2)**: A locks nothing in. A separate interface (C) would be replaced
+when Studio starts and would first have to overturn two standing rulings. The editor
+connection (B) is worth doing and nothing in it is wasted -- the transport is what Studio's
+debug face needs too -- so the choice is about WHEN, and the answer is with Studio.
+**Impact**: one line in the plan's "does not do" list and one backlog row. No code changes.
+Rollback: remove both.
+
