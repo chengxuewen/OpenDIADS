@@ -55,3 +55,17 @@ are generated from `.agents/`. Edit the source under `.agents/`, then `agents sy
 # Check: generated layers match the source
 bash scripts/agents/agents-cli.py check
 ```
+
+## C5: "A claim names its evidence"
+
+In `.agents/memorys/decisions.md`, a sentence that says something is covered, tested or proven
+names the test or the command that does it. A citation of a repository document gives the line and
+says what that line states. A property shown as settled in an architecture diagram names its
+ruling; what no ruling settles is marked as open.
+
+```bash
+# Check: no coverage claim without a named test, in every ledger entry from D91 on
+bash scripts/gate-ruling-evidence.sh
+# Red/green observed: a planted "covered by the tests" with no test named -> red; the same
+# sentence with a named test -> green. The gate repeats that proof on every run.
+```

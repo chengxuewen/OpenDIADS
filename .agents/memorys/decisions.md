@@ -3093,3 +3093,31 @@ Building it now (the rejected option C) would have needed a contract change for 
 a flash driver that could not be exercised on any target.
 **Impact**: none. A backlog entry carries the unlock condition. Rollback: not applicable.
 
+
+---
+
+## Addenda recorded 2026-12-11, after a five-role panel review of D76-D79
+
+The ledger is append-only, so these corrections are new text. The entries they correct keep their
+original wording.
+
+### Addendum to D77: the Beckhoff citation does not say that a task is bound to a core
+
+D77 cites `docs/reference/beckhoff.md` lines 118 and 599 as the community baseline for binding each
+task to one core. Both lines were re-read on 2026-12-11. Line 118 says a dedicated core can be
+reserved for the real-time runtime as a whole ("configurable dedicated core (isolated core) for
+TwinCAT exclusive use"), and line 599 says one core runs the PLC while other cores run other
+software. Neither says that an individual task owns an individual core. The citation supports "a
+runtime may keep a core to itself", not "a task keeps a core to itself". The ruling's own reasons
+(no scheduler state shared between cores, therefore no lock) do not depend on the citation, and D82
+keeps the model while limiting what is built. The ruling stands; its citation is corrected here.
+
+### Addendum to D69: no test covers the watchdog
+
+D69 item 5 ends with "The watchdog stays covered by the tests that supply time values directly."
+That sentence was checked on 2026-12-11 and is false. No test in the workspace asserts
+`ODI_BC_ERR_WATCHDOG` or hands the pass function a clock that advances during a pass: the symbol
+appears only in its definition, in `src/sched.c`, in the generated binding, and in the Rust
+wrapper's step-cap conversion. D80 replaces the time watchdog with an instruction-count bound and
+requires a test that is observed red before it is trusted. D83 has already amended D69 item 1
+(virtual time advances per tick). This addendum records the false coverage claim only.

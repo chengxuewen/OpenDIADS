@@ -31,6 +31,7 @@ gjb-subset
 rte-version
 provenance
 memory-digest
+ruling-evidence
 doc-recon
 cargo-check
 cargo-test
@@ -103,6 +104,7 @@ run_leg() {
     rte-version) bash scripts/gate-rte-version.sh && note "ok rte-version" || note "FAIL rte-version" ;;
     provenance) bash scripts/gate-provenance.sh && note "ok provenance" || note "FAIL provenance" ;;
     memory-digest) bash scripts/gate-memory-digest.sh && note "ok memory-digest" || note "FAIL memory-digest" ;;
+    ruling-evidence) bash scripts/gate-ruling-evidence.sh && note "ok ruling-evidence" || note "FAIL ruling-evidence" ;;
     doc-recon) bash scripts/gate-doc-recon.sh && note "ok doc-recon" || note "FAIL doc-recon" ;;
     p1-preflight) bash scripts/gate-p1-batches.sh p1-preflight && note "ok p1-preflight" || note "FAIL p1-preflight" ;;
     p1-exit) bash scripts/gate-p1-exit.sh && note "ok p1-exit" || note "FAIL p1-exit" ;;

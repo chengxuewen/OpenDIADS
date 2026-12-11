@@ -183,3 +183,43 @@
   `gate-skills` as proof that the host loaded a skill. When a skill does not show up, read
   the host log (`skills rescanned` with no load following) and parse the frontmatter with a
   strict reader before anything else.
+
+## PIT-12: a clock that never advanced passed its verification (2026-12-11)
+
+- **Symptom**: the bare-metal clock in `ports/arm-cm/none/gnu/plat.c` was committed as working. A
+  firmware built with it produced the right signals under Renode. Later a counter was simulated
+  the way SysTick behaves with the reload value that file sets: after 1, 10, 100 and 1,000 us of
+  real time the clock's reading had not moved at all.
+- **Root cause**: the verification exercised the firmware, not the clock. The test program never
+  read time, so a clock that stood still changed nothing it could observe. The defect itself was a
+  contradiction inside the file: the reload value made the counter restart every microsecond, while
+  the arithmetic assumed it restarted only after its full 24-bit range.
+- **Solution**: verify a function with a test that fails when that function is wrong (C0). For the
+  clock that is a unit test which feeds a simulated counter and asserts the elapsed time. The
+  repair of the clock must add that test.
+- **Verification**: `bash ports/arm-cm/none/gnu/test_clock.sh` once the repair lands. Until then
+  the clock is a known defect, listed in the backlog as item S.
+- **Forbidden**: accepting "the program ran" as proof of a function the program never exercises.
+
+## PIT-13: statements in authoritative text were not backed by their source (2026-12-11)
+
+- **Symptom**: three statements written as facts did not hold. D69 said the watchdog was covered
+  by tests, and none existed. D77 cited a document as support for binding tasks to cores, and the
+  document says a runtime may reserve a core. An architecture diagram and a review evidence pack
+  said tasks run one after another, and no ruling had ever said so.
+- **Root cause**: each sentence was written from the author's recollection instead of from the
+  thing it pointed at. Nothing required a sentence to name the test, the line, or the ruling.
+- **Solution**: C5. A claim that something is covered or tested names the test or command. A
+  citation gives the line and says what the line states. A property drawn in a diagram names its
+  ruling or is marked as not ruled. D80, D81 and the two addenda of 2026-12-11 correct the record.
+- **Verification**: `bash scripts/gate-ruling-evidence.sh`. It plants a coverage claim with no
+  test named, asserts that the scan reddens on it, then scans every ledger entry from D91 on.
+- **Forbidden**: writing "covered by tests" or "as documented in", or drawing a behaviour as
+  settled, without naming the test, the line, or the ruling.
+
+## PIT-14: commit messages drafted by eye were rejected for line length (2026-12-11)
+
+- One-line capture: more than ten commit attempts in one session were stopped by the commit-shape
+  hook because a body line ran past 72 characters. Fix: measure the message before committing, with
+  `printf '%s\n' "$msg" | bash scripts/check-commit-shape.sh`, or a length check in the script
+  that writes the message.

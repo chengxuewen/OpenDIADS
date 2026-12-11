@@ -161,9 +161,10 @@ OpenDIADS/
 - D21: 61499 object-model tables live inside the contract image (2026-12-09)
 
 ### conventions (live)
-- C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers
+- C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
+- 2026-12-11: D75-D90 — port layout, portable tool acquisition, RTE task scheduling ruled after a panel review; two code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->
