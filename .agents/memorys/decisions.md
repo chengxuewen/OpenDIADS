@@ -2133,3 +2133,41 @@ project, which D40 requires, and end by needing a file anyway.
 plan document, not by this entry. Rollback: remove the reader; projects without the file were
 never affected.
 
+
+## D67: The bare-metal shim is the three core functions plus minimal start-up code, nothing more (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 4 of 6: A).
+**Context**: only `ports/linux` has code; the other four port directories hold a README. A
+bare-metal shim is what lets the same C89 core run on a microcontroller. Three scopes were on
+the table: the three functions the core needs plus start-up; the same plus a serial output
+function; or building on a vendor hardware library or FreeRTOS.
+**Ruling**: THE BARE-METAL SHIM SUPPLIES EXACTLY WHAT THE CORE NEEDS -- INIT, A MICROSECOND
+CLOCK, THE SIGNAL COUNT -- PLUS THE MINIMUM START-UP CODE. NOTHING ELSE.
+1. **Scope**: one shim file mirroring `ports/linux/plat.c` function for function, plus a
+   start-up file (reset entry, the vector table, the stack top). The start-up file is board
+   support, kept in its own file so the shim stays comparable with the Linux one line for line.
+2. **No serial output**: the core has no output facility and no frozen interface gains one
+   today. Run results are read from the signal array in memory. A serial port can be added
+   later as an increment; nothing in this ruling would be undone.
+3. **No vendor library and no operating system**: the core depends on nothing outside its own
+   headers and `<stddef.h>`, and the shim keeps that property. `ports/bare-metal` and
+   `ports/freertos` stay two separate shims, as D24 planned; they are not merged.
+4. **Linux is wired first**: the three shim functions have no caller today -- they are defined
+   in `ports/linux/plat.c`, declared in no header, and invoked from neither the core, the
+   tests nor the assembler. The bare-metal work is the first time a shim is actually wired
+   into execution, so the wiring is proven on Linux before it is written a second time for
+   the microcontroller.
+**Community baseline (lens 1)**: portable C projects keep the port thin -- the few functions
+the layer above needs -- and treat board start-up as separate support code. QP/C is recorded
+as the precedent D24 adopted (in-repo ledger, not re-opened this session). libuv's one-file
+per-platform shape is model knowledge, not verified this session. Renode takes no position on
+what the firmware contains; its STM32F103 platform file models the chip and runs either
+bare-metal firmware or an operating system (online first-hand, `platforms/cpus/stm32f103.repl`).
+**Long-term account (lens 2)**: A locks nothing in. A serial port, a vendor library and an
+operating system are all additions on top of it, and the clock function carries into a FreeRTOS
+shim unchanged. B would extend a frozen interface and bring chip-specific pin and clock setup
+into the shim. C would surrender the core's zero-dependency property, which is expensive to
+recover once third-party code is relied on.
+**Impact**: one shim file and one start-up file under `ports/bare-metal/`. The core, the
+frozen header and the published crates are unchanged. The wiring work on Linux is part of the
+plan, not of this entry. Rollback: remove the two files.
+

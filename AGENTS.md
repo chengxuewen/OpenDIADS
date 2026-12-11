@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D67: the bare-metal shim is the three core functions plus minimal start-up, nothing more (2026-12-11)
 - D66: the plant configuration is its own file sim.yaml; project.yaml keeps five fields (2026-12-11)
 - D65: plant declaration -- models are code, the choice is configuration; FMI deferred (2026-12-11)
 - D64: plant models are host-side, between passes, signal-array-only (2026-12-11)
