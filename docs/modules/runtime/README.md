@@ -69,6 +69,8 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Signal values at load | Zeroed through `odi_hal_signal_init` | D87 |
 | First pass | No mechanism; a program marks its own first pass | D88 |
 | Breakpoint scope | Pauses its own task only; the tick and other tasks continue | D89 |
+| Paused-task accounting | Its skipped releases count separately from overruns; only a resume clears pause | D95 |
+
 | Retained variables | Not built; the reference's three-call shape is recorded | D90 |
 
 ## Dependencies

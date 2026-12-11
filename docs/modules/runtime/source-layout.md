@@ -223,6 +223,10 @@ a core edit (the QP/C lesson).
   running.
 - **Stop outputs** (D86), **load zeroing** (D87), **first pass** (D88, no mechanism),
   **breakpoint scope** (D89, pauses its own task only).
+- **Paused-task accounting** (D95): two counters per task. A release that finds the task paused
+  increments a pause-skip count, never the overrun count, so the overrun figure describes the
+  program and not the debugger. `pause` is cleared only by a resume -- `src/sched.c:23` clears it at
+  every pass boundary today, which contradicts D89 item 1 and must go.
 - **What it may assume**: one `odi_vm_ctx` per task (D23), and nothing else. It adds no opcode
   and changes no bytecode.
 

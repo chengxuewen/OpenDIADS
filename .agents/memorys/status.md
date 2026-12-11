@@ -32,10 +32,10 @@ superseding the non-preemptive D91). Priority is derived from the period unless 
 it, 0 highest (D92). One core (D82); a late release is skipped and counted (D84); a fault stops the
 whole controller and zeroes every signal (D94, superseding D85's per-task scope). Partitioning is
 deferred: the only steel target is a Cortex-M3 with no MPU. Two defects in committed code stay
-open: the pass watchdog cannot fire on any host, and the bare-metal clock jumps about 233 ms
-whenever a read straddles a counter wrap. Ports follow D75 (`ports/arm-cm/none/gnu/` for bare
-metal). Rulings still owed: the quantum value and the escalation threshold (both need
-measurement), the paused-task accounting, per-task recovery.
+open: the pass watchdog cannot fire on any host, `sched.c:23` clears `pause` at every pass
+boundary against D89 item 1, and the bare-metal clock jumps about 233 ms whenever a read straddles
+a counter wrap. Ports follow D75 (`ports/arm-cm/none/gnu/` for bare metal). Rulings still owed:
+the quantum value (needs measurement) and per-task recovery.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
 Current execution plan: `docs/plans/sim-plant-steel/PLAN.md` — Track A landed, Track B landed

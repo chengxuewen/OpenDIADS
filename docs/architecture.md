@@ -189,7 +189,7 @@ one program runs one pass (D32 boundary, D80 bound).
 | What stops | a controller stop zeroes every signal through the existing fill function (D86). An overrunning task is not a stop: it is skipped and counted, and its outputs keep their last values (D84) |
 | Load | zeroes every signal through `odi_hal_signal_init`, so one image starts identically everywhere (D87) |
 | First pass | no mechanism; a program marks its own first pass with a signal that starts at 0 (D88) |
-| Breakpoint | pauses the task that hit it; every other task and the tick continue (D89) |
+| Breakpoint | pauses the task that hit it; every other task and the tick continue (D89). A paused task's skipped releases go to a **separate** counter, never the overrun count, and only a resume clears `pause` (D95) |
 | Runaway pass | bounded by an instruction count supplied by the caller; exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget for this purpose) |
 | Shared signal | one writing core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair -- the core holds no lock (D78) |
 

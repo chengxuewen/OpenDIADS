@@ -3416,3 +3416,65 @@ identifies the faulted task. `docs/architecture.md`, the runtime README, `source
 `status.md` lose their per-task-fault-scope wording. The task table loses a field that D85 had
 implied. Rollback: re-mint D85 items 1-3; nothing is built yet.
 
+
+## D95: A paused task is counted apart from an overrunning one; pause is cleared only by a resume, never by the pass boundary (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, restart of the D76-D90 queue, adjudication 5 of 8: C).
+**Completes**: D89 item 1, which required that "the flag is cleared only by whoever resumes it, not
+by the pass boundary" but named no counter. Also corrects `src/sched.c:23`, which violates that
+sentence today.
+**Context**: D89 pauses only the task that hit a breakpoint and lets every other task and the tick
+continue. Nothing said what that paused task looks like to the scheduler. D84's rule is that a
+release finding a task still inside its pass is skipped and counted; a task held at a breakpoint for
+seconds would therefore accumulate skipped releases at the tick rate. Two things follow. First, the
+overrun counter -- the only signal that a task is running too slowly -- fills with debugger noise,
+so any later performance reading is meaningless. Second, D94 has just removed the escalation path,
+so nothing stops the machine today; the damage is to the measurement, not to the running plant.
+The reference runtime has no instruction-level debugger (no file under `plc_app` mentions
+breakpoints), so it never faces this; but its counter does show what would happen, because
+`stuck_ticks` is cleared only when a task completes normally
+(`.refinfo/openplc-runtime/core/src/plc_app/plc_state_manager.cpp:1233`) and ten of its own periods
+in one scan stops the machine (`.cpp:1286-1299`). A task held externally would drive that counter
+straight to the stop. Its behaviour cannot be adopted as guidance here, because the premise it
+assumes -- no debugger -- is exactly what we are adding. GDB's non-stop mode was not retrieved this
+session and is not cited.
+**Ruling**: TWO COUNTERS, NOT ONE, AND THE FLAG SURVIVES THE PASS BOUNDARY.
+1. **A paused task is skipped but counted separately.** Each task carries an overrun count (D84,
+   unchanged) and a pause-skip count. A release that finds the task paused increments only the
+   pause-skip count. The overrun counter therefore describes the program, not the debugger.
+2. **The pause flag is cleared only by a resume.** `src/sched.c:23` currently sets `ctx->pause = 0`
+   at the start of every pass, which contradicts D89 item 1 and would silently un-pause a task the
+   moment the scheduler ran it again. That assignment moves to the resume path. Until it does, a
+   paused task cannot stay paused across a pass boundary and this ruling cannot hold.
+3. **A pause is never a fault and never escalates.** D94 stops the controller on a fault; a pause is
+   not a fault. A task left paused forever keeps the machine running with that task's outputs frozen
+   at their last values (D89 item 4), and the pause-skip counter is the only report.
+4. **`pause` is host-set and host-cleared by design.** The scheduler does not clear it, does not
+   time it out, and does not escalate on it. A host whose debugger disconnects is responsible for
+   resuming the task; this ruling gives that responsibility a visible consequence (item 1's counter)
+   instead of inventing an automatic recovery.
+5. **The counters need a reader, and none exists.** D84 item 6 and D85 item 6 both recorded that the
+   observability ring carries no task id; this ruling adds a second counter whose value is invisible
+   without one. The requirement is not new; it is now the blocker for using either counter.
+6. **Not decided here**: whether a pause longer than some limit should force a resume with a warning
+   (that is automatic recovery, a separate ruling); how the DAP adapter reports a paused task's
+   state to an operator; whether the pause-skip count belongs in the task table or beside it.
+**Community baseline (lens 1)**: the reference runtime has no instruction-level debugger -- an
+in-repo first-hand negative result (no `breakpoint` mention under
+`.refinfo/openplc-runtime/core/src/plc_app`) -- and its stuck counter is cleared only on normal
+completion, first-hand (`plc_state_manager.cpp:1233`), which shows why adopting its single-counter
+shape would let a debugger stop the machine once escalation exists. Beremiz's state machine does not
+document debug-time accounting (`docs/reference/beremiz.md`, second-hand, silent on this). GDB's
+non-stop mode is model knowledge and is NOT cited as evidence.
+**Long-term account (lens 2)**: two counters keep the two questions separable for the life of the
+runtime -- "is the program too slow" and "is something holding this task". One counter (the rejected
+option B) would have confused them permanently and, with any future escalation restored, would let a
+debugger stop the plant. Counting nothing (the rejected option A) would have been cleanest for
+measurement but would make a task that is never resumed disappear silently -- the hardest failure to
+diagnose in the field, because nothing reports it. This locks "pause is host-owned and observable,
+never auto-recovered"; reversing is deleting one counter or adding a timeout rule.
+**Impact**: `src/task.c` keeps two counters per task and branches its skip accounting on `pause`;
+`src/sched.c:23` must be removed and the resume path must clear the flag; `odi_vm_ctx.pause` keeps
+its meaning but loses its per-pass reset. No opcode, no bytecode change. The architecture document,
+the runtime README, `source-layout.md` and `status.md` gain the two-counter rule. Rollback: count
+both together again, i.e. delete one field.
+
