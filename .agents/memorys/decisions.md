@@ -2475,3 +2475,162 @@ vary by architecture there).
 plan document and this ledger's D67 sentence follow. No C content changes. Rollback: move the
 directory back and restore the references.
 
+
+## D76: The task scheduler is a core file of its own, `src/task.c` -- never folded into `sched.c`, never placed in a port (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 1 of 4: A).
+**Context**: the user requires IEC 61131-3 configuration-level compliance and several programs
+running at different periods on one controller, on bare metal, FreeRTOS or Linux, implemented
+in C inside the RTE. A prior analysis in this session held that scheduling belongs to "the host"
+and assumed that host was Rust; that was wrong for bare metal, where the host loop is C (D24
+names a bare-metal main loop as a host persona). So the scheduler has to exist in C, and the
+question was where.
+**Ruling**: TASK SCHEDULING IS A SEPARATE CORE FILE, `src/task.c`, BESIDE `sched.c`.
+1. **Two responsibilities, two files.** `sched.c` stays what it is: how ONE program runs ONE
+   pass (the D32 boundary and the D27 watchdog, 81 lines). `task.c` owns which program runs
+   next and when. Neither includes the other's logic.
+2. **It is core, not port**: the rule "run the ready task with the highest priority" does not
+   vary by architecture. Five port copies would give five behaviours and make the cross-target
+   comparison (D62) meaningless.
+3. **Zero cost for anyone not using tasks**: a program that links only `sched.c` behaves exactly
+   as today. `task.c` is opt-in by linking it.
+4. **What `task.c` may assume**: each task owns one `odi_vm_ctx` (D23 already makes instances
+   independent), and it starts a pass through the existing `odi_sched_run_pass`. It adds no
+   opcode and changes no bytecode.
+5. **GJB scope follows automatically**: the subset gate inspects `src/*.c`, so the new file is
+   covered by the no-allocator, no-function-pointer-array and no-recursion checks from its
+   first commit.
+**Community baseline (lens 1)**: both reference projects whose source can be read keep the
+scheduler in the runtime's own tree as its own file, and neither puts it in the platform layer:
+QP/C in `src/qv/qv.c` and `src/qk/qk.c` (its `ports/` supply clock and critical sections only),
+openplc-runtime in `core/src/plc_app/task_policy.c` (in-repo first-hand, directory listings).
+Beckhoff documents multi-core support without naming a file layout (in-repo first-hand,
+`docs/reference/beckhoff.md` line 118).
+**Long-term account (lens 2)**: A locks in nothing about the policy -- priority order today,
+something else tomorrow, is a change inside one file. Folding it into `sched.c` (B) would have
+buried the D32 boundary inside task logic. Placing it in ports (C) would have contradicted D75
+(the depth of a port follows what decides the architecture, and scheduling does not) and would
+have surrendered one-behaviour-everywhere.
+**Impact**: a new `src/task.c` and `include/opendiads_task.h`; no change to `sched.c`, `vm.c`,
+`hal.c` or the bytecode. The multi-core dispatch and its synchronisation are adjudications 2 and
+3 and are NOT fixed by this entry. Rollback: delete the two files.
+
+
+## D77: A task is bound to one core at configuration time; cores never share a scheduler, so no core-to-core lock exists (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 2 of 4: A).
+**Context**: with the scheduler in the core (D76), the next question is how tasks are spread
+over cores. One fact bounds the answer: the only target that exists today, the STM32F103, has
+ONE Cortex-M core (its Renode platform description declares one `CPU.CortexM`). So this ruling
+fixes the model for the future while what gets built now is the single-core path. QP/C offers
+no help here: its kernels are single-core by construction (one ready set, no core field), and
+its tree contains no multi-core implementation.
+**Ruling**: EACH TASK IS ASSIGNED TO ONE CORE IN THE CONFIGURATION, AND EACH CORE RUNS ITS OWN
+SCHEDULER OVER ITS OWN TASKS. TASKS DO NOT MIGRATE BETWEEN CORES.
+1. **Binding is static**: the task table carries a core number per task. Every core has its own
+   ready set and its own dispatch loop; no scheduler state is shared between cores.
+2. **No core-to-core lock in the scheduler**: because nothing is shared, there is nothing to
+   protect. This is the reason A was chosen over a shared queue.
+3. **On a single-core machine every task's core is 0**, and the model collapses to one scheduler
+   over all tasks -- which is the whole of what is built now.
+4. **A fault stays on its core**: one core's task overrunning does not stall another core's
+   dispatch. (What a task may still share with another -- the signal array -- is not fixed here;
+   that is adjudication 3.)
+5. **Load balance is a configuration concern**: if one core is busy and another idle, the
+   assignment is edited. The runtime does not move tasks to even things out.
+**Community baseline (lens 1)**: Beckhoff documents the same shape -- one core runs the PLC
+while the others run HMI and other software, and a dedicated core can be reserved for the real-
+time runtime (`docs/reference/beckhoff.md` lines 118 and 599, in-repo first-hand). QP/C has no
+multi-core model to compare against (in-repo first-hand: `include/qv.h` and `include/qk.h` carry
+no core field). ARINC 653's time-partitioned model is cited from model knowledge only.
+**Long-term account (lens 2)**: A fixes "assignment is static", and dynamic migration would be
+an addition on top of it, not a rewrite. A shared queue (B) would have required a lock from the
+first day, and a lock is close to impossible to remove once relied on. A dispatching master core
+(C) would have made every other core depend on one point.
+**Impact**: the task table gains a core-number field; `src/task.c` keeps one ready set per core.
+Nothing is built for more than one core until a multi-core target exists. Rollback: remove the
+field.
+
+
+## D78: A shared signal has one writing core by default; core-to-core protection, when ever needed, is supplied by the port -- the core never grows a lock (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 3 of 4: A, with B as the default
+rule). ADDS to D24 and D28; it overturns neither.
+**Context**: D77 bound each task to one core and gave every core its own scheduler, so the
+schedulers share nothing. Tasks can still share a signal. Two standing rulings meet here: D24
+makes the core "strict freestanding C89 -- no OS call", and D28 says "the core has zero
+mechanisms: no locks, no barriers -- the discipline is the spec line, not core code". A third
+fact bounds the work: the only target today has one core, so nothing that protects core-to-core
+access can be exercised on real hardware yet.
+**Ruling**: TWO LAYERS, AND THE FIRST IS THE ONE THAT APPLIES TODAY.
+1. **Default rule (B): every signal has exactly one writing core.** Other cores may read it.
+   A 32-bit write is atomic on the targets in scope (the signal type is `odi_i32`), so a reader
+   sees either the old value or the new one. The loader REJECTS an image or configuration in
+   which two cores both write one signal: a single-writer violation is a load-time error, not a
+   run-time race.
+2. **Escape hatch (A): a port MAY supply a critical-section pair.** A port that supplies it lets
+   tasks on different cores write one signal under the port's own protection -- interrupts off
+   on bare metal, a mutex on Linux, a suspended scheduler on FreeRTOS. A port that does not
+   supply it gets today's behaviour with no overhead. The core contains the call site only.
+3. **Neither standing ruling is edited.** D24's "no OS call" holds: the core does not know what
+   the protection is, only that a port may offer it. D28's "no locks in the core" holds: there is
+   no lock in the core, and the single-writer rule needs none. D24's shim contract is described
+   from now on as four required functions plus one optional pair; that is an addition.
+4. **Why the default is the single-writer rule**: it costs nothing, it is checkable before any
+   pass runs, and it keeps both rulings intact. Why the escape hatch exists: the signal type may
+   one day be wider than one atomic write, and at that point a single writer would no longer be
+   sufficient.
+5. **Nothing is built for the escape hatch now**: it cannot be tested on a one-core target. The
+   call site and the port hook land with the first multi-core target.
+**Community baseline (lens 1)**: QP/C's kernels contain no lock; a port supplies the critical
+section and the kernel only invokes it (in-repo first-hand, `.refinfo/qpc/ports/`). Beckhoff
+isolates its real-time runtime on a dedicated core rather than locking against other software
+(in-repo first-hand, `docs/reference/beckhoff.md` line 118). That IEC 61131-3 tasks commonly
+exchange global variables kept consistent for a pass is model knowledge, not verified.
+**Long-term account (lens 2)**: the single-writer default is cheap to keep and cheap to leave --
+the escape hatch is an addition, not a replacement. A spinlock in the core (the rejected option)
+would have amended the central sentence of both D24 and D28 and could not be removed once
+relied on. A spinlock also spins forever on bare metal, where nothing pre-empts it.
+**Impact**: the task table gains a writing-core field per signal, or derives it; the loader gains
+a single-writer check. `src/task.c` needs no protection code. The shim contract gains an optional
+pair that no port supplies yet. Rollback: remove the check and the field.
+
+
+## D79: The task table is part of the image, validated by the loader with the code -- and it lands in two steps (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 4 of 4: A).
+**Context**: D76 put the scheduler in the core, D77 bound tasks to cores, D78 set the single-
+writer rule. What remained is where the list of tasks -- which program, what period, what
+priority, which core -- lives. The v1 image is a 12-byte header plus one code segment, and the
+loader has six rules plus three header checks, each with its own error code.
+**Ruling**: THE TASK TABLE BELONGS TO THE IMAGE. THE LOADER VALIDATES IT TOGETHER WITH THE CODE,
+IN ONE PASS.
+1. **One image is one deployment**: the task table and the program segments it refers to cannot
+   disagree, because they travel in one file and are accepted or rejected together.
+2. **Same reasoning as D21**: that entry ruled the 61499 object tables into the image because
+   host-side tables split deployment into two artifacts with no owner of atomicity and kept the
+   largest new content out of cross-implementation comparison. Both reasons apply unchanged.
+3. **New loader rules**: every task's program segment exists; every task's core is below the
+   core count of the machine; no signal is written from two cores (D78's check). Each new rule
+   gets its own error code, as the existing ones do.
+4. **The image format version moves to 2**, and `SUPPORTED_IMAGE_VERSIONS` lists 1 and 2, so
+   every v1 image keeps loading. D57 rules the three version numbers independent; this moves
+   the image-format one.
+5. **It lands in two steps, and the first is useful on its own**:
+   - Step 1: `src/task.c` takes a task table that its caller hands it in memory. No image format
+     change. The whole scheduler is written and tested on the single-core target.
+   - Step 2: the table is written into the image and the loader learns to validate it. Nothing
+     from step 1 is discarded.
+6. **Field layout is not fixed here**: the byte layout of the table is specification work, the
+   same as D21 left its section ordering open.
+**Community baseline (lens 1)**: D21 is this repository's own precedent (in-repo first-hand).
+The reference runtime reads its task configuration from the project and enforces an IEC priority
+range of 0 (highest) to 48, with a stuck-task bound of ten of the task's own periods and a first
+scan exempt from that count (in-repo first-hand, `.refinfo/openplc-runtime/core/src/plc_app/
+task_policy.h`). That commercial PLC tools download tasks together with the program is model
+knowledge, not verified.
+**Long-term account (lens 2)**: A fixes the image format at version 2, a one-time cost; later
+additions to the table are increments. A table outside the image (B) would have made deployment
+two files that must match and would still need a format bump to be brought inside later. A
+hard-coded table (C) would have been thrown away.
+**Impact**: eventually the image format, the assembler, the C loader, the Rust bytecode crate,
+the reference interpreter and the contract document. Not yet: step 1 touches only `src/task.c`
+and its header. The published crates move to a new minor version when step 2 lands. Rollback of
+step 1: delete `task.c`; step 2 has not been built.
+

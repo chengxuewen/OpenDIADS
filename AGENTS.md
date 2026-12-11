@@ -90,6 +90,10 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D79: the task table belongs to the image and is validated with the code; it lands in two steps (2026-12-11)
+- D78: a shared signal has one writing core by default; any protection comes from the port, never a lock in the core (2026-12-11)
+- D77: a task is bound to one core at configuration time; cores never share a scheduler (2026-12-11)
+- D76: task scheduling is its own core file, task.c; never folded into sched.c, never in a port (2026-12-11)
 - D75: port depth follows what decides the architecture; bare metal gets arm-cm/none/gnu (2026-12-11)
 - D74: tool acquisition is a Python module; the Linux gate scripts stay shell (2026-12-11)
 - D73: Renode ships as the portable archive in the kit; the system package is not used (2026-12-11)
