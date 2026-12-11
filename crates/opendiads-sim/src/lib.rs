@@ -12,6 +12,8 @@
 
 pub mod clock;
 pub mod interp;
+pub mod plant;
 
 pub use clock::Clock;
 pub use interp::{Fault, Interp, LoadError};
+pub use plant::{Delay, OnOff, Plant, TANK_FULL, Tank};
