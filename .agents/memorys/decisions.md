@@ -2733,3 +2733,45 @@ variant that was rejected here.
 carries an amendment note. No bytecode change, no load-rule change. Rollback: run each pass to
 completion.
 
+
+## D82: Only one core is implemented now; the multi-core model stays ruled but unbuilt until a multi-core target exists (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 3 of 7: A).
+**Context**: D77 binds a task to a core and D78 gives each signal one writing core, so the model is
+settled. What is not settled is how much of it can be built. Three facts bound the answer: the only
+target has ONE Cortex-M core (`platforms/cpus/stm32f103.repl` declares one); Renode's only
+dual-core candidate, `platforms/cpus/stm32h747.repl`, is a 141-byte, 7-line placeholder with no
+processor declared, so it cannot run anything; and three multi-core questions have no answer and
+no hardware to answer them with -- where the core count comes from (no function in the runtime or
+the shim returns it), how a second core is started, and how per-core observability rings are ordered
+when the cores share no clock.
+**Ruling**: THE IMPLEMENTATION COVERS ONE CORE. EVERY TASK'S CORE NUMBER IS 0. THE MULTI-CORE HALF
+OF D77 AND D78 STAYS RULED AND UNBUILT.
+1. **The task table keeps its core field**: the model is not rewritten, only the range that is
+   accepted today.
+2. **The loader rejects a task whose core is not 0**, until a multi-core target exists. This
+   narrows D79's second rule: without a core count anywhere in the runtime, "core below the core
+   count" cannot be evaluated, so the check that can be evaluated is "core equals 0". It gets its
+   own error code like every other load rule.
+3. **One scheduler instance**: the per-core ready set of D77 exists as a design, not as a second
+   instance.
+4. **Why not build it now**: untested code is a liability. This review found two defects in code
+   that was already committed and could have been exercised (a watchdog that cannot fire on any
+   host, a bare-metal clock that does not advance). Multi-core code written today could not be
+   exercised at all.
+5. **Reopen trigger**: a multi-core target that can run this firmware -- a Renode platform that
+   declares two processors, or real hardware -- or a user requirement for core partitioning.
+6. **Still undecided even then**: the core-count source, second-core start-up, per-core ring
+   ordering, and cross-core signal consistency beyond D78's single-writer rule.
+**Community baseline (lens 1)**: the three checked references all realise multi-core through the
+operating system -- the reference runtime gives every task a thread and relies on OS affinity
+(in-repo first-hand, `.refinfo/openplc-runtime/docs/ARCHITECTURE.md:173`), CODESYS documents
+multi-core support, and Beckhoff reserves a dedicated core for the runtime (in-repo first-hand,
+`docs/reference/beckhoff.md:118`). None of them solves "start a second core on bare metal", which
+is exactly the part this project would have to invent.
+**Long-term account (lens 2)**: A locks nothing. Extending one scheduler instance to several is
+additive once a target exists, and the rules that might turn out to be wrong are still cheap to
+revise. Building the multi-core structure now (the rejected option) would have frozen an untested
+shape and would be reworked when the first real dual-core target contradicts it.
+**Impact**: `src/task.c` holds one scheduler; the loader gains a "core must be 0" rule with its own
+error code; D79's second rule is narrowed as described. Rollback: none needed; the model is intact.
+
