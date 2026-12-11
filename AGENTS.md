@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D75: port depth follows what decides the architecture; bare metal gets arm-cm/none/gnu (2026-12-11)
 - D74: tool acquisition is a Python module; the Linux gate scripts stay shell (2026-12-11)
 - D73: Renode ships as the portable archive in the kit; the system package is not used (2026-12-11)
 - D72: HALT ends a pass, never the run; only the budget, a step timeout or a fault stops a session (2026-12-11)

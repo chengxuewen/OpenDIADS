@@ -4,7 +4,7 @@
 
 **Goal:** Give the simulator a world to control (plant models driven between passes on a virtual clock) and prove the same image runs on a Cortex-M3, by compiling the C89 core for ARM and running it under Renode.
 
-**Architecture:** Two tracks that share one image. Track A adds a between-pass hook, three built-in plant models, a virtual clock and a `sim.yaml` reader to `opendiads-sim` and `opendiads-cli`; the C89 core is not touched. Track B first wires the existing Linux shim into execution (its three functions have no caller today), then adds a bare-metal shim and start-up file under `3rdparty/OpenDIADS-RTE/ports/bare-metal/`, an ARM build, a Renode script and a cross-target gate leg that compares the signal array produced on ARM against the one produced on x86.
+**Architecture:** Two tracks that share one image. Track A adds a between-pass hook, three built-in plant models, a virtual clock and a `sim.yaml` reader to `opendiads-sim` and `opendiads-cli`; the C89 core is not touched. Track B first wires the existing Linux shim into execution (its three functions have no caller today), then adds a bare-metal shim and start-up file under `3rdparty/OpenDIADS-RTE/ports/arm-cm/none/gnu/`, an ARM build, a Renode script and a cross-target gate leg that compares the signal array produced on ARM against the one produced on x86.
 
 **Tech Stack:** Rust (edition 2024, MSRV 1.85, no new external crates), C89 (ARM GCC from the Ubuntu archive), CMake 3.16+, Renode (the `.deb` package), bash gate legs.
 
@@ -598,6 +598,11 @@ One leg covers both directions of the plant: `scripts/gate-plant.sh`, registered
 ---
 
 ## Track B -- the steel target
+> **Path note (D75).** The bare-metal port is `ports/arm-cm/none/gnu/`, not `ports/bare-metal/`.
+> The depth follows one rule: a port is as deep as the number of things nothing else decides
+> for it, so a bare-metal port names architecture, kernel and compiler while an OS-backed port
+> names only the OS. Tasks below use the new path.
+
 
 Six tasks. The order follows D67 item 4: the shim is wired into execution on Linux first, then written a second time for the microcontroller.
 
@@ -704,11 +709,11 @@ git commit -m "chore(deps): bump OpenDIADS-RTE <old>..<new>"
 This task is in the sub-repo.
 
 **Files:**
-- Create: `3rdparty/OpenDIADS-RTE/ports/bare-metal/plat.c`
-- Create: `3rdparty/OpenDIADS-RTE/ports/bare-metal/start.c`
-- Create: `3rdparty/OpenDIADS-RTE/ports/bare-metal/main.c`
-- Create: `3rdparty/OpenDIADS-RTE/ports/bare-metal/ld/STM32F103XB.ld` (only if Task 9's linker step needs a script; a compiler flag is preferred)
-- Create: `3rdparty/OpenDIADS-RTE/ports/bare-metal/README.md` (replace the placeholder text)
+- Create: `3rdparty/OpenDIADS-RTE/ports/arm-cm/none/gnu/plat.c`
+- Create: `3rdparty/OpenDIADS-RTE/ports/arm-cm/none/gnu/start.c`
+- Create: `3rdparty/OpenDIADS-RTE/ports/arm-cm/none/gnu/main.c`
+- Create: `3rdparty/OpenDIADS-RTE/ports/arm-cm/none/gnu/ld/STM32F103XB.ld` (only if Task 9's linker step needs a script; a compiler flag is preferred)
+- Create: `3rdparty/OpenDIADS-RTE/ports/arm-cm/none/gnu/README.md` (replace the placeholder text)
 
 **Interfaces:**
 - Consumes: `include/opendiads_plat.h` (Task 7), the core.
@@ -716,18 +721,18 @@ This task is in the sub-repo.
 
 - `plat_now_us` reads the SysTick counter. SysTick is a 24-bit register that counts DOWN; a microsecond clock is `(LOAD - VAL) / 72` when SysTick is configured with no reload and the core clock divided by 72. Because the register is 24 bits and the contract's tick is 32, the function keeps a 32-bit accumulation: it reads VAL, and when the previous read was smaller it adds the wrap. This is the one piece of arithmetic in the shim and it carries the unit test in Step 3.
 - `start.c` sets the stack top to the end of SRAM, places the vector table at flash address 0 with the reset entry first, and jumps to `main`.
-- **Who defines what**: `start.c` defines the reset entry and the vector table ONLY. `main` is defined in a third file, `ports/bare-metal/main.c`, which is the only place that names the generated `image` and `image_len` symbols and calls `host_run_image(image, image_len, PASSES)`. `start.c` declares `int main(void);` and nothing more, so the start-up file never depends on any one test image. It is written in C with one `__attribute__((section(".vectors")))` on the table and no inline assembly except, if the compiler requires it, a single `__asm__("bkpt 0")` to stop at the end.
+- **Who defines what**: `start.c` defines the reset entry and the vector table ONLY. `main` is defined in a third file, `ports/arm-cm/none/gnu/main.c`, which is the only place that names the generated `image` and `image_len` symbols and calls `host_run_image(image, image_len, PASSES)`. `start.c` declares `int main(void);` and nothing more, so the start-up file never depends on any one test image. It is written in C with one `__attribute__((section(".vectors")))` on the table and no inline assembly except, if the compiler requires it, a single `__asm__("bkpt 0")` to stop at the end.
 - `main` runs the image for the number of passes fixed by a `#define`, then writes the final signals to a fixed RAM location and stops. That RAM location is what Renode reads (Task 11).
 
 The image is compiled into the firmware as a `const odi_u8` array. The array is produced from the `.hex` text by a shell step defined in Task 9; `tools/asm.c` is not changed.
 
 - [ ] **Step 1: Write the wrap unit test for the clock accumulation**
 
-`ports/bare-metal/test_clock.c` includes the shim with `PLAT_TEST` defined so the VAL register read is a function the test can set. It asserts: after `LOAD` ticks the accumulation equals `LOAD`, and after one full wrap the accumulation is `LOAD + 72`.
+`ports/arm-cm/none/gnu/test_clock.c` includes the shim with `PLAT_TEST` defined so the VAL register read is a function the test can set. It asserts: after `LOAD` ticks the accumulation equals `LOAD`, and after one full wrap the accumulation is `LOAD + 72`.
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run: `cd 3rdparty/OpenDIADS-RTE && gcc -std=c89 -pedantic -Wall -Wextra -Werror -DPLAT_TEST -Iinclude ports/bare-metal/plat.c ports/bare-metal/test_clock.c -o build/test_clock && build/test_clock`
+Run: `cd 3rdparty/OpenDIADS-RTE && gcc -std=c89 -pedantic -Wall -Wextra -Werror -DPLAT_TEST -Iinclude ports/arm-cm/none/gnu/plat.c ports/arm-cm/none/gnu/test_clock.c -o build/test_clock && build/test_clock`
 Expected: FAIL (the shim does not exist)
 
 - [ ] **Step 3: Implement `plat.c` so the test passes**
@@ -741,7 +746,7 @@ Expected: `pass` for each check and exit 0
 
 ```bash
 cd 3rdparty/OpenDIADS-RTE
-git add ports/bare-metal
+git add ports/arm-cm/none/gnu
 git commit -m "feat(ports): add the bare-metal shim and start-up for the stm32f103"
 cd ../..
 git add 3rdparty/OpenDIADS-RTE
@@ -753,31 +758,31 @@ git commit -m "chore(deps): bump OpenDIADS-RTE <old>..<new>"
 This task is in the sub-repo.
 
 **Files:**
-- Create: `3rdparty/OpenDIADS-RTE/ports/bare-metal/build.sh`
-- Create: `3rdparty/OpenDIADS-RTE/ports/bare-metal/hex2c.sh`
+- Create: `3rdparty/OpenDIADS-RTE/ports/arm-cm/none/gnu/build.sh`
+- Create: `3rdparty/OpenDIADS-RTE/ports/arm-cm/none/gnu/hex2c.sh`
 - Create: `3rdparty/OpenDIADS-RTE/tests/steel/` (the cross-target corpus)
 - Create: `3rdparty/OpenDIADS-RTE/tests/steel/g003_multi_pass.hex`, `.in`, `.expected`, `_pass1.expected` (copies of the four `tests/golden/g003_multi_pass*` files) and `g003_multi_pass.passes` (containing `2`)
 
 The first corpus member is `g003_multi_pass`, not `g001_if_while`, for one reason: g001 writes `0` to `S[0]` and leaves every other signal at `0`, so an all-zero read cannot tell a correct run from a firmware that never ran. g003 accumulates `5` into `S[0]` on every pass (`S[0] = 5` after one pass, `10` after two), so the read proves both that the firmware ran and how many passes it ran.
 
 **Interfaces:**
-- Consumes: the core sources, `ports/bare-metal/plat.c`, `ports/bare-metal/start.c`, a `.hex` file.
+- Consumes: the core sources, `ports/arm-cm/none/gnu/plat.c`, `ports/arm-cm/none/gnu/start.c`, a `.hex` file.
 - Produces: `build/steel/<name>.elf` and `build/steel/<name>.bin`.
 
 - `hex2c.sh <file.hex>` prints a C file to stdout: `const odi_u8 image[] = { 0x.., ... };` and `const odi_u32 image_len = N;`. It reads only the hex digit pairs, so the header line and comments in a `.hex` file are skipped.
 - `build.sh <name>` writes the generated C file into the build tree (never into the source tree), then runs:
-  `arm-none-eabi-gcc -std=c89 -pedantic -Wall -Wextra -Werror -mcpu=cortex-m3 -mthumb -Os -ffreestanding -nostdlib -I include -I ports/bare-metal src/vm.c src/sched.c src/hal.c ports/bare-metal/plat.c ports/bare-metal/start.c ports/bare-metal/main.c <generated>.c -T <link script or flags> -o build/steel/<name>.elf`
+  `arm-none-eabi-gcc -std=c89 -pedantic -Wall -Wextra -Werror -mcpu=cortex-m3 -mthumb -Os -ffreestanding -nostdlib -I include -I ports/arm-cm/none/gnu src/vm.c src/sched.c src/hal.c ports/arm-cm/none/gnu/plat.c ports/arm-cm/none/gnu/start.c ports/arm-cm/none/gnu/main.c <generated>.c -T <link script or flags> -o build/steel/<name>.elf`
   then `arm-none-eabi-objcopy -O binary` to the `.bin`.
 - The core's `-std=c89 -pedantic -Wall -Wextra -Werror` flags are kept unchanged on ARM. That is the point of the task: the same strictness on the second target.
 
 - [ ] **Step 1: Write `hex2c.sh` and check its output**
 
-Run: `printf '4f 44 01 00\n' | bash ports/bare-metal/hex2c.sh /dev/stdin | grep -c '0x4f, 0x44, 0x01, 0x00'`
+Run: `printf '4f 44 01 00\n' | bash ports/arm-cm/none/gnu/hex2c.sh /dev/stdin | grep -c '0x4f, 0x44, 0x01, 0x00'`
 Expected: `1`
 
 - [ ] **Step 2: Write `build.sh` and build g003_multi_pass**
 
-Run: `bash ports/bare-metal/build.sh g003_multi_pass`
+Run: `bash ports/arm-cm/none/gnu/build.sh g003_multi_pass`
 Expected: `build/steel/g003_multi_pass.elf` exists and the command printed no warning
 
 - [ ] **Step 3: Confirm the firmware is freestanding**
@@ -789,7 +794,7 @@ Expected: a size table; the number is recorded in the README, not asserted
 
 ```bash
 cd 3rdparty/OpenDIADS-RTE
-git add ports/bare-metal/build.sh ports/bare-metal/hex2c.sh tests/steel
+git add ports/arm-cm/none/gnu/build.sh ports/arm-cm/none/gnu/hex2c.sh tests/steel
 git commit -m "build(ports): build the firmware for the cortex-m3 target"
 cd ../..
 git add 3rdparty/OpenDIADS-RTE
@@ -801,9 +806,9 @@ git commit -m "chore(deps): bump OpenDIADS-RTE <old>..<new>"
 This task is in the sub-repo.
 
 **Files:**
-- Create: `3rdparty/OpenDIADS-RTE/ports/bare-metal/renode/run.resc`
-- Create: `3rdparty/OpenDIADS-RTE/ports/bare-metal/renode/steel.robot`
-- Create: `3rdparty/OpenDIADS-RTE/ports/bare-metal/renode/__init__.py` (empty; Renode's test runner needs it to import the suite directory)
+- Create: `3rdparty/OpenDIADS-RTE/ports/arm-cm/none/gnu/renode/run.resc`
+- Create: `3rdparty/OpenDIADS-RTE/ports/arm-cm/none/gnu/renode/steel.robot`
+- Create: `3rdparty/OpenDIADS-RTE/ports/arm-cm/none/gnu/renode/__init__.py` (empty; Renode's test runner needs it to import the suite directory)
 
 **Interfaces:**
 - Consumes: `build/steel/<name>.bin` (Task 9).
@@ -819,21 +824,21 @@ Open `https://renode.readthedocs.io/en/latest/basic/control.html` and `.../basic
 
 - [ ] **Step 2: Run one firmware by hand**
 
-Run: `renode --disable-gui --console ports/bare-metal/renode/run.resc` with `g003_multi_pass.bin`
+Run: `renode --disable-gui --console ports/arm-cm/none/gnu/renode/run.resc` with `g003_multi_pass.bin`
 Expected: the console shows the signals read from RAM as `10 0 0 0 0 0 0 0`
 
 An all-zero line here is a FAILURE, not a pass: it is what a firmware that never executed also produces.
 
 - [ ] **Step 3: Write `steel.robot` and run it**
 
-Run: `renode-test ports/bare-metal/renode/steel.robot`
+Run: `renode-test ports/arm-cm/none/gnu/renode/steel.robot`
 Expected: 1 test, 1 pass
 
 - [ ] **Step 4: Commit in the sub-repo and bump the gitlink**
 
 ```bash
 cd 3rdparty/OpenDIADS-RTE
-git add ports/bare-metal/renode
+git add ports/arm-cm/none/gnu/renode
 git commit -m "test(ports): run the firmware under renode and read the result from ram"
 cd ../..
 git add 3rdparty/OpenDIADS-RTE
@@ -863,7 +868,7 @@ Expected: `ok   steel g003_multi_pass: 8 signals agree on x86 and arm`
 
 - [ ] **Step 3: Observe the leg red (C0), twice**
 
-Sabotage 1: in `ports/bare-metal/plat.c`, return a constant from `plat_signal_count`. The Renode run must read the wrong number of signals and the leg must go red.
+Sabotage 1: in `ports/arm-cm/none/gnu/plat.c`, return a constant from `plat_signal_count`. The Renode run must read the wrong number of signals and the leg must go red.
 Sabotage 2 (Review Focus 6): corrupt one byte of `tests/steel/g003_multi_pass.hex`. Both targets must reject the image with `ODI_BC_ERR_LOAD_SUM` (0x86), and the leg must go red because the run did not produce signals.
 Restore both.
 
@@ -884,7 +889,7 @@ git commit -m "feat(gate): add the steel leg, observed red on a wrong signal cou
 **Files:**
 - Modify: `.agents/memorys/status.md` (Verification table: two rows, `plant` and `steel`)
 - Modify: `docs/plans/product-roadmap/PLAN.md` (the P2 batch list: one paragraph naming this plan and its two outcomes)
-- Modify: `3rdparty/OpenDIADS-RTE/ports/bare-metal/README.md` (what runs, the firmware size, how to reproduce)
+- Modify: `3rdparty/OpenDIADS-RTE/ports/arm-cm/none/gnu/README.md` (what runs, the firmware size, how to reproduce)
 - Modify: `.agents/memorys/decisions.md` D67 (the count "three" corrected to "four" by an appended correction note; the original text is not edited)
 
 - [ ] **Step 1: Make the four edits**

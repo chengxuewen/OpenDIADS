@@ -2436,3 +2436,42 @@ The declarative table is the piece that pays off at the second platform, not at 
 **Impact**: a new module under `scripts/tools/`; `provision-cross.sh` becomes a thin wrapper or
 is retired; the gate legs keep their shell form. Rollback: keep the bash script.
 
+
+## D75: Port directories are laid out by what decides the architecture -- the bare-metal tree gets three levels, every OS-backed port gets one (2026-12-11)
+**Status**: accepted (user-adjudicated: A + none). Extends D24's port pattern.
+**Context**: `ports/` held five directories at one level (`bare-metal`, `freertos`, `linux`,
+`win32`, `macos`) with no rule behind the names. QP/C -- the precedent D24 cites -- does not lay
+its ports out flat: `arm-cm/` carries three levels (architecture, then kernel, then compiler:
+`arm-cm/qv/gnu/`) while `freertos/`, `posix/` and `win32/` carry one. The question was whether to
+copy that shape and, if so, how.
+**Ruling**: A PORT DIRECTORY IS AS DEEP AS THE NUMBER OF THINGS NOTHING ELSE DECIDES FOR IT.
+1. **The rule, read from QP/C's own tree**: `freertos/` is one level because it calls FreeRTOS's
+   API (32 call sites in `qf_port.c`), so FreeRTOS's BSP has already decided architecture and
+   compiler. `arm-cm/` needs three because a bare-metal port has nothing standing behind it:
+   the architecture, the kernel and the compiler are all ours to choose.
+2. **Applied here**: the bare-metal port becomes `ports/arm-cm/none/gnu/`; `linux`,
+   `freertos`, `win32` and `macos` stay one level each.
+3. **The second level is `none`, not `bare` and not `qv`**: QP/C's second level names a
+   KERNEL (`qv`, `qk`, `qxk`) because its ports carry one. Our shim contract is four
+   functions and contains no scheduler -- the pass scheduler lives in the core's `sched.c`,
+   which is not portable. `none` states that truth; `qv` would claim a kernel we do not have;
+   `bare` (this session's earlier proposal) is a word QP/C never uses.
+4. **The third level is the compiler** (`gnu`), kept because it is a real choice: a second
+   toolchain is a sibling directory, not a redesign.
+5. **`freertos/` stays at the top level** and does not move under `arm-cm/`: when it lands it
+   will call FreeRTOS's API, which decides the architecture for it, exactly as QP/C's does.
+**Community baseline (lens 1)**: QP/C's tree was read directly (`.refinfo/qpc/ports/`): 16
+directories, three-level `arm-cm/qv/{gnu,iar,armclang}`, one-level `freertos/`, `threadx/`,
+`embos/`, `posix/`, `win32/`, plus `qep-only/` for a trimmed build. `arm-cm/README.md` states the
+supported cores (M0/M3/M4/M7) and the three compilers. libuv, Zephyr and FreeRTOS's own layout
+are model knowledge, not verified this session.
+**Long-term account (lens 2)**: the depth now varies between ports, which reads as inconsistency
+until the rule is known -- the rule is written into each README to pay that cost. A flat tree
+(this session's status quo) would have had to be rebuilt the first time a second architecture or
+a second compiler appeared. A uniformly three-level tree would have created empty levels for
+every OS-backed port (no `x86_64/linux/gnu/` content exists, because the four functions do not
+vary by architecture there).
+**Impact**: `ports/bare-metal/` moves to `ports/arm-cm/none/gnu/`; build and run scripts, the
+plan document and this ledger's D67 sentence follow. No C content changes. Rollback: move the
+directory back and restore the references.
+
