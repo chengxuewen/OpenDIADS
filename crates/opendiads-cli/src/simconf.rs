@@ -208,7 +208,7 @@ fn get_i64(flat: &Flat, key: &str) -> Result<Option<i64>, SimConfError> {
 }
 
 /// Reads an integer value that must not be negative.
-fn get_usize(flat: &Flat, key: &str, signal_count: usize) -> Result<Option<usize>, SimConfError> {
+fn get_usize(flat: &Flat, key: &str) -> Result<Option<usize>, SimConfError> {
     let Some(v) = get_i64(flat, key)? else {
         return Ok(None);
     };
@@ -224,7 +224,7 @@ fn get_usize(flat: &Flat, key: &str, signal_count: usize) -> Result<Option<usize
 
 /// Reads a signal index, rejecting one past the array the host declared.
 fn get_signal(flat: &Flat, key: &str, signal_count: usize) -> Result<Option<usize>, SimConfError> {
-    let Some(idx) = get_usize(flat, key, signal_count)? else {
+    let Some(idx) = get_usize(flat, key)? else {
         return Ok(None);
     };
     if idx >= signal_count {
@@ -308,10 +308,7 @@ pub fn parse_sim_conf(text: &str, signal_count: usize) -> Result<SimConf, SimCon
                 get_signal(&flat, "plant.output", signal_count)?,
                 "plant.output",
             )?,
-            passes: require(
-                get_usize(&flat, "plant.passes", signal_count)?,
-                "plant.passes",
-            )?,
+            passes: require(get_usize(&flat, "plant.passes")?, "plant.passes")?,
         },
         "onoff" => PlantConf::OnOff {
             command: require(

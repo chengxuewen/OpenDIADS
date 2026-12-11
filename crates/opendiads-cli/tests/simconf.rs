@@ -158,7 +158,6 @@ fn a_present_file_is_read_and_parsed() {
 #[test]
 fn the_built_model_is_the_one_configured() {
     // A tank that fills from signal 0 into signal 2, so one pass with the valve open moves it.
-    use opendiads_sim::Plant;
     let c = parse_sim_conf(
         "plant:\n  model: tank\n  fill: 0\n  drain: 1\n  level: 2\n  level_per_pass: 500\n",
         3,
