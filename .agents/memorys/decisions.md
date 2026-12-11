@@ -2209,3 +2209,38 @@ A committed toolchain is the opposite: the bytes stay in history after the tool 
 binary enters the repository. Renode's package dependencies on Ubuntu were NOT verified this
 session and are to be confirmed when the script is written. Rollback: remove the script.
 
+
+## D69: Simulation time advances by a fixed step per pass -- virtual, deterministic, never the host clock (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 6 of 6: A).
+**Context**: a real controller reads time from a hardware clock once per pass. A simulator has
+no hardware clock, so something must decide how much time passes. This matters because the
+goal of the steel direction is one program producing the same result on x86 and on the
+microcontroller: if the two disagree about time they can disagree about the result. In the
+core, time has exactly one consumer today -- the single-pass watchdog (`src/sched.c` reads
+`now_us` only to compare against the budget); no instruction reads time in v1.
+**Ruling**: IN SIMULATION, TIME IS VIRTUAL: THE CLOCK ADVANCES BY ONE FIXED AMOUNT PER PASS.
+1. **Step**: after each pass the simulator advances the virtual clock by one configured amount
+   (a pass period). The amount is a `sim.yaml` setting, not a constant buried in code.
+2. **Never the host clock**: simulation never reads the wall clock of the machine it runs on.
+   The same program therefore yields the same virtual time on every run and on every target,
+   which is the property the cross-target comparison needs.
+3. **The core is unchanged**: the core already takes time as a caller-supplied value
+   (`odi_sched_run_pass` reads through a pointer the caller owns). The simulator supplies that
+   value from its virtual clock instead of from a platform clock.
+4. **Fit with the plant**: a plant reacts once per pass (D64). A fixed step per pass gives the
+   plant exactly one elapsed time per update, which keeps the plant's arithmetic reproducible.
+5. **Known limit, stated**: a fixed step cannot exercise the single-pass watchdog, because a
+   long pass does not advance virtual time. The watchdog stays covered by the tests that
+   supply time values directly. Instruction-count timing (one tick per instruction) remains
+   available for a dedicated watchdog test if one is ever wanted; it is not the default.
+**Community baseline (lens 1)**: the one checked source is this repository -- the core is
+designed for caller-supplied time (in-repo first-hand, `src/sched.c`). Renode's virtual time
+flow and the caller-supplied clock of PLC simulation tests are MODEL KNOWLEDGE, not verified
+online this session.
+**Long-term account (lens 2)**: A fixes one number, the pass period, and reverses cheaply.
+The host clock (C) would make results irreproducible and would leave behind tests that depend
+on machine load. Instruction-count timing (B) would tie plant and timer behaviour to the number
+of executed instructions, which has no physical meaning once timers arrive in v2.
+**Impact**: the simulator gains a virtual clock and one `sim.yaml` setting. The core, the
+frozen header and the published crates are unchanged. Rollback: remove the clock.
+
