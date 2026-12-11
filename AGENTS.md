@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D84: a release that finds a task still in its pass is skipped, never queued; others are unaffected and the skip is counted (2026-12-11)
 - D83: the scheduler counts ticks and never reads a clock; the host emits ticks, and D69 advances per tick (2026-12-11)
 - D82: only one core is implemented now; the multi-core model stays ruled but unbuilt until a target exists (2026-12-11)
 - D81: tasks preempt each other at instruction granularity; no assembly needed, and D28's atomic window is amended (2026-12-11)

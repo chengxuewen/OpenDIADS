@@ -2818,3 +2818,45 @@ D69 rewritten before it could be tested at all.
 amendment note; the bare-metal shim notes gain the 233 ms constraint. No bytecode or load-rule
 change. Rollback: none needed while no scheduler exists.
 
+
+## D84: A release that finds a task still inside its pass is skipped, never queued; the task runs at a lower effective rate and the others are unaffected (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 5 of 8: A).
+**Context**: D83 made the scheduler count ticks. Two things can go wrong at a tick: the host may
+emit it late, and a task's period may elapse while its previous pass has not reached HALT. The
+reference runtime in this tree answers the second: "worker still in its previous scan -> overrun.
+Do NOT re-release (binary), so activations never pile up. The task simply runs at a lower effective
+rate; the others are unaffected"
+(`.refinfo/openplc-runtime/core/src/plc_app/plc_state_manager.cpp:1244-1247`), and it counts the
+skipped tick unless the task is in its first scan (lines 1249-1261). A second in-repo reference
+separates an overall loop timeout, which trips a watchdog, from a single body timeout, which only
+raises an alarm and "execution continues (not blocking other machines)"
+(`docs/reference/qitech-control.md:315-317`).
+**Ruling**: A RELEASE THAT FINDS THE TASK STILL INSIDE ITS PASS IS SKIPPED. THE ACTIVATION IS NOT
+QUEUED AND THE PASS IS NOT ABANDONED.
+1. **The task finishes its current pass**, then waits for its next release. Its effective rate
+   drops; nothing piles up.
+2. **Other tasks are unaffected**: the scheduler moves on exactly as it would have.
+3. **A late host tick is not a catch-up**: ticks the host emits late are counted as missed
+   deadlines, not replayed into extra activations.
+4. **Every skipped release is counted**, so a task running at a reduced rate is visible. The first
+   pass of a task is exempt from that count, so a slow initialisation is not read as an overrun.
+5. **Not decided here**: how many skipped releases, or how many consecutive faults, become a
+   controller-level stop (adjudication 6); what the outputs do on a stop; how long a task's outputs
+   may stay stale before that is itself a fault.
+6. **What this implies for the scheduler's state**: a released/completed pair per task (the
+   reference uses exactly that to tell an idle task from a busy one) and an overrun counter per
+   task. The observability ring carries neither a task id nor a duration today; this ruling
+   surfaces that gap and does not fix it.
+**Community baseline (lens 1)**: the reference runtime and the qitech-control document (both
+in-repo first-hand, cited above); Beremiz documents runtime statistics showing min/max/current cycle
+time (in-repo first-hand, `docs/reference/beremiz.md:693`). QP/C's framework sources contain no
+missed/overrun/dropped concept (in-repo first-hand, empty search). FreeRTOS and RTEMS pages could
+not be retrieved this session and are not cited.
+**Long-term account (lens 2)**: A locks "a pass is never abandoned", which keeps D32's state rules
+simple: a pass ends only at HALT or at a fault. Restarting an unfinished pass (the rejected option)
+would have produced mixed output frames and has no precedent. Catching up (the other rejected
+option) adds load exactly when the system is already overloaded.
+**Impact**: the scheduler carries a released/completed pair and an overrun counter per task. No
+core change beyond what D80 and D81 already require. Rollback: none needed while no scheduler
+exists.
+
