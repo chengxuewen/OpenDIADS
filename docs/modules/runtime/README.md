@@ -60,6 +60,7 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Preemption | **None**: a task runs its pass to the end; D28's atomic window holds unqualified | D91 (withdraws D81 items 1-3) |
 | Cores implemented | One; every task's core number is 0, the loader rejects others | D82 |
 | How the scheduler tells time | Counts ticks, never reads a clock; a period is whole ticks | D83 (amends D69) |
+| Where priority comes from | Period-derived by default, overridable; 0 is highest, 0-48, out of range rejected | D92 |
 | Release against a busy task | Skipped, not queued, not abandoned; counted | D84 |
 | One task faults | That task stops and is counted; a configured threshold escalates | D85 |
 | Stop outputs | Controller stop zeroes all; a single stopped task keeps its own | D86 |

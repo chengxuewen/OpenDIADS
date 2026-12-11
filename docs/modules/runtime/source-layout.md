@@ -204,6 +204,10 @@ a core edit (the QP/C lesson).
   Worst-case response is the task's own pass plus the longest lower-priority pass, never the sum
   of all periods. The accepted limit: a fast task can miss releases behind one long scan, and a
   period ratio beyond 10:1 reopens the ruling.
+- **Priority** (D92): derived from the period by default, so a shorter period outranks a longer
+  one; a declared number overrides it. 0 is highest, range 0-48, out of range rejected rather
+  than clamped. An override forfeits the rate-monotonic bound, so the loader warns naming the
+  task. The derivation runs once at start-up, never per tick.
 - **Release against a busy task** (D84): skipped, never queued, never abandoned; counted, first
   pass exempt.
 - **Fault scope** (D85): a faulted task latches and leaves the ready set; a configured threshold

@@ -3190,3 +3190,65 @@ bare-metal clock that is currently defective (`ports/arm-cm/none/gnu/plat.c:30-3
 preemption row, the runtime module README's rulings table, `source-layout.md` section 9 and
 `status.md` lose their preemption wording. Rollback: re-mint D81 items 1-3; nothing is built yet.
 
+
+## D92: A task's priority defaults to a rate-monotonic derivation from its period and may be overridden; 0 is the highest number (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, restart of the D76-D90 queue, adjudication 2 of 8: D).
+**Context**: D91 rules that the scheduler runs the highest-priority ready task to the end of its
+pass, but nothing in the ledger says where a priority comes from or which direction is high. Two
+in-repo sources disagree in shape. The reference runtime takes an explicit number per task -- its
+task record carries `interval_ns` and `priority` as independent fields
+(`.refinfo/openplc-runtime/core/src/plc_app/plc_state_manager.h:52-53`) and its policy header says
+"IEC TASK priority range accepted by the runtime. 0 is the highest", range 0-48, out-of-range
+values clamped to the nearest end (`task_policy.h:65-66,70-79`). TwinCAT does the opposite by
+default and keeps the manual route open: "by default the system automatically assigns priorities
+on the principle that shorter cycle = higher priority, but it can be adjusted manually"
+(`docs/reference/beckhoff.md:205`). This repository's own reference note recommends TwinCAT's
+strategy by name: "OpenDIADS can reference TwinCAT's Rate-Monotonic Scheduling strategy to assign
+fixed priorities" (`beckhoff.md:734`). Neither source states a direction in the same sentence as
+the derivation, and only the reference runtime states one at all.
+**Ruling**: THE DEFAULT PRIORITY IS DERIVED FROM THE PERIOD, AND A TASK MAY OVERRIDE IT.
+1. **Default (empty priority field)**: the task's priority is derived so that a shorter period
+   gets a higher priority -- rate monotonic. A program that never mentions priority gets a
+   sensible schedule for free.
+2. **Override (priority field filled)**: the declared number wins. This is the case TwinCAT
+   keeps open and the only one that can express "a 10 ms task outranks a 5 ms task because it
+   drives a safety output".
+3. **Direction**: 0 is the highest, matching the reference runtime's policy header
+   (`task_policy.h:65`). The range is 0-48, taken from that same header, because it is the IEC
+   TASK priority range this project will meet when it consumes a compiler.
+4. **Out of range is REJECTED, not clamped.** The reference runtime clamps to the nearest end
+   (`task_policy.h:76`); this ruling refuses instead, because D79's loader rules are all
+   "reject rather than guess" and a clamped 99 silently becoming 48 is exactly the class of bug
+   those rules exist to prevent.
+5. **An override costs the rate-monotonic guarantee, and the loader says so.** Rate-monotonic
+   schedulability bounds are derived from "shorter period, higher priority". Once a task
+   overrides, that bound no longer describes the system, so the worst-case response has to be
+   measured rather than computed. The loader emits a warning naming the task; it does NOT
+   refuse, because an override is a deliberate act.
+6. **Two checks are required** (this is where the shape's cost lands): when the field is empty,
+   check that the derived priorities are actually distinct or that the tie is intended (D22's
+   insertion order breaks the tie, so it must be a stable order); when the field is filled,
+   check the range and warn on a suspicious pair such as a 1 ms task declared at 20 while a
+   100 ms task sits at 0.
+7. **What this does not decide**: the field's width, its sentinel value for "empty", and the
+   task table's byte layout -- D79 item 6 leaves the layout open until the image format v2 lands.
+   This ruling fixes only the semantics: the field MAY be empty, and empty means derived.
+**Community baseline (lens 1)**: TwinCAT's automated-but-adjustable shape is the direct source,
+in-repo second-hand translation (`docs/reference/beckhoff.md:205`), and this repository's own note
+recommends adopting it (`beckhoff.md:734`). The direction and the 0-48 range come from the
+reference runtime's policy header, in-repo first-hand
+(`.refinfo/openplc-runtime/core/src/plc_app/task_policy.h:65-66`). CODESYS documents preemptive
+priorities but not their direction (`docs/reference/codesys.md:225`, second-hand). Whether IEC
+61131-3 itself fixes 0 as highest was NOT verified -- the standard text was not read.
+**Long-term account (lens 2)**: this is the only shape of the three that grows. Starting with
+explicit-only (the rejected option A) leaves no default; starting with derived-only (the rejected
+option B) has to add a field before anyone can say "this short task must not outrank that one".
+Starting here costs two loader checks instead of one, and the price of an override is stated
+rather than hidden. The option with the reversed direction (the rejected option C) contradicted
+IEC, the reference runtime and TwinCAT at once, and would have forced a conversion at every
+boundary with an external tool.
+**Impact**: the task table needs a priority field that admits an "empty" value; the loader gains
+a range check, a suspicious-pair warning and an override warning; `src/task.c` derives priorities
+once at start-up rather than per tick. No opcode, no bytecode change, nothing in `sched.c`.
+Rollback: make the field mandatory and the ruling collapses to option A.
+

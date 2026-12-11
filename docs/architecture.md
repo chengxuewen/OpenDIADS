@@ -181,6 +181,7 @@ one program runs one pass (D32 boundary, D80 bound).
 | Where it lives | `src/task.c`, core, beside `sched.c`; never a port (D76) |
 | Cores | one core implemented; every task's core number is 0 and the loader rejects any other (D82). Per-core scheduler with no shared state is the model (D77), unbuilt |
 | What it counts | ticks, never a clock (D83). A call is one tick; a period is a whole number of ticks; the host paces ticks against `plat_now_us()` |
+| Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected (D92). An override forfeits the rate-monotonic bound, and the loader warns |
 | Preemption | **none**: a task runs its pass to the end before another starts (D91, withdrawing D81 items 1-3). A pass is atomic again, so D28 holds without qualification and the contract's "publishes at pass end" is true again |
 | Release while still in pass | skipped, never queued and never abandoned; counted, first pass exempt (D84) |
 | One task faults or overruns | that task stops and is counted; a configured threshold escalates to a controller stop (D85) |
@@ -191,8 +192,8 @@ one program runs one pass (D32 boundary, D80 bound).
 | Runaway pass | bounded by an instruction count supplied by the caller; exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget for this purpose) |
 | Shared signal | one writing core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair -- the core holds no lock (D78) |
 
-Not ruled, therefore not drawn: priority direction (adjudication 2 of the restart) and how many
-missed activations escalate (adjudication 3). Tie-break among equal priorities is NOT open: D22's
+Not ruled, therefore not drawn: how many missed activations escalate. Priority direction is
+settled by D92 (0 is highest). Tie-break among equal priorities is NOT open: D22's
 `(priority, insertion order)` total order already answers it. What a task sees of another task's
 writes is no longer open either: a pass is atomic again (D91), so a task sees a consistent array.
 
@@ -262,6 +263,7 @@ Ruled but unbuilt, with the gap named:
 - **The ring record carries no task id.** D85 makes that a requirement once several tasks exist.
 - **D36 versus the code.** D36 says a pause stops at the pass boundary, never mid-scan; the code
   sets the pause flag at once and returns between instructions. Not decided which side wins.
-- **Not ruled at all**: priority direction, how many missed activations escalate, whether a
-  paused task counts as overrunning. Tie-break among equal priorities is settled by D22.
+- **Not ruled at all**: how many missed activations escalate, whether a paused task counts as
+  overrunning. Tie-break among equal priorities is settled by D22; priority direction and its
+  default are settled by D92.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.
