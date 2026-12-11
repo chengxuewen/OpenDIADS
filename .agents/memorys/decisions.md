@@ -2365,3 +2365,39 @@ loop and nothing depends on it beyond that loop.
 correct under A and was wrong only under the earlier reading. No C surface changes; the
 published crates are unaffected until the next version. Rollback: restore the early return.
 
+
+## D73: Renode ships as the portable archive inside the kit, not as a system package (2026-12-11)
+**Status**: accepted (user-adjudicated: A). Corrects D68 item 4.
+**Context**: D68 ruled that Renode comes from its system package (the `.deb`), with the portable
+archive as a fallback. The user's goal for the eventual IDE kit is that a developer can run the
+simulator without installing anything, so the form matters more than the install path. Three
+forms were on the table: the portable archive, the system package, or both.
+**Ruling**: THE KIT CARRIES THE PORTABLE ARCHIVE. THE SYSTEM PACKAGE IS NOT USED.
+1. **Measured, not assumed**: the 1.17.1 portable archive is 69.4 MB packed and 204 MB unpacked;
+   `./renode --version` answers `Renode v1.17.1` on this host with no install step; the runtime it
+   carries is .NET 10.0.15, so no mono and no system dependency is needed. The STM32F103 platform
+   loads headless and `sysbus ReadWord` exists (it returned `0x0000`).
+2. **Licence permits redistribution**: Renode is MIT, copyright Antmicro, and the archive carries
+   its own `licenses/` directory. The kit reproduces the licence text with it.
+3. **Cost accepted**: 204 MB unpacked in the kit, and updates are ours to follow rather than the
+   package manager's. Both are the price of "no install step for the developer".
+4. **One thing the archive does NOT do out of the box**: loading the STM32F103 platform fetches an
+   SVD description from `https://dl.antmicro.com/...` every time, with no local cache
+   (`platforms/cpus/stm32f103.repl`, line 289). A kit that only works online is not what this
+   ruling is for, so the SVD is fetched once, stored beside the kit, and the `.repl` copy points
+   at the local file. That is a packaging step, not a change to Renode.
+5. **The compiler is unchanged**: `gcc-arm-none-eabi` still comes from the Ubuntu archive as D68
+   item 1 rules. Only the Renode half of D68 item 4 is superseded.
+**Community baseline (lens 1)**: the Renode release page offers `.deb`, `.rpm`, a Linux portable
+archive, and Windows/macOS portable archives (online first-hand), so portable is a supported form,
+not a workaround. That IDE-class tools commonly ship both an installer and an archive is model
+knowledge, not verified this session.
+**Long-term account (lens 2)**: A fixes the kit's size at about 204 MB for this component and puts
+version tracking on us. B would have made "no install step" impossible, which is the whole point.
+C (both) doubles the install paths and test surface before a single external user exists. A can
+gain a system-package path later without undoing anything.
+**Impact**: `scripts/provision-cross.sh` downloads the portable archive and unpacks it under a
+git-ignored directory; `scripts/gate-steel.sh` (Task 11) looks for `renode` there; the SVD is
+cached locally; the kit's size budget grows by about 204 MB. No binary enters git (D68 item 2
+stands). Rollback: point the script back at the `.deb`.
+
