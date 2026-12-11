@@ -2941,3 +2941,43 @@ change, before anything could be built.
 **Impact**: one call to the existing fill function on the controller-stop path. Nothing else
 changes. Rollback: remove the call.
 
+
+## D87: The signal array is zeroed when an image is loaded; a loaded image starts from the same values on every platform (2026-12-11)
+**Status**: accepted (user-adjudicated one by one, adjudication 8 of 11: A).
+**Context**: three facts framed it. The loader stores the caller's signal pointer and writes nothing
+(`src/vm.c:152`). On bare metal nothing zeroes memory: the start-up file says there is no `.bss`
+zeroing loop (`ports/arm-cm/none/gnu/start.c:10`), so the array holds whatever RAM held at power-up.
+And the language subset has no way to declare an initial value
+(`docs/contracts/st-subset-v1.md:30-42`). The reference runtime seeds its image from the values the
+program declares, then overlays retained values
+(`.refinfo/openplc-runtime/core/src/plc_app/plc_state_manager.cpp:827-831`) -- a shape this project
+cannot copy yet, because nothing here declares such values.
+**Ruling**: LOADING AN IMAGE SETS EVERY SIGNAL TO 0, THROUGH THE EXISTING FILL FUNCTION.
+1. **Who does it**: the load path, before the first pass. The function is `odi_hal_signal_init`
+   (`src/hal.c:10-20`), which exists and has had no caller until now.
+2. **Why zero and not "declared values"**: zero needs no new format, makes the same image start
+   identically on every platform (which the cross-target comparison needs), and removes the
+   bare-metal dependence on RAM happening to be zero. Declared initial values belong to the image
+   format's next version, together with a language subset that can express them.
+3. **Consequence for programs**: a non-zero initial value must be assigned by the program itself.
+   A pass restarts at pc = 0 every time (D32) and the signal array persists across passes, so a
+   program can assign a value once by guarding the assignment with a signal that starts at 0 --
+   the idiom that ruling 9 makes explicit.
+4. **A controller stop sets the array to zero again** (D86), so a restart after a stop re-runs
+   whatever initialisation the program guards that way. That is a cold restart and is intended.
+5. **Not decided here**: whether a first pass is distinguishable in any other way (adjudication 9);
+   retained variables across a power loss (adjudication 11).
+6. **A companion gap**: the register block the context points at is caller-provided too and is
+   likewise never written at load, so on bare metal it also holds uninitialised RAM. It should be
+   zeroed on the same path. That is the same decision applied to the other caller-provided block,
+   and it is listed as a no-discretion follow-up, not a new ruling.
+**Community baseline (lens 1)**: the reference runtime's declared-value seeding (in-repo
+first-hand, cited above). Nothing in this project's contracts or reference documents describes a
+signal initial value (in-repo first-hand, empty search).
+**Long-term account (lens 2)**: A locks "a loaded image starts from zero". Declared initial values
+later are written on top of that zero, so nothing here is reversed. Leaving initial values to the
+host (the rejected option) would have made the same image start differently on different platforms
+and left bare metal reading uninitialised RAM.
+**Impact**: one call on the load path. No new interface, no bytecode or load-rule change.
+Rollback: remove the call.
+

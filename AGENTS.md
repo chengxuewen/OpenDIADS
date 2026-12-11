@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D87: the signal array is zeroed when an image is loaded; a loaded image starts from the same values on every platform (2026-12-11)
 - D86: on a controller stop every output goes to zero; a single stopped task keeps its outputs and is reported by its counters (2026-12-11)
 - D85: one task's fault or overrun stops that task and is counted; only a threshold escalates to a controller stop (2026-12-11)
 - D84: a release that finds a task still in its pass is skipped, never queued; others are unaffected and the skip is counted (2026-12-11)
