@@ -178,6 +178,7 @@ This file is the single entry point of the `docs/` tree.
 | Bytecode contract (frozen surface) | [`contracts/opendiads-bc.md`](contracts/opendiads-bc.md) |
 | RTE Phase-1 execution plan | [`plans/rte-phase1/PLAN.md`](plans/rte-phase1/PLAN.md) |
 | Agent governance layer | [`plans/agent-governance-port/PLAN.md`](plans/agent-governance-port/PLAN.md) |
+| Plant simulation and steel-target plan | [`plans/sim-plant-steel/PLAN.md`](plans/sim-plant-steel/PLAN.md) |
 | Module design docs (full index) | [`modules/README.md`](modules/README.md) |
 | Reference corpus + source analysis | [`reference/README.md`](reference/README.md) |
 | Plans index | [`plans/README.md`](plans/README.md) |

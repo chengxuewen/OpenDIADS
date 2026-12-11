@@ -27,6 +27,8 @@ the C89 compile+link (P1-2), the D35 ring (P1-6), and the `opendiads run` produc
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
+Current execution plan (planned, not started): `docs/plans/sim-plant-steel/PLAN.md` (plant models on a
+virtual clock, then the same image on a Cortex-M3 under Renode; implements D64-D71).
 Product plan of record: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
