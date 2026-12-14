@@ -198,7 +198,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D112, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D113, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
@@ -232,6 +232,9 @@ a core edit (the QP/C lesson).
 - **`sched.c` changes after all** (D93 item 5): `odi_sched_run_pass` resets `pc` at entry and loops
   to `HALT`, so it cannot deliver a slice. It gains a step-limited variant returning "still in the
   pass" separately from "halted". D76's "no change to `sched.c`" is withdrawn.
+- **An event task states its priority** (D113): it has no period to derive one from, so an empty
+  priority field on an event-triggered task is a load error that names the task. The editor may
+  suggest a value, but the value is written into the task table; the runtime holds no default.
 - **Priority** (D92): derived from the period by default, so a shorter period outranks a longer
   one; a declared number overrides it. 0 is highest, range 0-48, out of range rejected rather
   than clamped. An override forfeits the rate-monotonic bound, so the loader warns naming the

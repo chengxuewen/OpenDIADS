@@ -64,6 +64,7 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | How the scheduler tells time | Counts ticks, never reads a clock; a period is whole ticks | D83 (amends D69) |
 | Late ticks | The host counts them: a scheduled start advanced one tick at a time; after a stall the start jumps to the next boundary at or after now, one tick is emitted and the skipped count is recorded | D109 (re-owns D84 item 3) |
 | Where priority comes from | Period-derived by default, overridable; 0 is highest, 0-48, out of range rejected | D92 |
+| Priority of an event task | Stated, never derived: an event-triggered task has no period, so an empty priority field is a load error. The editor may suggest a value, but it is written into the task table | D113 |
 | Release against a busy task | Skipped, not queued, not abandoned; counted | D84 |
 | Event-triggered tasks | A task type beside the cyclic task: an event makes a task ready, priority alone orders ready tasks, and an event against a ready, running or paused task is counted and discarded (D107; a paused task, D111) | D107 |
 | Event data | None. An event is a trigger only; the task reads what happened from the signal array, so an intermediate value inside one tick is invisible | D112 |
