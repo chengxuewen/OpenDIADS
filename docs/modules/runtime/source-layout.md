@@ -149,7 +149,8 @@ signal array by construction; register re-initialisation is the program's own `L
 prefix.
 **Pass boundary (D32, 2026-12-10)**: the outer loop resets `pc`/`Z`/`halted` at each pass
 start; registers and signals persist; `err` latches — a faulted ctx runs no further pass, and
-the only recovery is the host re-loading the image.
+the only recovery is the host re-loading the image. The runtime never reloads on its own: after a
+stop it stays stopped until the host reloads at an explicit request (D120).
 
 **Bound (D80, 2026-12-11)**: a pass is bounded by an **instruction count supplied by the
 caller**; exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts. It guarantees termination, not
@@ -201,7 +202,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D119, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D120, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
@@ -289,7 +290,8 @@ a core edit (the QP/C lesson).
 - **A paused task is out of the schedule** (D111): it does not run, cannot preempt and is not preempted.
   Its releases and its events are counted and gone; none is kept until resume. On resume it
   continues from the step where it stopped, at its own priority. A reload clears every
-  breakpoint, the pause flag and the counters.
+  breakpoint, the pause flag and the counters; it does not clear the diagnostic ring, so the
+  record of why the controller stopped survives the reload (D120).
 - **Paused-task accounting** (D95): two counters per task. A release that finds the task paused
   increments a pause-skip count, never the overrun count, so the overrun figure describes the
   program and not the debugger. `pause` is cleared only by a resume -- `src/sched.c:23` clears it at

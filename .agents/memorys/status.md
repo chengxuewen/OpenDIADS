@@ -25,20 +25,21 @@ published by activation. Ten gate legs registered (`scripts/gate-p1-batches.sh`,
 `check.sh`); each carries a named sabotage. Three DAG nodes added that the first draft assumed:
 the C89 compile+link (P1-2), the D35 ring (P1-6), and the `opendiads run` producer (P1-7).
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
-RTE task scheduling: **ruled, not built** (D76-D119). `src/task.c` counts ticks, never a clock
-(D83). Tasks preempt at a step boundary; one input snapshot per tick (D93, D117); priority from the
-period (D92); one core (D82); a late release is skipped (D84); a fault stops the controller (D94).
-D102: partitioning is the OS's; D103: `task.c` decides who runs, a port supplies the switch; D104:
-interpretation; D105: align with IEC where visible; D106: native blocks linked at build time; D107:
-event tasks; D108: bound per task; D109: the host owns the tick schedule; D110: one stop path for
-every cause (D119); D111: pause, resume, reload; D112: an event carries no data; D113: an event task
-states its priority; D114: a native block has no time bound; D115: one meaning per word; D116: stuck
-means no progress; D117: inputs consistent per tick; D118: a forced signal holds. Five code defects
-stay open: the D80 instruction bound is unbuilt, `sched.c:23` clears `pause` every pass, the
-register block is never zeroed at load, the bare-metal vector table has two entries, and the clock
-jumps about 233 ms at a counter wrap. Ports follow D75. Unbuilt or unmeasured: the quantum and the
-stuck threshold, task recovery, the SylixOS switch shape, fitness on a target, the I/O image, an
-outer watchdog, event bindings, the native block interface, a stop record kind.
+RTE task scheduling: **ruled, not built** (D76-D120). `src/task.c` counts ticks, never a clock
+(D83). Tasks preempt at a step boundary (D93); priority from the period (D92); one core (D82); a
+late release is skipped (D84); a fault stops the controller (D94). D102: partitioning is the OS's;
+D103: `task.c` decides who runs, a port supplies the switch; D104: interpretation; D105: align with
+IEC where visible; D106: native blocks linked at build time; D107: event tasks; D108: bound per
+task; D109: the host owns the tick schedule; D110: one stop path for every cause (D119); D111:
+pause, resume, reload; D112: an event carries no data; D113: an event task states its priority;
+D114: a native block has no time bound; D115: one meaning per word; D116: stuck means no progress;
+D117: inputs consistent per tick; D118: a forced signal holds; D120: no self-restart after a stop,
+and the stop's record outlives a reload. Five code defects stay open: the D80 instruction bound is
+unbuilt, `sched.c:23` clears `pause` every pass, the register block is not zeroed at load, the
+bare-metal vector table has two entries, and the clock jumps about 233 ms at a counter wrap. Ports
+follow D75. Unbuilt or unmeasured: the quantum and the stuck threshold, task recovery, the SylixOS
+switch shape, fitness on a target, the I/O image, an outer watchdog, event bindings, the native
+block interface, a stop record kind, a stop record that survives a power loss.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
 Current execution plan: `docs/plans/sim-plant-steel/PLAN.md` — Track A landed, Track B landed
@@ -46,13 +47,8 @@ through the Renode run; implements D64-D71.
 Product plan of record: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
-Decisions D1-D109 minted in `.agents/memorys/decisions.md` (D101 never minted) (D16-D31: 2026-12-09
-architecture session; D32-D52: 2026-12-10 pass-boundary, load, debug, ring, monitor, API,
-simulator, config, tiers, CNC, language bridge, fusion, plugins, SDK, id registry, IDE, sim
-tiers, log analysis, phase discipline, plan repair, subrepo push; D53-D75: subrepo push through
-port layout; D76-D90: 2026-12-11 RTE task scheduling after a five-role panel review. D23
-supersedes D4's inline register file; D80 amends D27's watchdog; D81 amends D28's atomic window;
-D83 amends D69's per-pass time step).
+Decisions D1-D120 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to
+2026-12-14; the dated batches and every supersession are listed at the head of each entry, not here.
 
 ## Modules
 

@@ -1,7 +1,7 @@
 # OpenDIADS — Architecture
 
 > Status: living. The five-layer split is ruled; implementations land phase by phase.
-> Revised 2026-12-14 for D102-D119: partitioning, the scheduler seam, bytecode interpretation,
+> Revised 2026-12-14 for D102-D120: partitioning, the scheduler seam, bytecode interpretation,
 > IEC alignment, the native level, event-triggered tasks, and the task lifecycle that followed a
 > panel review (bound, stuck, late ticks, stop, pause, event data, priority, vocabulary).
 
@@ -173,7 +173,7 @@ a testable property, closing the roadmap risk "if the simulator ever gets its ow
 the tagline becomes marketing".
 ```
 
-## Architecture after D102-D119
+## Architecture after D102-D120
 
 Diagrams of the ruled system. What each box is allowed to do is fixed by the ruling named in it;
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
@@ -208,7 +208,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
 |   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
 |   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
-|   | (D76-D119)    |  | bound (D80)    |  |            |  |                 |                   |
+|   | (D76-D120)    |  | bound (D80)    |  |            |  |                 |                   |
 |   | not written   |  | written        |  | written    |  | written         |                   |
 |   +---------------+  +----------------+  +------------+  +-----------------+                   |
 |                                                                                                |
@@ -328,7 +328,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
-|   |   task.c     periods, priorities, events       (D76-D119)   not written |                |
+|   |   task.c     periods, priorities, events       (D76-D120)   not written |                |
 |   |                 nothing of it exists unless it is linked                  |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
@@ -381,7 +381,7 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
                                                       | partitioning             NOT OURS D102           |
                                                       +==================================================+
 
-+==================  PLATFORMS  ===================+  +====================  DEBUG  =====================+
++==================  PLATFORMS  ===================+  +==============  DEBUG AND RESTART  ===============+
 | bare metal, Cortex-M3  BUILT, DEFECTS            |  | breakpoints, 8        BUILT   D36                |
 |   vector table has 2 entries                     |  | single step           BUILT                      |
 |   the clock misreads a wrap                      |  | pauses its own task   BUILT   D89                |
@@ -397,6 +397,12 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
                                                       |   step, at its own priority   D111               |
                                                       | a reload clears breakpoints,                     |
                                                       |   the pause and the counters  D111               |
+                                                      | after a stop the runtime never                   |
+                                                      |   restarts itself; the host must                 |
+                                                      |   ask for a reload              D120             |
+                                                      | the stop's record outlives the                   |
+                                                      |   reload; a power cut still loses                |
+                                                      |   it                      OWED     D120          |
                                                       +==================================================+
 
 +===============  FAULTS AND STOP  ================+  +=================  DIAGNOSTICS  ==================+
@@ -476,13 +482,13 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 Words in this section have one meaning each: tick, core, release and insertion order (D115).
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D119, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D120, with D101 never
 minted; C, `src/task.c`) decides which program runs next inside one controller; the **host** event
 tier (D22, L5) decides which controller-level event runs next. The core scheduler is itself split
 (D103): `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one
 task to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D119)
+### Core task scheduler (D76-D120)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` still runs one program's pass
 from start to end; D93 item 5 ruled that it gains a step-limited loop, which `task.c` drives.
@@ -524,7 +530,8 @@ Nothing in this section is code yet.
 | Breakpoint | pauses the task that hit it; every other task and the tick continue (D89). Its skipped releases go to a **separate** counter, never the overrun count, and only a resume clears `pause` (D95) |
 | A paused task | is out of the schedule until resumed (D111). It does not run, cannot preempt, and is not preempted. Its period releases and its events are counted and gone; none is kept until resume |
 | Resume | continues from the step where the task stopped, at its own priority, and finishes the pass it was in (D111). What it missed is not made up |
-| Reload | clears every breakpoint, the pause flag and every per-task counter (D111 item 5). A reload is a new run, and breakpoints set against the previous run are not carried over |
+| Reload | clears every breakpoint, the pause flag and every per-task counter (D111 item 5). A reload is a new run, and breakpoints set against the previous run are not carried over. The reload does NOT clear the diagnostic ring, and the host must not clear it when it reloads after a stop (D120 item 3) |
+| Restart after a stop | the runtime never restarts itself. The controller stays stopped until the HOST reloads an image at an explicit request, which may come from a person or from the host's own policy; the runtime does not tell them apart. So whether a machine restarts by itself is a property of its host. A record that survives a power loss is owed with the first hardware port | D120 |
 | **RULES THAT HOLD EVERYWHERE** | |
 | Where the scheduler lives | `src/task.c`, in the core, beside `sched.c`; never in a port (D76). It makes no OS call |
 | Shared signal | one writing CPU core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair. The runtime core itself holds no lock (D78, D99) |
@@ -594,7 +601,7 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D119 (above).
+is D76-D120 (above).
 
 Ruled but unbuilt, with the gap named:
 

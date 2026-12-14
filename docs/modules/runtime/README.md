@@ -84,6 +84,7 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | First pass | No mechanism; a program marks its own first pass | D88 |
 | Breakpoint scope | Pauses its own task only; the tick and other tasks continue | D89 |
 | Resume and reload | On resume a task continues from the step where it stopped, at its own priority, and takes no part in the schedule while paused; a reload clears every breakpoint, the pause flag and the counters | D111 |
+| Restart after a stop | The runtime never restarts itself. The controller stays stopped until the host reloads at an explicit request, from a person or from the host's own policy. The diagnostic ring is not cleared by a reload, and the host must not clear it when it reloads after a stop | D120 |
 | Paused-task accounting | Its skipped releases count separately from overruns; only a resume clears pause | D95 |
 
 | Retained variables | Not built; the reference's three-call shape is recorded | D90 |
