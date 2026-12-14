@@ -33,6 +33,8 @@ C89 runtime executes them. Once frozen, the two sides evolve independently.
 | Rust binds the header, never mirrors it (T-1/T-2) | `opendiads-bytecode` constants -> `opendiads-rte-sys` generated FFI -> `opendiads-rte` wrapper |
 | `project.yaml` single file + `includes` (F-4) | one project entry point, no invented format |
 | Cross-platform runtime: freestanding core + compile-time shim + host personas (D24) | same VM on five platforms |
+| The core interprets bytecode; it does not generate native code (D104) | one image on every platform, a faulty program is bounded by construction, timing is bounded per instruction; fitness for a target is unmeasured (unlock: the first `task.c` measurement run) |
+| IEC 61131-3 alignment follows what the user can see (D105) | languages, configuration hierarchy, cyclic tasks, monitor and force face; not the execution model, scheduling or partitioning. No conformance claim |
 
 ## Platform matrix (D24)
 

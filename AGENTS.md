@@ -90,6 +90,8 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D105: align with IEC 61131-3 where the user sees it, not in how a program executes; I/O image and event tasks are the open gaps (2026-12-14)
+- D104: bytecode interpretation is ruled, not inherited; it trades speed for bounds and its fitness for a target is unmeasured (2026-12-14)
 - D103: task.c decides who runs; how a task is switched to is the port's; a SylixOS port fits behind that seam (2026-12-14)
 - D102: partitioning belongs to the operating system, never to this runtime; the runtime owes a partitioning OS a time bound (2026-12-14)
 - D100: a pause can hold a half-written frame; zero is defined, not proven safe; trust boundary declared (2026-12-11)
