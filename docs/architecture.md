@@ -1,6 +1,8 @@
 # OpenDIADS — Architecture
 
 > Status: living. The five-layer split is ruled; implementations land phase by phase.
+> Revised 2026-12-14 for D102-D107: partitioning, the scheduler seam, bytecode
+> interpretation, IEC alignment, the native level and event-triggered tasks.
 
 ## Overview
 
@@ -33,9 +35,11 @@ C89 runtime executes them. Once frozen, the two sides evolve independently.
 | Rust binds the header, never mirrors it (T-1/T-2) | `opendiads-bytecode` constants -> `opendiads-rte-sys` generated FFI -> `opendiads-rte` wrapper |
 | `project.yaml` single file + `includes` (F-4) | one project entry point, no invented format |
 | Cross-platform runtime: freestanding core + compile-time shim + host personas (D24) | same VM on five platforms |
-| The core interprets bytecode; it does not generate native code (D104) | one image on every platform, a faulty program is bounded by construction, timing is bounded per instruction; fitness for a target is unmeasured (unlock: the first `task.c` measurement run). The bound covers interpreted code only (D106) |
-| Two levels: interpreted user code, and a native environment level (D106) | native code reaches a program only as a function block linked at build time, used like a timer; a block may have an interpreted and a native implementation behind one interface, so a program does not change when a block moves either way. A native block is trusted code: a fault in it can reach any memory |
-| IEC 61131-3 alignment follows what the user can see (D105) | languages, configuration hierarchy, cyclic tasks, monitor and force face; not the execution model, scheduling or partitioning. No conformance claim. Event-triggered tasks are ruled (D107) and unbuilt; the I/O image is unbuilt (unlock: the first port that drives real hardware) |
+| The core interprets bytecode; it does not generate native code (D104) | one image on every platform with no toolchain on the device; a faulty interpreted program is bounded by construction; timing is bounded per instruction. The condition is that the longest pass fits its period on the target, and that is unmeasured (unlock: the first `task.c` measurement run) |
+| Two levels: an interpreted user level and a native environment level (D106) | native code reaches a program only as a function block linked at build time, used like a timer. One block may have an interpreted and a native implementation behind one interface, so a block moves either way without a program change. A native block is trusted code: the D104 bound does not cover it |
+| IEC 61131-3 alignment follows what the user can see (D105) | languages, the configuration hierarchy, cyclic and event-triggered tasks (D107), the monitor and force face. Not the execution model, scheduling or partitioning, which the standard does not prescribe. No conformance claim is made |
+| Partitioning belongs to the operating system, not to this runtime (D102) | space partitioning needs an MPU and time partitioning a clock-reading scheduler; the core has neither on purpose. The runtime owes a partitioning OS a bound on its execution time, unmeasured today |
+| The scheduler is split: the core decides who runs, a port supplies the switch (D103) | `src/task.c` owns release and priority on every platform; a port may supply how execution moves between tasks. This is what a SylixOS port is: the four shim functions plus the switch |
 
 ## Platform matrix (D24)
 
@@ -47,9 +51,11 @@ core    src/vm.c sched.c hal.c      strict freestanding C89, zero OS calls, zero
                                      opt-in by linking, zero cost when absent
 shim    ports/<plat>/plat.c          compile-time-selected; D24 requires four functions
                                      (init, clock, signal array, signal count) plus the
-                                     optional protection pair of D78
+                                     optional protection pair of D78, and a port may supply
+                                     the task switch (D103)
         ports/arm-cm/none/gnu/       bare-metal: architecture / kernel / compiler (D75)
-        ports/{linux,win32,macos}/   OS-backed: one level, the OS decides the rest (D75)
+        ports/{linux,win32,macos,sylixos}/  OS-backed: one level, the OS decides the rest (D75);
+                                     sylixos is defined (D103), not yet written
 header  include/opendiads_plat.h      what a platform supplies
         include/opendiads_host.h      what a host supplies (bare-metal main, Linux main)
 persona = a host program linking the core:
@@ -85,7 +91,18 @@ host-registered function table) -- Python/JS/Lua/C# engines are interchangeable
 personas behind the same protocol; UE-blueprint graph logic = the 61499 FB network
 editor; ROS-like distribution = amw-zenoh signal bridge; AI vision = host process
 writing detection results into signal slots. Slow-ring/event-ring calls only -- never
-inside the hard-RT pass.
+inside the hard-RT pass. That limit is about a call that LEAVES the runtime process, and
+D106 keeps it: a function block compiled into the runtime does not leave it, so a native
+block may run inside a hard-real-time pass.
+Two levels (D106): the interpreted user level above, and a native environment level --
+code compiled into the runtime in C. Native code reaches a program only as a function block
+linked at build time, with inputs, outputs and per-instance state, used exactly like a
+timer (D18's shape). A block that the build did not link is refused at load, as D41 rules
+for an unregistered service. One block may have an interpreted and a native implementation
+behind one interface; a program names the block and the build chooses the implementation, so
+a block measured slow on the target can be rewritten in C without a program change. The
+interface itself (C signature, state layout, the build's list of linked blocks) is
+undesigned until the first real native block exists.
 
 Fusion integration (D44, remote-cockpit class): two planes, no second orchestrator --
 in-application the 61499 FB network (the node graph is native), cross-machine the
@@ -170,11 +187,14 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 ## Scheduling model
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D90, C, `src/task.c`)
+Two schedulers, one per side of the line. The **core** scheduler (D76-D107, with D101 never
+minted; C, `src/task.c`)
 decides which program runs next inside one controller; the **host** event tier (D22, L5)
-decides which controller-level event runs next.
+decides which controller-level event runs next. The core scheduler is itself split (D103):
+`src/task.c` decides **who runs**, and a port may supply **how execution moves** from one task
+to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D90)
+### Core task scheduler (D76-D107)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` stays what it is -- how
 one program runs one pass (D32 boundary, D80 bound).
@@ -184,6 +204,8 @@ one program runs one pass (D32 boundary, D80 bound).
 | Where it lives | `src/task.c`, core, beside `sched.c`; never a port (D76) |
 | Cores | one core implemented; every task's core number is 0 and the loader rejects any other (D82). Per-core scheduler with no shared state is the model (D77), unbuilt |
 | What it counts | ticks, never a clock (D83). A call is one tick; a period is a whole number of ticks; the host paces ticks against `plat_now_us()` |
+| How a task becomes ready | two ways: its period has elapsed (D83), or an event it is bound to was raised (D107). An event only makes the task ready; from there it is an ordinary ready task |
+| An event while its task is ready or running | counted and discarded, never queued (D107, D84's rule for a late release). An event never starts a new input snapshot, so its effect on inputs is seen at the next tick |
 | Input consistency | the host copies the 256-slot array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array, so one pass sees one consistent input set (D93). Outputs reach the next tick, never a concurrent pass |
 | Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected (D92). An override forfeits the rate-monotonic bound, and the loader warns |
 | Preemption | at a **step boundary**: each task counts instructions; at the caller's quantum the scheduler switches ctx if a higher-priority task is ready (D93). Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch |
@@ -196,18 +218,26 @@ one program runs one pass (D32 boundary, D80 bound).
 | Breakpoint | pauses the task that hit it; every other task and the tick continue (D89). Its skipped releases go to a **separate** counter, never the overrun count, and only a resume clears `pause` (D95). A pause between two output writes leaves a **partial frame** that every other task reads next tick (D100) |
 | Runaway pass | bounded by an instruction count supplied by the caller; exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget for this purpose) |
 | Shared signal | one writing core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair -- the core holds no lock (D78) |
+| The switch | the port's (D103). On bare metal and in a single-threaded host it is a pointer swap; a port that runs tasks on OS threads supplies the OS call. A port may switch only at a step boundary |
 
 Not ruled, therefore not drawn: the quantum N (needs measurement), whether the snapshot is per
 tick or per dispatch, and how a "stuck" task is told from a merely slow one. Priority direction is
-settled by D92 (0 is highest); fault escalation is settled by D94 (there is none -- a fault stops
-the controller). Tie-break among equal priorities is NOT open: D22's
-`(priority, insertion order)` total order already answers it. What a task sees of another task's
-writes is no longer open either: a pass is atomic again (D91), so a task sees a consistent array.
+settled by D92 (0 is highest); fault escalation is settled by D94 (a fault stops the controller);
+the order among ready tasks is settled by D22 and D107 (priority, then insertion order; how a task
+became ready is not a factor). What a task sees of another task's writes is no longer open either,
+but not because a pass is atomic: tasks preempt each other at a step boundary (D93, superseding
+D91), and what a pass reads is the one input snapshot taken at tick start. Outputs are not made
+consistent by that snapshot: a task paused between two output writes leaves a partial frame that
+other tasks read at the next tick (D100).
 
 ### Host event tier (D22)
 
-One programming model (all events; a cyclic task is a function block subscribed to a timer
-event), two execution tiers:
+One programming model, two execution tiers. D22 wrote the model as "all events; a cyclic task is a
+function block subscribed to a timer event". The core scheduler keeps its own two release paths
+instead: a period counted in ticks (D83) and a raised event (D107). The two statements are
+reconciled as follows: inside the controller, a cyclic task is released by its period and an
+event-triggered task by its event, and D107 rules that case. The sentence below describes the
+host tier, where alarms, state machines and 61499 chains are queued as events.
 
 | Tier | Model | Real-time |
 |---|---|---|
@@ -255,30 +285,41 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D90 (above).
+is D76-D107 (above).
 
 Ruled but unbuilt, with the gap named:
 
-- **Two defects in committed code.** (1) The pass watchdog cannot fire on any host: `host.c`
-  snapshots the clock once so the wrap-safe difference never grows. (2) The bare-metal clock
-  never advances: its reload value and its wrap arithmetic disagree, measured as 0 us reported
-  after 1, 10, 100 and 1,000 us of real time. D80 rules the replacement for (1); (2) needs its
-  arithmetic fixed and a unit test (PIT-12).
-- **The register block is not zeroed at load.** D87 zeroes the signal array; the caller-provided
-  register block is the same class of uninitialised RAM on bare metal and D87 lists it as a
-  no-discretion follow-up.
+- **The task scheduler.** `src/task.c` does not exist; every row of the table above is a ruling
+  waiting for code. It lands in two steps (D79): first against a task table handed over in memory,
+  then with the table written into the image and validated at load.
+- **Defects in committed code.** Three are recorded in the ledger: the pass watchdog cannot fire
+  on any host (D80 rules the replacement); `src/sched.c:23` clears `pause` at every pass boundary
+  against D89 item 1 (D95 item 2 names it); the caller-provided register block is never zeroed at
+  load (D99 item 4). Two more come from a code reading on 2026-12-11 and are not yet rulings: the
+  bare-metal vector table has two entries, so a HardFault branches into `.text`
+  (`ports/arm-cm/none/gnu/start.c:31-35`); and the bare-metal clock's reload value disagrees with
+  its wrap arithmetic, so a read that straddles a wrap adds about 233 ms (D83 item 4 records the
+  consequence, PIT-12 the finding).
 - **The ring's threading rule is unstated** (D99): one ring per controller written between steps is
   safe only while D82 builds one core. A multi-core target must make it per-core or give it a
   port-supplied lock.
-- **The ring record carries no task id.** D85 item 6 makes that a requirement once several tasks
-exist, and D94 raises its priority: a fault now stops the whole controller, so identifying which
-task faulted is the first thing an operator needs.
-- **Not ruled at all**: the value of the quantum, and how "stuck" is distinguished from "slow" (the
-  reference uses ten of the task's own periods; this runtime has no such notion). Tie-break is settled by D22; priority direction by D92; fault
-  handling by D94.
-- **Partitioning is the operating system's, not this runtime's** (D102, closing D93 item 8): space
-  partitioning needs an MPU and the privilege to program it, time partitioning needs a clock-reading
-  scheduler; the core has neither on purpose (D24, D83). A partitioning deployment runs this runtime
-  as one process and lets `src/task.c` schedule inside the window. What the runtime owes such an OS
-  is a bound on its own execution time, which is not measured yet (unlock: the first `task.c` run).
+- **The ring record carries no task id.** D94 makes it the first thing an operator needs: a fault
+  stops the whole controller, and the FAULT record names neither the task nor the tick.
+- **Not ruled at all**: the value of the quantum, and how "stuck" is distinguished from "slow".
+- **The runtime's own time bound is unmeasured.** A partitioning OS must be told how wide the
+  runtime's window is (D102), and interpretation is ruled on the condition that the longest pass
+  fits its period on the target (D104). Both rest on the same measurement: the per-task maximum
+  instruction count, plus the cycles per instruction on the target. Unlock: the first `task.c`
+  measurement run.
+- **Undesigned, each with its trigger.** The native function block interface (D106): C signature,
+  state layout, the build's list of linked blocks; unlock, the first real native block. Event
+  bindings in the task table (D107): how a task names its releasing event; settles with D79 step
+  2. The SylixOS switch shape (D103): unlock, a SylixOS target.
+- **The I/O image is unbuilt** (D105 item 3): D93 gives each tick an input snapshot, but the copy
+  from and to the physical devices, which every mainstream PLC makes once per cycle, belongs to
+  the host and does not exist. Unlock: the first port that drives real hardware.
+- **Two trust boundaries are declared, not enforced.** The debug face is same-trust-domain until a
+  transport exists (D100 item 4), and D37's promise that force and write operations are
+  audit-logged has no implementation. A native function block is trusted code outside the D104
+  bound (D106 item 6).
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

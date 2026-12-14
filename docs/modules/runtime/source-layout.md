@@ -196,7 +196,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D90) — ruled, not written
+## 9. The task scheduler (D76-D107, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
@@ -223,6 +223,18 @@ a core edit (the QP/C lesson).
   task. The derivation runs once at start-up, never per tick.
 - **Release against a busy task** (D84): skipped, never queued, never abandoned; counted, first
   pass exempt.
+- **Two ways to become ready** (D83, D107): a task's period has elapsed, or an event it is bound
+  to was raised. An event only makes the task ready; from there the ready task is an ordinary one
+  and priority alone orders it against the others. What raises an event is the host's business,
+  and `task.c` gains an event input for it. How a task names its event is part of the task-table
+  byte layout (D79 step 2).
+- **An event against a ready or running task** (D107): counted and discarded, never queued, which
+  is D84's rule applied to events. An event never starts a new input snapshot, so its effect on
+  inputs is seen at the next tick.
+- **The switch is not `task.c`'s** (D103): `task.c` decides which task runs; how execution moves
+  to it belongs to the port, because a pointer swap on bare metal and an OS call on an OS-backed
+  port are different pieces of code. A port may switch only at the step boundary above. The
+  `sylixos` port is defined by this seam and is not written.
 - **Fault scope** (D94, superseding D85 items 1-3): a faulted context latches (`sched.c:17-19`) and
   the CONTROLLER STOPS on that tick, naming the task and its code, with every signal zeroed (D86).
   There is no fault counter and no threshold -- the disposal is binary, as the reference runtime's

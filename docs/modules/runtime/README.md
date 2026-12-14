@@ -50,7 +50,7 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Startup thread model | Single-threaded first | D3 |
 | `odi_vm_ctx` register layout | Pointer to a caller-provided array | D4, superseded by D23 |
 | Capability table | Static declaration | D5 |
-| Execution semantics | Single-pass VM; cyclicality is outside the VM | D24 (M3) |
+| Execution semantics | Single-pass VM; cyclicality is outside the VM. The core interprets bytecode and never generates native code; the bound on a faulty program covers interpreted code only | D24 (M3), D104, D106 |
 | 61499 ECC | Compiled into the instruction stream; host routes events | D25 |
 | Task scheduler location | The decision (`src/task.c`) is core, beside `sched.c`, never a port; how a task is switched to is the port's | D76, amended by D103 |
 | Task to core | One core per task at configuration time; one scheduler per core | D77, narrowed by D82 |
@@ -64,6 +64,8 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | How the scheduler tells time | Counts ticks, never reads a clock; a period is whole ticks | D83 (amends D69) |
 | Where priority comes from | Period-derived by default, overridable; 0 is highest, 0-48, out of range rejected | D92 |
 | Release against a busy task | Skipped, not queued, not abandoned; counted | D84 |
+| Event-triggered tasks | A task type beside the cyclic task: an event makes a task ready, priority alone orders ready tasks, and an event against a ready or running task is counted and discarded | D107 |
+| Native code | Only as a function block linked at build time, used like a timer; one block may have an interpreted and a native implementation. A native block is trusted code | D106 |
 | One task faults | The controller stops, the faulted task and its code are recorded, all signals zero | D94 (supersedes D85 1-3) |
 | Stop outputs | Controller stop zeroes all; zero is defined, not proven safe | D86, D100 |
 | Paused task's outputs | May be a **partial frame** if the pause lands between two writes | D100 |
