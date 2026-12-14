@@ -198,7 +198,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D114, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D115, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
@@ -235,6 +235,11 @@ a core edit (the QP/C lesson).
 - **An event task states its priority** (D113): it has no period to derive one from, so an empty
   priority field on an event-triggered task is a load error that names the task. The editor may
   suggest a value, but the value is written into the task table; the runtime holds no default.
+- **One meaning per word** (D115): a tick is one call of the scheduler, and a microsecond clock
+  reading is a clock reading. The core is the C runtime; a processor's core is a CPU core. A
+  release is either a period release or an event release. Insertion order belongs to the host
+  event queue only (D22). Two ready tasks with the same priority run in task-table order, so the
+  loader must not reorder the table.
 - **Priority** (D92): derived from the period by default, so a shorter period outranks a longer
   one; a declared number overrides it. 0 is highest, range 0-48, out of range rejected rather
   than clamped. An override forfeits the rate-monotonic bound, so the loader warns naming the
