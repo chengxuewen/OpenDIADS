@@ -344,6 +344,83 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 +================================================================================================+
 ```
 
+### RTE features by status
+
+Four states are used. **BUILT**: code is committed. **RULED**: a ruling exists and the code does
+not. **DEFECT**: code is committed and known to be wrong. **MISSING**: neither a ruling nor code.
+DEFERRED means a ruling says not now. Each line names the ruling that owns it.
+
+```
++========================= RTE FEATURES: built, ruled, missing (commit df66813) =========================+
++==================  EXECUTION  ===================+  +=======  SCHEDULING (task.c not written)  ========+
+| interpret bytecode       BUILT    D104           |  | several tasks, periods  RULED   D79              |
+| one image, every platform        D24, D62        |  | preempt at step boundary RULED  D93              |
+| many VMs in one process  BUILT    D23            |  | cooperative-only running DROPPED (D91)           |
+| runaway pass bound       DEFECT   D80            |  | priority from the period RULED   D92             |
+|   its bound cannot fire on any host              |  | event-triggered tasks    RULED   D107            |
+| call / return            RULED    D19 (v2)       |  | late release skipped     RULED   D84             |
+| real-number arithmetic   RULED    D19 (v2)       |  | one core implemented     RULED   D82             |
+| timers, counters, edges  RULED    D18 (v2)       |  | several cores            needs a target          |
+| native function blocks   RULED    D106           |  | partitioning             NOT OURS D102           |
+| retained variables       DEFERRED D90            |  +==================================================+
+| online change            NOT ON MCU     D17      |                                                      
++==================================================+                                                      
+
++==================  PLATFORMS  ===================+  +====================  DEBUG  =====================+
+| bare metal, Cortex-M3  BUILT, DEFECTS            |  | breakpoints, 8        BUILT   D36                |
+|   vector table has 2 entries                     |  | single step           BUILT                      |
+|   the clock misreads a wrap                      |  | pauses its own task   BUILT   D89                |
+| linux                 BUILT                      |  |   pause is cleared every pass:                   |
+| win32 macos freertos  README only                |  |   DEFECT                      D95                |
+| sylixos zephyr         DEFINED, NOT              |  | force a variable      RULED   D37                |
+|                        WRITTEN    D103           |  | debug adapter         BUILT, no transport        |
+| switch on bare metal: a pointer swap             |  | authentication        NONE, same domain          |
+| switch on an OS port: an OS call  D103           |  |                       until a transport  D100    |
++==================================================+  +==================================================+
+
++===============  FAULTS AND STOP  ================+  +=================  DIAGNOSTICS  ==================+
+| a task fault stops the whole                     |  | record ring           BUILT   D35                |
+| controller                     RULED D94         |  |   pass begin, pass end, fault                    |
+|   every signal goes to 0; zero is                |  | ring reader in Rust   BUILT                      |
+|   a DEFINED value, not a safe one   D100         |  | ring on bare metal    NOT WIRED                  |
+| an overrun is skipped and counted                |  | task id in a fault record  MISSING               |
+|                                RULED D84         |  | log file, MCAP export RULED   D50                |
+| stop, reload, first pass again  D87              |  | audit of force, write MISSING      D37           |
+| CPU fault handler     MISSING                    |  +==================================================+
+| independent watchdog  MISSING                    |                                                      
+| per-signal safe value DEFERRED D100              |                                                      
++==================================================+                                                      
++========================================================================================================+
+```
+
+### Three scheduling models, and which one is ours
+
+```
++===================== SCHEDULING MODELS: three ways to hand the CPU to tasks =====================+
++=================  MODEL 1  COOPERATIVE: a task runs until it chooses to yield  ==================+
+|   a task runs its whole pass; a high-priority task waits until the pass ends                     |
+|   the wait is as long as the slow task's pass: not bounded                                       |
+|   cheapest model: nothing can stop a task in the middle, so an output frame is always complete   |
++--------------------------------------------------------OURS: no. Ruled by D91, superseded by D93.+
+
++=================  MODEL 2  PREEMPTIVE AT A FUNCTION CALL: native code's model  ==================+
+|   code that compiles to machine instructions can only be stopped where it saves a call stack     |
+|   switching tasks must save registers and stack: assembly, written once per architecture         |
+|   legal stop points are one per function call: far apart                                         |
+|   this is what a code-generating PLC runtime (CODESYS) has to work with                          |
++---------------OURS: not applicable. The core interprets bytecode and makes no calls to interrupt.+
+
++=============  MODEL 3  PREEMPTIVE AT A STEP BOUNDARY: between any two instructions  =============+
+|   a task may be interrupted after ANY interpreted instruction                                    |
+|   the whole state of a task is one struct, so switching is a pointer swap: no assembly           |
+|   what a task reads stays consistent: one read-only input snapshot per tick (D93 item 3)         |
+|   what a task writes does not: a pause between two output writes leaves a partial frame (D100)   |
+|   preemption, a fault, a breakpoint and a pause all land on this same boundary (D93 item 2)      |
+|   how often a switch is allowed (the quantum) is a number of steps; it is NOT measured yet       |
++---------------------------------OURS: yes. Ruled by D93. The scheduler task.c is not written yet.+
+
+```
+
 The port is an include shim, never a core fork (the QP/C lesson, qpc.md section 4).
 
 ## 61499 execution model (D25)
