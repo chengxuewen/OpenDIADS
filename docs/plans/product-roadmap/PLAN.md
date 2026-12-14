@@ -220,8 +220,8 @@ gain their command blocks when those phases open (the same C0 discipline applied
 #### P1 batches (D54, D51 discipline: each batch leaves the workspace compilable and gated)
 
 Ten batch SLOTS, P1-0 .. P1-9, two of them split into a gateable half and a manual half
-(P1-8a/b, P1-9a/b) so twelve rows carry ten slots. **P1-0 is already landed** (the FFI
-toolchain, `ffi-spike`); the remaining nine slots are open. Ordering follows the dependency DAG above, with two
+(P1-8a/b, P1-9a/b) so twelve rows carry ten slots. Status marks (2026-12-14): ✅ landed and gated; ✋ a manual leg, closed by a signed run record and
+never by a green leg. Every gateable row is ✅; the two manual rows are the only open ones. Ordering follows the dependency DAG above, with two
 deliberate reorderings:
 the bindgen toolchain lands FIRST because `rte-sys` cannot exist without libclang (measured:
 this host has none, and the pixi default environment does not declare one), and `ports/linux`
@@ -230,17 +230,17 @@ moves ahead of the deploy leg it serves (D24: the deploy leg needs the shim, not
 | Batch | Content | Gate leg | Sabotage that reddens it |
 |---|---|---|---|
 | **P1-0** ✅ | FFI toolchain: `ffi` feature + `ffi-spike` env, `clang`/`libclang`, `LIBCLANG_PATH` published by activation | `p1-preflight` | remove `ffi` from the env → LIBCLANG_PATH unset |
-| **P1-1** | `opendiads-bytecode`: constants from the contract + ASCII-hex image decode (the `.hex` reader no other row owns) | `p1-1-bytecode` | change one opcode constant → header/contract/crate triple disagrees |
-| **P1-2** | `opendiads-rte-sys`: bindgen 0.73.2+ (`--formatter=none`), generation script, **and the C89 library compile+link** (`cc` build-dep over the submodule) | `p1-2-bindgen` | hand-edit one generated line → the second generation differs |
-| **P1-3** | `opendiads-rte`: safe wrapper (offset reads, D38/D23) | `p1-3-wrapper` | read `ctx.pc` at the wrong offset → g001 (has JMP/JZ) diverges |
-| **P1-4** | `opendiads-st` front end: lexer/parser/AST/type-check | `p1-4-st-frontend` | a malformed ST file must produce a line:column error, not a panic |
-| **P1-5** | `opendiads-st` codegen: AST -> bytecode. The lowering rules are normative in `docs/contracts/st-subset-v1.md` (written before the code, per the panel's finding that unfixed rules make "same bytes" either a fit or a permanent red) | `p1-5-codegen` | rename one ST identifier → byte diff vs g001 |
-| **P1-6** | `opendiads-sim` + `opendiads-diag` + **the D35 ring in the C89 core** (it exists nowhere today) | `p1-6-sim-ring` | truncate the ring to zero slots → the drain finds nothing |
-| **P1-7** | `opendiads-cli` + `project.yaml` (D31 five fields/five rules) — **build AND run** (the draft left `run` unowned) | `p1-7-cli` | omit `target.runtime` → the validator names the field |
-| **P1-8a** | `ports/linux` shim — gateable half | `p1-8a-shim` | drop `-pedantic` → the C89 compile still passes but the flag check reds |
-| **P1-8b** | deploy leg — HUMAN-IN-THE-LOOP, **not gateable** | *(manual)* | n/a — closed by a signed run record, never by a green leg |
-| **P1-9a** | `opendiads-dap-adapter` — DAP breakpoint over a running VM | `p1-9a-dap` | clear the breakpoint table → the hit never fires |
-| **P1-9b** | `opendiads-modbus` — HUMAN-IN-THE-LOOP against real hardware | *(manual)* | n/a — same |
+| **P1-1** ✅ | `opendiads-bytecode`: constants from the contract + ASCII-hex image decode (the `.hex` reader no other row owns) | `p1-1-bytecode` | change one opcode constant → header/contract/crate triple disagrees |
+| **P1-2** ✅ | `opendiads-rte-sys`: bindgen 0.73.2+ (`--formatter=none`), generation script, **and the C89 library compile+link** (`cc` build-dep over the submodule) | `p1-2-bindgen` | hand-edit one generated line → the second generation differs |
+| **P1-3** ✅ | `opendiads-rte`: safe wrapper (offset reads, D38/D23) | `p1-3-wrapper` | read `ctx.pc` at the wrong offset → g001 (has JMP/JZ) diverges |
+| **P1-4** ✅ | `opendiads-st` front end: lexer/parser/AST/type-check | `p1-4-st-frontend` | a malformed ST file must produce a line:column error, not a panic |
+| **P1-5** ✅ | `opendiads-st` codegen: AST -> bytecode. The lowering rules are normative in `docs/contracts/st-subset-v1.md` (written before the code, per the panel's finding that unfixed rules make "same bytes" either a fit or a permanent red) | `p1-5-codegen` | rename one ST identifier → byte diff vs g001 |
+| **P1-6** ✅ | `opendiads-sim` + `opendiads-diag` + **the D35 ring in the C89 core** (it exists nowhere today) | `p1-6-sim-ring` | truncate the ring to zero slots → the drain finds nothing |
+| **P1-7** ✅ | `opendiads-cli` + `project.yaml` (D31 five fields/five rules) — **build AND run** (the draft left `run` unowned) | `p1-7-cli` | omit `target.runtime` → the validator names the field |
+| **P1-8a** ✅ | `ports/linux` shim — gateable half | `p1-8a-shim` | drop `-pedantic` → the C89 compile still passes but the flag check reds |
+| **P1-8b** ✋ | deploy leg — HUMAN-IN-THE-LOOP, **not gateable** | *(manual)* | n/a — closed by a signed run record, never by a green leg |
+| **P1-9a** ✅ | `opendiads-dap-adapter` — DAP breakpoint over a running VM | `p1-9a-dap` | clear the breakpoint table → the hit never fires |
+| **P1-9b** ✋ | `opendiads-modbus` — HUMAN-IN-THE-LOOP against real hardware | *(manual)* | n/a — same |
 
 Ten gateable legs plus two manual rows. The manual rows are named as manual on purpose: a
 hardware predicate cannot be observed red-then-green, and pretending otherwise is how a
