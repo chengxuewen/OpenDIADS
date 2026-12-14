@@ -62,6 +62,7 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Time/space partitioning | Not this runtime's: an operating-system property (Matrix653, VxWorks 653). The runtime owes a partitioning OS a time bound, not measured yet | D102 (supersedes D93 item 8, D98 items 1-2) |
 | Cores implemented | One; every task's core number is 0, the loader rejects others | D82 |
 | How the scheduler tells time | Counts ticks, never reads a clock; a period is whole ticks | D83 (amends D69) |
+| Late ticks | The host counts them: a scheduled start advanced one tick at a time; after a stall, one tick is emitted and the skipped count is recorded | D109 (re-owns D84 item 3) |
 | Where priority comes from | Period-derived by default, overridable; 0 is highest, 0-48, out of range rejected | D92 |
 | Release against a busy task | Skipped, not queued, not abandoned; counted | D84 |
 | Event-triggered tasks | A task type beside the cyclic task: an event makes a task ready, priority alone orders ready tasks, and an event against a ready or running task is counted and discarded | D107 |

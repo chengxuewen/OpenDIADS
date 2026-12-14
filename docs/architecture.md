@@ -454,7 +454,7 @@ one program runs one pass (D32 boundary, D80 bound).
 |---|---|
 | Where it lives | `src/task.c`, core, beside `sched.c`; never a port (D76) |
 | Cores | one core implemented; every task's core number is 0 and the loader rejects any other (D82). Per-core scheduler with no shared state is the model (D77), unbuilt |
-| What it counts | ticks, never a clock (D83). A call is one tick; a period is a whole number of ticks; the host paces ticks against `plat_now_us()` |
+| What it counts | ticks, never a clock (D83). A call is one tick; a period is a whole number of ticks; the host paces ticks against `plat_now_us()`. The HOST keeps the schedule and counts late ticks (D109) |
 | How a task becomes ready | two ways: its period has elapsed (D83), or an event it is bound to was raised (D107). An event only makes the task ready; from there it is an ordinary ready task |
 | An event while its task is ready or running | counted and discarded, never queued (D107, D84's rule for a late release). An event never starts a new input snapshot, so its effect on inputs is seen at the next tick |
 | Input consistency | the host copies the 256-slot array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array, so one pass sees one consistent input set (D93). Outputs reach the next tick, never a concurrent pass |
@@ -471,6 +471,7 @@ one program runs one pass (D32 boundary, D80 bound).
 | Shared signal | one writing core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair -- the core holds no lock (D78) |
 | The switch | the port's (D103). On bare metal and in a single-threaded host it is a pointer swap; a port that runs tasks on OS threads supplies the OS call. A port may switch only at a step boundary |
 | Stuck | the HOST counts each task's consecutive skipped releases; ten without a finished pass stops the controller (D108). The number is the reference runtime's, not measured here, and becomes a task-table field | 
+| The tick schedule | the HOST's (D109): it keeps a scheduled start, advances it by one tick length per tick, counts a late tick, and after a stall emits one tick and records how many were skipped. Bare metal polls, FreeRTOS uses one high-priority host task, an OS host sleeps; the algorithm is the same |
 
 Not ruled, therefore not drawn: the quantum N (needs measurement), whether the snapshot is per
 tick or per dispatch, and how a "stuck" task is told from a merely slow one. Priority direction is

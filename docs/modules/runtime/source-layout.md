@@ -202,6 +202,9 @@ a core edit (the QP/C lesson).
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against `plat_now_us()`. On bare metal the host must read the
+  The host, not the scheduler, keeps the tick schedule and counts late ticks: a scheduled start
+  advanced by one tick length per tick, one tick emitted after a stall, and the number skipped
+  recorded (D109).
   clock at least every 233 ms or the shim's accumulator under-counts.
 - **Preemption at a step boundary** (D93, superseding D91 item 1): each task counts instructions;
   at the caller's quantum the scheduler switches which `odi_vm_ctx` the next `odi_vm_step` gets.
