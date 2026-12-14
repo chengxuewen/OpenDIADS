@@ -33,12 +33,12 @@ derives from the period, 0 highest (D92); one core (D82); a late release is skip
 bytecode interpretation; D105 aligns with IEC only where the user sees it; D106 adds native function
 blocks linked at build time (trusted code); D107 adds the event-triggered task; D108 makes the
 instruction bound per task across preemptions; ten periods without a finished pass is stuck; D109
-gives the host the tick schedule and late-tick count. Five code defects stay open: the pass watchdog
-cannot fire, `sched.c:23` clears `pause` every pass, the register block is never zeroed at load, the
-bare-metal vector table has two entries, and the clock jumps about 233 ms across a counter wrap.
-Ports follow D75. Unmeasured or unbuilt: the quantum, the stuck threshold, per-task recovery, the
-SylixOS switch shape, interpretation fitness, the I/O image, event bindings, the native block
-interface.
+gives the host the tick schedule and late-tick count. Five code defects stay open: the D80
+instruction bound is not implemented, `sched.c:23` clears `pause` every pass, the register block is
+never zeroed at load, the bare-metal vector table has two entries, and the clock jumps about 233 ms
+across a counter wrap. Ports follow D75. Unmeasured or unbuilt: the quantum, the stuck threshold,
+per-task recovery, the SylixOS switch shape, interpretation fitness, the I/O image, event bindings,
+the native block interface.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
 Current execution plan: `docs/plans/sim-plant-steel/PLAN.md` — Track A landed, Track B landed
@@ -46,7 +46,7 @@ through the Renode run; implements D64-D71.
 Product plan of record: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
-Decisions D1-D90 minted in `.agents/memorys/decisions.md` (D16-D31: 2026-12-09
+Decisions D1-D109 minted in `.agents/memorys/decisions.md` (D101 never minted) (D16-D31: 2026-12-09
 architecture session; D32-D52: 2026-12-10 pass-boundary, load, debug, ring, monitor, API,
 simulator, config, tiers, CNC, language bridge, fusion, plugins, SDK, id registry, IDE, sim
 tiers, log analysis, phase discipline, plan repair, subrepo push; D53-D75: subrepo push through
@@ -68,7 +68,6 @@ D83 amends D69's per-pass time step).
 |---|---|---|
 | instructions parse | `python3 -m json.tool .opencode/opencode.json > /dev/null` | pass (2026-12-08) |
 | agents sync idempotent | `python3 scripts/agents/agents-cli.py sync` x2 | pass (2nd run: no change) (2026-12-08) |
-| full local gate | `bash scripts/check.sh` | pass ok=8 skip=4 fail=0 (2026-12-08) |
 | cargo leg skip | `bash scripts/check.sh cargo-check` | skip (no crates) (2026-12-08) |
 | cargo leg lock | `OPENDIADS_TOOLCHAIN=pixi bash scripts/check.sh cargo-check` (crate present) | fail red observed, then skip (2026-12-08) |
 | pixi provisioned | `./bootstrap.sh` (auto) | pixi 0.78.0 installed, env resolved (2026-12-08) |
@@ -90,10 +89,9 @@ D83 amends D69's per-pass time step).
 ## Open items
 
 - ~~RTE submodule not wired~~ RESOLVED 2026-12-10 (D53 skeleton, pinned; PIT-3 residue cleaned).
-- **Two defects in committed RTE code**: the pass watchdog cannot fire on any host (`host.c`
-  snapshots the clock before the loop), and the bare-metal clock's reload value disagrees with its
-  wrap arithmetic, so a read that straddles a wrap adds about 233 ms. D80 rules the replacement for
-  the first; the second needs its arithmetic fixed plus a unit test (PIT-12).
+- **Five defects in committed RTE code**, listed under Phase. The first is that `src/sched.c` still
+  compares a time budget, not the instruction count D80 rules (on Linux that time bound can fire;
+  on bare metal the clock itself is wrong, PIT-12); the second is the bare-metal clock.
 - ~~D36 versus the code~~ RESOLVED by D96: a pause takes effect at the next step boundary, which is
   what `src/vm.c:280,293` already did. D36's pass-boundary sentence is withdrawn because D93 made
   the input atomic, so a mid-pass stop tears nothing.
@@ -102,4 +100,5 @@ D83 amends D69's per-pass time step).
 - Deferred with an unlock condition (backlog): image format v2 (task-table layout, checksum
   coverage, full load rules), multi-core mechanics, IEC configuration-level completion, and
   retained variables (D90).
-- See plan section 7 / whitepaper section 11. R9/R10 ruled; MISRA/GJB licensing (R8) pending.
+- See the plan's `Open risk` and `Deliberately deferred` sections / whitepaper section 11. R9/R10 ruled;
+  MISRA/GJB licensing (R8) pending.

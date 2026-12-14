@@ -56,16 +56,17 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Task to core | One core per task at configuration time; one scheduler per core | D77, narrowed by D82 |
 | Shared signal writes | One writing core by default, rejected at load; protection from the port only | D78 |
 | Task table | Part of the image, validated with the code; in-memory table first | D79 |
-| Runaway pass | Instruction count supplied by the caller, not a time budget; the count is per task and survives preemption. Ten releases without a finished pass is stuck; the host counts | D80 (amends D27), D108 |
-| Preemption | At a step boundary: instruction counting, ctx switch at the quantum | D93 (supersedes D91 item 1) |
-| Input consistency | Per-tick read-only snapshot; a pass reads inputs, writes live outputs | D93 |
+| Runaway pass | Instruction count supplied by the caller, not a time budget; per task, not reset by preemption; the loader rejects a bound not larger than the quantum. Ten releases without a finished pass is stuck; the host counts | D80 (amends D27), D108 |
+| Preemption | At a step boundary: instruction counting; the switch at the quantum is performed by the port (D103 item 2) and may happen only there (item 6) | D93 (supersedes D91 item 1), D103 |
+| Input consistency | The host copies the signal array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array | D93 |
 | Time/space partitioning | Not this runtime's: an operating-system property (Matrix653, VxWorks 653). The runtime owes a partitioning OS a time bound, not measured yet | D102 (supersedes D93 item 8, D98 items 1-2) |
 | Cores implemented | One; every task's core number is 0, the loader rejects others | D82 |
 | How the scheduler tells time | Counts ticks, never reads a clock; a period is whole ticks | D83 (amends D69) |
-| Late ticks | The host counts them: a scheduled start advanced one tick at a time; after a stall, one tick is emitted and the skipped count is recorded | D109 (re-owns D84 item 3) |
+| Late ticks | The host counts them: a scheduled start advanced one tick at a time; after a stall the start jumps to the next boundary at or after now, one tick is emitted and the skipped count is recorded | D109 (re-owns D84 item 3) |
 | Where priority comes from | Period-derived by default, overridable; 0 is highest, 0-48, out of range rejected | D92 |
 | Release against a busy task | Skipped, not queued, not abandoned; counted | D84 |
 | Event-triggered tasks | A task type beside the cyclic task: an event makes a task ready, priority alone orders ready tasks, and an event against a ready or running task is counted and discarded | D107 |
+| IEC 61131-3 alignment | Where the user sees it: languages, the configuration hierarchy, cyclic and event tasks, monitor and force. Not the execution model (D104), scheduling (D103) or partitioning (D102). No conformance claim | D105 |
 | Native code | Only as a function block linked at build time, used like a timer; one block may have an interpreted and a native implementation. A native block is trusted code | D106 |
 | One task faults | The controller stops, the faulted task and its code are recorded, all signals zero | D94 (supersedes D85 1-3) |
 | Stop outputs | Controller stop zeroes all; zero is defined, not proven safe | D86, D100 |

@@ -152,13 +152,15 @@ the only recovery is the host re-loading the image.
 caller**; exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts. It guarantees termination, not
 real time — a count is not a duration. D27's clock rules (µs u32 monotonic, wrap-safe
 difference) stand for everything else that uses a clock, but the time budget no longer carries
-the runaway guarantee. The count is per task once `task.c` exists (D81), so an interleaved pass
+the runaway guarantee. The count is per task and is not reset by preemption (D108 item 1), so an interleaved pass
 still terminates.
 
-**Known defect in the shipped file**: `src/sched.c` still compares the D27 time budget, and its
-caller `ports/linux/host.c` snapshots the clock once before the loop, so the comparison never
-grows and the bound cannot fire on any host. D80 rules the replacement; the repair is not made
-yet.
+**Known defect in the shipped file**: `src/sched.c` still compares the D27 time budget, not an
+instruction count, so the bound D80 rules is not implemented. On Linux the host re-reads the
+clock each pass (`ports/linux/host.c:75-78`), so the time bound CAN fire there; on bare metal
+the clock itself is wrong (PIT-12), so the time bound is not reliable. A time bound is the
+wrong bound either way: a pass of cheap instructions can run long without reaching it (D80
+item 2). The repair is not made yet.
 
 ## 6. `src/hal.c` (T7)
 
@@ -196,16 +198,23 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D107, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D109, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against `plat_now_us()`. On bare metal the host must read the
-  The host, not the scheduler, keeps the tick schedule and counts late ticks: a scheduled start
-  advanced by one tick length per tick, one tick emitted after a stall, and the number skipped
-  recorded (D109).
   clock at least every 233 ms or the shim's accumulator under-counts.
+- **The tick schedule is the host's** (D109): the host, not the scheduler, keeps a scheduled
+  start, advances it by one tick length per tick, counts a late tick, and after a stall emits
+  one tick and records the number skipped. Bare metal polls, FreeRTOS uses one high-priority
+  host task, an OS host sleeps; the algorithm is the same. Each port owes
+  `ports/<plat>/test_late_tick.c`, which no port has yet.
+- **Stuck detection** (D108): the host counts, per task, the consecutive releases that found it
+  still in its pass (D84's skip). At ten the controller stops through D94; the first pass of a task
+  is exempt. Ten is the reference runtime's number, not measured here, and becomes a task-table
+  field (D79 step 2). The loader rejects an instruction bound that is not larger than the quantum N
+  (D108 item 7).
 - **Preemption at a step boundary** (D93, superseding D91 item 1): each task counts instructions;
   at the caller's quantum the scheduler switches which `odi_vm_ctx` the next `odi_vm_step` gets.
   No assembly and no stack switch, because the VM keeps all its state in the ctx (`vm.c` has no
