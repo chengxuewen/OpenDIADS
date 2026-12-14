@@ -1,7 +1,7 @@
 # OpenDIADS — Architecture
 
 > Status: living. The five-layer split is ruled; implementations land phase by phase.
-> Revised 2026-12-14 for D102-D107: partitioning, the scheduler seam, bytecode
+> Revised 2026-12-14 for D102-D109: partitioning, the scheduler seam, bytecode
 > interpretation, IEC alignment, the native level and event-triggered tasks.
 
 ## Overview
@@ -170,7 +170,7 @@ a testable property, closing the roadmap risk "if the simulator ever gets its ow
 the tagline becomes marketing".
 ```
 
-## Architecture after D102-D107
+## Architecture after D102-D109
 
 Three views of the same system. What each box is allowed to do is fixed by the ruling named in it;
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
@@ -204,7 +204,7 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 |   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
 |   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
 |   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
-|   | (D76-D107)    |  | bound (D80)    |  |            |  |                 |                   |
+|   | (D76-D109)    |  | bound (D80)    |  |            |  |                 |                   |
 |   | not written   |  | written        |  | written    |  | written         |                   |
 |   +---------------+  +----------------+  +------------+  +-----------------+                   |
 |                                                                                                |
@@ -240,7 +240,7 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 |                                                                                                |
 |   arm-cm/none/gnu  bare metal, written     linux     written      win32     README only        |
 |   freertos         README only            macos     README only                                |
-|   sylixos          DEFINED, NOT WRITTEN   zephyr    defined, not written                       |
+|   sylixos          DEFINED, NOT WRITTEN                                                        |
 +================================================================================================+
           |
           v
@@ -321,7 +321,7 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 |   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
-|   |   task.c     periods, priorities, events       (D76-D107)   not written |                |
+|   |   task.c     periods, priorities, events       (D76-D109)   not written |                |
 |   |                 nothing of it exists unless it is linked                  |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
@@ -351,20 +351,21 @@ not. **DEFECT**: code is committed and known to be wrong. **MISSING**: neither a
 DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 
 ```
-+========================= RTE FEATURES: built, ruled, missing (commit df66813) =========================+
-+==================  EXECUTION  ===================+  +=======  SCHEDULING (task.c not written)  ========+
++========================= RTE FEATURES: built, ruled, missing (RTE at e0f1183) =========================+
++==================  EXECUTION  ===================+  +========  SCHEDULING: task.c not written  ========+
 | interpret bytecode       BUILT    D104           |  | several tasks, periods  RULED   D79              |
 | one image, every platform        D24, D62        |  | preempt at step boundary RULED  D93              |
 | many VMs in one process  BUILT    D23            |  | cooperative-only running DROPPED (D91)           |
-| runaway pass bound       DEFECT   D80            |  | priority from the period RULED   D92             |
-|   its bound cannot fire on any host              |  | event-triggered tasks    RULED   D107            |
-| call / return            RULED    D19 (v2)       |  | late release skipped     RULED   D84             |
-| real-number arithmetic   RULED    D19 (v2)       |  | one core implemented     RULED   D82             |
-| timers, counters, edges  RULED    D18 (v2)       |  | several cores            needs a target          |
-| native function blocks   RULED    D106           |  | partitioning             NOT OURS D102           |
-| retained variables       DEFERRED D90            |  +==================================================+
-| online change            NOT ON MCU     D17      |                                                      
-+==================================================+                                                      
+| runaway pass bound       NOT BUILT   D80         |  | priority from the period RULED   D92             |
+|   the count is per task, across                  |  | event-triggered tasks    RULED   D107            |
+|   preemptions               RULED   D108         |  | late release skipped     RULED   D84             |
+| call / return            RULED    D19 (v2)       |  | stuck for ten releases   RULED   D108            |
+| real-number arithmetic   RULED    D19 (v2)       |  |   the host counts the skips                      |
+| timers, counters, edges  RULED    D18 (v2)       |  | one core implemented     RULED   D82             |
+| native function blocks   RULED    D106           |  | several cores            needs a target          |
+| retained variables       DEFERRED D90            |  | partitioning             NOT OURS D102           |
+| online change            NOT ON MCU     D17      |  | the tick schedule        HOST     D109           |
++==================================================+  +==================================================+
 
 +==================  PLATFORMS  ===================+  +====================  DEBUG  =====================+
 | bare metal, Cortex-M3  BUILT, DEFECTS            |  | breakpoints, 8        BUILT   D36                |
@@ -372,7 +373,7 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 |   the clock misreads a wrap                      |  | pauses its own task   BUILT   D89                |
 | linux                 BUILT                      |  |   pause is cleared every pass:                   |
 | win32 macos freertos  README only                |  |   DEFECT                      D95                |
-| sylixos zephyr         DEFINED, NOT              |  | force a variable      RULED   D37                |
+| sylixos               DEFINED, NOT               |  | force a variable      RULED   D37                |
 |                        WRITTEN    D103           |  | debug adapter         BUILT, no transport        |
 | switch on bare metal: a pointer swap             |  | authentication        NONE, same domain          |
 | switch on an OS port: an OS call  D103           |  |                       until a transport  D100    |
@@ -383,11 +384,13 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 | controller                     RULED D94         |  |   pass begin, pass end, fault                    |
 |   every signal goes to 0; zero is                |  | ring reader in Rust   BUILT                      |
 |   a DEFINED value, not a safe one   D100         |  | ring on bare metal    NOT WIRED                  |
-| an overrun is skipped and counted                |  | task id in a fault record  MISSING               |
-|                                RULED D84         |  | log file, MCAP export RULED   D50                |
-| stop, reload, first pass again  D87              |  | audit of force, write MISSING      D37           |
-| CPU fault handler     MISSING                    |  +==================================================+
-| independent watchdog  MISSING                    |                                                      
+| a late release is skipped and                    |  | task id in a fault record  MISSING               |
+| counted, per task                D84             |  | log file, MCAP export RULED   D50                |
+| a task stuck for ten releases stops              |  | audit of force, write MISSING      D37           |
+| the controller                   D108            |  | a tick index on a record  MISSING                |
+| stop, reload, first pass again  D87              |  | a late-tick count        HOST, NOT               |
+| CPU fault handler     MISSING                    |  |                         BUILT    D109            |
+| independent watchdog  MISSING                    |  +==================================================+
 | per-signal safe value DEFERRED D100              |                                                      
 +==================================================+                                                      
 +========================================================================================================+
@@ -438,14 +441,14 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 ## Scheduling model
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D107, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D109, with D101 never
 minted; C, `src/task.c`)
 decides which program runs next inside one controller; the **host** event tier (D22, L5)
 decides which controller-level event runs next. The core scheduler is itself split (D103):
 `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one task
 to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D107)
+### Core task scheduler (D76-D109)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` stays what it is -- how
 one program runs one pass (D32 boundary, D80 bound).
@@ -461,20 +464,22 @@ one program runs one pass (D32 boundary, D80 bound).
 | Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected (D92). An override forfeits the rate-monotonic bound, and the loader warns |
 | Preemption | at a **step boundary**: each task counts instructions; at the caller's quantum the scheduler switches ctx if a higher-priority task is ready (D93). Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch |
 | Event order on one step | fault, then breakpoint or pause, then preemption (D93 addendum 2): a pause is observable to a human, a preemption is not, so the visible stop wins and the preemption defers one quantum |
-| Release while still in pass | skipped, never queued and never abandoned; counted, first pass exempt (D84). Ten consecutive skips is STUCK: the controller stops and names the task (D108) |
+| Release while still in pass | skipped, never queued and never abandoned; counted, first pass exempt (D84). Ten consecutive skips is STUCK (see the Stuck row; the host counts) |
 | One task faults | the controller stops on that tick, the faulted task and its error code are recorded, every signal goes to zero (D94, superseding D85 1-3). Faults are never isolated to one task |
 | What stops | a controller stop zeroes every signal through the existing fill function (D86). Zero is a **defined** value, not a proven safe one: whether it is safe belongs to the machine, and a per-signal safe value has no declaration site yet (D100) |
 | Load | zeroes every signal through `odi_hal_signal_init`, so one image starts identically everywhere (D87) |
 | First pass | no mechanism; a program marks its own first pass with a signal that starts at 0 (D88) |
 | Breakpoint | pauses the task that hit it; every other task and the tick continue (D89). Its skipped releases go to a **separate** counter, never the overrun count, and only a resume clears `pause` (D95). A pause between two output writes leaves a **partial frame** that every other task reads next tick (D100) |
-| Runaway pass | bounded by an instruction count supplied by the caller; the count is per task and runs across preemptions, cleared only when the pass ends (D80, D108). Exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget for this purpose) |
+| Runaway pass | bounded by an instruction count supplied by the caller; the count is per task and runs across preemptions, cleared only when the pass ends (D80, D108). Exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget for this purpose) The loader rejects a bound that is not larger than the quantum N (D108 item 7) |
 | Shared signal | one writing core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair -- the core holds no lock (D78) |
 | The switch | the port's (D103). On bare metal and in a single-threaded host it is a pointer swap; a port that runs tasks on OS threads supplies the OS call. A port may switch only at a step boundary |
 | Stuck | the HOST counts each task's consecutive skipped releases; ten without a finished pass stops the controller (D108). The number is the reference runtime's, not measured here, and becomes a task-table field | 
 | The tick schedule | the HOST's (D109): it keeps a scheduled start, advances it by one tick length per tick, counts a late tick, and after a stall emits one tick and records how many were skipped. Bare metal polls, FreeRTOS uses one high-priority host task, an OS host sleeps; the algorithm is the same |
+| Two different counts | a late RELEASE is a task-level event, skipped and counted per task (D84); a late TICK is a host-level event, counted by the host (D109). Neither is replayed |
 
 Not ruled, therefore not drawn: the quantum N (needs measurement), whether the snapshot is per
-tick or per dispatch, and how a "stuck" task is told from a merely slow one. Priority direction is
+tick or per dispatch, and the stuck threshold (ten is the reference runtime's default, unmeasured; D108 item 6).
+Priority direction is
 settled by D92 (0 is highest); fault escalation is settled by D94 (a fault stops the controller);
 the order among ready tasks is settled by D22 and D107 (priority, then insertion order; how a task
 became ready is not a factor). What a task sees of another task's writes is no longer open either,
@@ -538,27 +543,30 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D107 (above).
+is D76-D109 (above).
 
 Ruled but unbuilt, with the gap named:
 
 - **The task scheduler.** `src/task.c` does not exist; every row of the table above is a ruling
   waiting for code. It lands in two steps (D79): first against a task table handed over in memory,
   then with the table written into the image and validated at load.
-- **Defects in committed code.** Three are recorded in the ledger: the pass watchdog cannot fire
-  on any host (D80 rules the replacement); `src/sched.c:23` clears `pause` at every pass boundary
-  against D89 item 1 (D95 item 2 names it); the caller-provided register block is never zeroed at
-  load (D99 item 4). Two more come from a code reading on 2026-12-11 and are not yet rulings: the
-  bare-metal vector table has two entries, so a HardFault branches into `.text`
-  (`ports/arm-cm/none/gnu/start.c:31-35`); and the bare-metal clock's reload value disagrees with
-  its wrap arithmetic, so a read that straddles a wrap adds about 233 ms (D83 item 4 records the
-  consequence, PIT-12 the finding).
+- **Defects in committed code.** Five are open; the first three are recorded in the ledger, the last two
+  come from a code reading on 2026-12-11 and have no ruling of their own. (1) The instruction bound D80
+  rules is not implemented: `src/sched.c` still compares a time budget. On Linux the host re-reads the
+  clock each pass, so that time bound can fire there, but it is the wrong bound (D80 item 2); on bare
+  metal the clock itself is wrong, so it is not reliable. (2) `src/sched.c:23` clears `pause` at every
+  pass boundary, against D89 item 1 (D95 item 2 names it). (3) The caller-provided register block is
+  never zeroed at load (D99 item 4). (4) The bare-metal vector table has two entries, so a HardFault
+  branches into `.text` (`ports/arm-cm/none/gnu/start.c:31-35`). (5) The bare-metal clock's reload value
+  disagrees with its wrap arithmetic, so a read that straddles a wrap adds about 233 ms (D83 item 4,
+  D109 item 8, PIT-12).
 - **The ring's threading rule is unstated** (D99): one ring per controller written between steps is
   safe only while D82 builds one core. A multi-core target must make it per-core or give it a
   port-supplied lock.
 - **The ring record carries no task id.** D94 makes it the first thing an operator needs: a fault
   stops the whole controller, and the FAULT record names neither the task nor the tick.
-- **Not ruled at all**: the value of the quantum, and how "stuck" is distinguished from "slow".
+- **Not measured**: the quantum N, the stuck threshold (ten is the reference runtime's default, D108
+  item 6), and the late-tick tolerance (D109 item 3).
 - **The runtime's own time bound is unmeasured.** A partitioning OS must be told how wide the
   runtime's window is (D102), and interpretation is ruled on the condition that the longest pass
   fits its period on the target (D104). Both rest on the same measurement: the per-task maximum
