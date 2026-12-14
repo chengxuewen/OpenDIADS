@@ -65,7 +65,7 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Late ticks | The host counts them: a scheduled start advanced one tick at a time; after a stall the start jumps to the next boundary at or after now, one tick is emitted and the skipped count is recorded | D109 (re-owns D84 item 3) |
 | Where priority comes from | Period-derived by default, overridable; 0 is highest, 0-48, out of range rejected | D92 |
 | Release against a busy task | Skipped, not queued, not abandoned; counted | D84 |
-| Event-triggered tasks | A task type beside the cyclic task: an event makes a task ready, priority alone orders ready tasks, and an event against a ready or running task is counted and discarded | D107 |
+| Event-triggered tasks | A task type beside the cyclic task: an event makes a task ready, priority alone orders ready tasks, and an event against a ready, running or paused task is counted and discarded (D107; a paused task, D111) | D107 |
 | IEC 61131-3 alignment | Where the user sees it: languages, the configuration hierarchy, cyclic and event tasks, monitor and force. Not the execution model (D104), scheduling (D103) or partitioning (D102). No conformance claim | D105 |
 | Native code | Only as a function block linked at build time, used like a timer; one block may have an interpreted and a native implementation. A native block is trusted code | D106 |
 | One task faults | The controller stops, the faulted task and its code are recorded, all signals zero | D94 (supersedes D85 1-3) |
@@ -75,6 +75,7 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Signal values at load | Zeroed through `odi_hal_signal_init` | D87 |
 | First pass | No mechanism; a program marks its own first pass | D88 |
 | Breakpoint scope | Pauses its own task only; the tick and other tasks continue | D89 |
+| Resume and reload | On resume a task continues from the step where it stopped, at its own priority, and takes no part in the schedule while paused; a reload clears every breakpoint, the pause flag and the counters | D111 |
 | Paused-task accounting | Its skipped releases count separately from overruns; only a resume clears pause | D95 |
 
 | Retained variables | Not built; the reference's three-call shape is recorded | D90 |

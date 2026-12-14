@@ -198,7 +198,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D110, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D111, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
@@ -262,6 +262,10 @@ a core edit (the QP/C lesson).
   tasks read at the next tick's snapshot. D89 item 4's "outputs hold their last values" describes a
   hold, not a coherent set. The mitigation -- a coherent write group or a commit boundary -- is
   named and unbuilt.
+- **A paused task is out of the schedule** (D111): it does not run, cannot preempt and is not preempted.
+  Its releases and its events are counted and gone; none is kept until resume. On resume it
+  continues from the step where it stopped, at its own priority. A reload clears every
+  breakpoint, the pause flag and the counters.
 - **Paused-task accounting** (D95): two counters per task. A release that finds the task paused
   increments a pause-skip count, never the overrun count, so the overrun figure describes the
   program and not the debugger. `pause` is cleared only by a resume -- `src/sched.c:23` clears it at

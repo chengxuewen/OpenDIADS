@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D111: a paused task misses its releases and events; resume continues from the stopped step; a reload clears breakpoints, pause and counters (2026-12-14)
 - D110: a controller stop ends the tick at the faulting step; nothing runs after the zero, and the input snapshot is zeroed too (2026-12-14)
 - D109: a late tick is the host's to count; the host advances a scheduled start one tick at a time and, after a stall, skips and records (2026-12-14)
 - D108: a task's instruction bound counts across preemptions; ten periods without a finished pass is stuck, and the host counts (2026-12-14)

@@ -204,7 +204,7 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 |   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
 |   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
 |   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
-|   | (D76-D110)    |  | bound (D80)    |  |            |  |                 |                   |
+|   | (D76-D111)    |  | bound (D80)    |  |            |  |                 |                   |
 |   | not written   |  | written        |  | written    |  | written         |                   |
 |   +---------------+  +----------------+  +------------+  +-----------------+                   |
 |                                                                                                |
@@ -321,7 +321,7 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 |   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
-|   |   task.c     periods, priorities, events       (D76-D110)   not written |                |
+|   |   task.c     periods, priorities, events       (D76-D111)   not written |                |
 |   |                 nothing of it exists unless it is linked                  |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
@@ -365,7 +365,9 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 | native function blocks   RULED    D106           |  | several cores            needs a target          |
 | retained variables       DEFERRED D90            |  | partitioning             NOT OURS D102           |
 | online change            NOT ON MCU     D17      |  | the tick schedule        HOST     D109           |
-+==================================================+  +==================================================+
++==================================================+  | a paused task is out of the                      |
+                                                      |   schedule until resumed     D111                |
+                                                      +==================================================+
 
 +==================  PLATFORMS  ===================+  +====================  DEBUG  =====================+
 | bare metal, Cortex-M3  BUILT, DEFECTS            |  | breakpoints, 8        BUILT   D36                |
@@ -377,7 +379,11 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 |                        WRITTEN    D103           |  | debug adapter         BUILT, no transport        |
 | switch on bare metal: a pointer swap             |  | authentication        NONE, same domain          |
 | switch on an OS port: an OS call  D103           |  |                       until a transport  D100    |
-+==================================================+  +==================================================+
++==================================================+  | resume: continue from the stopped                |
+                                                      |   step, at its own priority   D111               |
+                                                      | a reload clears breakpoints,                     |
+                                                      |   the pause and the counters  D111               |
+                                                      +==================================================+
 
 +===============  FAULTS AND STOP  ================+  +=================  DIAGNOSTICS  ==================+
 | a task fault stops the whole                     |  | record ring           BUILT   D35                |
@@ -444,14 +450,14 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 ## Scheduling model
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D110, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D111, with D101 never
 minted; C, `src/task.c`)
 decides which program runs next inside one controller; the **host** event tier (D22, L5)
 decides which controller-level event runs next. The core scheduler is itself split (D103):
 `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one task
 to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D110)
+### Core task scheduler (D76-D111)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` stays what it is -- how
 one program runs one pass (D32 boundary, D80 bound).
@@ -462,7 +468,7 @@ one program runs one pass (D32 boundary, D80 bound).
 | Cores | one core implemented; every task's core number is 0 and the loader rejects any other (D82). Per-core scheduler with no shared state is the model (D77), unbuilt |
 | What it counts | ticks, never a clock (D83). A call is one tick; a period is a whole number of ticks; the host paces ticks against `plat_now_us()`. The HOST keeps the schedule and counts late ticks (D109) |
 | How a task becomes ready | two ways: its period has elapsed (D83), or an event it is bound to was raised (D107). An event only makes the task ready; from there it is an ordinary ready task |
-| An event while its task is ready or running | counted and discarded, never queued (D107, D84's rule for a late release). An event never starts a new input snapshot, so its effect on inputs is seen at the next tick |
+| An event while its task is ready, running or paused | counted and discarded, never queued (D107; for a paused task, D111 item 3). It is never kept until resume. An event never starts a new input snapshot, so its effect on inputs is seen at the next tick |
 | Input consistency | the host copies the 256-slot array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array, so one pass sees one consistent input set (D93). Outputs reach the next tick, never a concurrent pass |
 | Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected (D92). An override forfeits the rate-monotonic bound, and the loader warns |
 | Preemption | at a **step boundary**: each task counts instructions; at the caller's quantum the scheduler switches ctx if a higher-priority task is ready (D93). Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch |
@@ -472,7 +478,8 @@ one program runs one pass (D32 boundary, D80 bound).
 | What stops | a controller stop zeroes every signal through the existing fill function (D86). Zero is a **defined** value, not a proven safe one: whether it is safe belongs to the machine, and a per-signal safe value has no declaration site yet (D100) |
 | Load | zeroes every signal through `odi_hal_signal_init`, so one image starts identically everywhere (D87) |
 | First pass | no mechanism; a program marks its own first pass with a signal that starts at 0 (D88) |
-| Breakpoint | pauses the task that hit it; every other task and the tick continue (D89). Its skipped releases go to a **separate** counter, never the overrun count, and only a resume clears `pause` (D95). A pause between two output writes leaves a **partial frame** that every other task reads next tick (D100) |
+| Breakpoint | pauses the task that hit it; every other task and the tick continue (D89). Its skipped releases go to a **separate** counter, never the overrun count, and only a resume clears `pause` (D95). A pause between two output writes leaves a **partial frame** that every other task reads next tick (D100) On resume the task continues from the step where it stopped, at its own priority; what it missed while paused is counted and gone (D111). A reload clears every breakpoint, the pause flag and the counters (D111 item 5) |
+| A paused task and the schedule | It does not run, cannot preempt, and is not preempted; it re-enters the ready set only on resume (D111 item 4) |
 | Runaway pass | bounded by an instruction count supplied by the caller; the count is per task and runs across preemptions, cleared only when the pass ends (D80, D108). Exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget for this purpose) The loader rejects a bound that is not larger than the quantum N (D108 item 7) |
 | Shared signal | one writing core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair -- the core holds no lock (D78) |
 | The switch | the port's (D103). On bare metal and in a single-threaded host it is a pointer swap; a port that runs tasks on OS threads supplies the OS call. A port may switch only at a step boundary |
@@ -546,7 +553,7 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D110 (above).
+is D76-D111 (above).
 
 Ruled but unbuilt, with the gap named:
 
