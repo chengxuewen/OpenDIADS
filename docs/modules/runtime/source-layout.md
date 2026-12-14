@@ -202,7 +202,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D121, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D122, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
@@ -298,8 +298,10 @@ a core edit (the QP/C lesson).
   increments a pause-skip count, never the overrun count, so the overrun figure describes the
   program and not the debugger. `pause` is cleared only by a resume -- `src/sched.c:23` clears it at
   every pass boundary today, which contradicts D89 item 1 and must go.
-- **What it may assume**: one `odi_vm_ctx` per task (D23), and nothing else. It adds no opcode
-  and changes no bytecode.
+- **What it may assume**: a task is a list of one or more programs and a schedule (D122). Each
+  program keeps its own `odi_vm_ctx` (D23), and the task runs them in task-table order; one run
+  through all of them is the task's pass. The per-task instruction count of D121 is the task's and
+  keeps counting across its programs. It adds no opcode and changes no bytecode.
 
 Landing in two steps (D79): the in-memory table first, the image format class second.
 
