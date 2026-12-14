@@ -1,7 +1,7 @@
 # OpenDIADS — Architecture
 
 > Status: living. The five-layer split is ruled; implementations land phase by phase.
-> Revised 2026-12-14 for D102-D115: partitioning, the scheduler seam, bytecode interpretation,
+> Revised 2026-12-14 for D102-D116: partitioning, the scheduler seam, bytecode interpretation,
 > IEC alignment, the native level, event-triggered tasks, and the task lifecycle that followed a
 > panel review (bound, stuck, late ticks, stop, pause, event data, priority, vocabulary).
 
@@ -173,7 +173,7 @@ a testable property, closing the roadmap risk "if the simulator ever gets its ow
 the tagline becomes marketing".
 ```
 
-## Architecture after D102-D115
+## Architecture after D102-D116
 
 Diagrams of the ruled system. What each box is allowed to do is fixed by the ruling named in it;
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
@@ -208,7 +208,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
 |   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
 |   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
-|   | (D76-D115)    |  | bound (D80)    |  |            |  |                 |                   |
+|   | (D76-D116)    |  | bound (D80)    |  |            |  |                 |                   |
 |   | not written   |  | written        |  | written    |  | written         |                   |
 |   +---------------+  +----------------+  +------------+  +-----------------+                   |
 |                                                                                                |
@@ -288,14 +288,17 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |     |                                            |    factor, D107)                            |
 |     |   SWITCH to it      the PORT supplies this |--> bare metal: a pointer swap               |
 |     |                        (D103)              |    OS port:   an OS call                    |
-|     |   run it N steps at a time                 |   N is the quantum; NOT measured            |
-|     |     at every STEP BOUNDARY:                |                                             |
-|     |       fault  -> STOP the controller (D94)  |   every signal goes to 0 (D86):             |
-|     |                                            |   a defined value, not a proven             |
-|     |                                            |   safe one (D100)                           |
-|     |       paused -> hold this task             |   its outputs may be a PARTIAL              |
-|     |                                            |   frame (D100)                              |
-|     | higher-priority task ready -> preempt      |   (D93)                                      
+|     | run it in slices of N steps                  |   N is the quantum; NOT measured           
+|     | at every STEP BOUNDARY:                      |                                            
+|     |   fault  -> STOP the controller (D94)        |   every signal goes to 0 (D86):            
+|     |                                              |   a defined value, not a proven            
+|     |                                              |   safe one (D100)                          
+|     |   paused -> hold this task                   |   its outputs may be a PARTIAL             
+|     |                                              |   frame (D100)                             
+|     | when its slice of N steps ends:              |                                            
+|     |   a higher-priority task ready -> preempt    |   (D93); the scheduler looks for           
+|     |                                              |   one ONLY at the end of a slice,          
+|     |                                              |   not at every step                        
 |     | pass finished -> wait for the next release |                                              
 |     +--------------------------------------------+                                             |
 |     |                                                                                          |
@@ -324,7 +327,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
-|   |   task.c     periods, priorities, events       (D76-D115)   not written |                |
+|   |   task.c     periods, priorities, events       (D76-D116)   not written |                |
 |   |                 nothing of it exists unless it is linked                  |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
@@ -367,7 +370,7 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 | timers, counters, edges  RULED    D18 (v2)       |  | event-triggered tasks    RULED   D107            |
 | native function blocks   RULED    D106           |  |   an event carries no data      D112             |
 |   no time bound; review      D114                |  | late release skipped     RULED   D84             |
-| retained variables       DEFERRED D90            |  | stuck for ten releases   RULED   D108            |
+| retained variables       DEFERRED D90            |  | stuck = no progress      RULED   D116            |
 | online change            NOT ON MCU     D17      |  |   the host counts the skips                      |
 +==================================================+  | the tick schedule        HOST     D109           |
                                                       | a paused task is out of the                      |
@@ -403,10 +406,14 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 |   a DEFINED value, not a safe one   D100         |  | audit of force, write MISSING      D37           |
 | a late release is skipped and                    |  | a tick index on a record  MISSING                |
 | counted, per task                D84             |  | a late-tick count        HOST, NOT               |
-| a task stuck for ten releases stops              |  |                         BUILT    D109            |
-| the controller                   D108            |  | a per-task counter       RULED, NOT              |
-| stop, reload, first pass again  D87              |  |                         BUILT    D84             |
-| CPU fault handler     MISSING                    |  +==================================================+
+| STUCK: no instruction executed                   |  |                         BUILT    D109            |
+|   across ten of its own releases                 |  | a per-task counter       RULED, NOT              |
+|   stops the controller            D116           |  |                         BUILT    D84             |
+| STARVED: ten releases with no                    |  +==================================================+
+|   finished pass while it still runs;             |                                                      
+|   recorded in the skip count, no stop            |                                                      
+| stop, reload, first pass again  D87              |                                                      
+| CPU fault handler     MISSING                    |                                                      
 | independent watchdog  OWED     D114              |                                                      
 | per-signal safe value DEFERRED D100              |                                                      
 | no tidy-up pass before a stop      D110          |                                                      
@@ -460,13 +467,13 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 Words in this section have one meaning each: tick, core, release and insertion order (D115).
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D115, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D116, with D101 never
 minted; C, `src/task.c`) decides which program runs next inside one controller; the **host** event
 tier (D22, L5) decides which controller-level event runs next. The core scheduler is itself split
 (D103): `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one
 task to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D115)
+### Core task scheduler (D76-D116)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` still runs one program's pass
 from start to end; D93 item 5 ruled that it gains a step-limited loop, which `task.c` drives.
@@ -495,7 +502,7 @@ Nothing in this section is code yet.
 | Event order on one step | fault, then breakpoint or pause, then preemption (D93 addendum 2): a pause is observable by a person, a preemption is not, so the visible stop wins and the preemption waits one quantum |
 | Instruction bound | per task, per pass, supplied by the caller, and NOT reset by preemption (D108 item 1). Exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget). It is a last line against a program that never ends; the loader rejects a bound that is not larger than the quantum N (D108 item 7) |
 | Release while still in pass | skipped, never queued and never abandoned; counted, with the first pass exempt (D84). The task finishes its current pass and waits for its next release |
-| Stuck | ten consecutive period releases that find the task still in its pass (D108). The HOST counts, because judging ten periods needs time and the core reads no clock. At ten the controller stops through the fault path and names the task. Ten is the reference runtime's number, not measured here, and becomes a task-table field |
+| Stuck and starved | STUCK: across ten consecutive period releases of its own, a task executed no instruction (D116). The HOST counts the releases and reads the task's per-pass instruction count at each one; if it has not grown, the task made no progress. At ten the controller stops through the fault path and names the task. STARVED: a task released ten times or more without finishing its pass while it IS still executing. That is a fault of the schedule, not of the task: it is recorded in the skipped-release count (D84) and the controller keeps running. The first pass of a task is exempt from both. Ten is the reference runtime's number, not measured here, and becomes one task-table field |
 | **STOP AND FAULT** | |
 | One task faults | the controller stops on that tick, the task and its error code are recorded, and every signal goes to zero (D94, superseding D85 items 1-3). A fault is never isolated to one task |
 | The rest of the stop tick | nothing else runs (D110). The tick ENDS at the faulting step: no other task is dispatched and a preempted task is not resumed. Then every signal AND the input snapshot go to zero, so nothing can write a pre-stop value back. No tidy-up pass exists, and that is recorded as not ruled out |
@@ -575,7 +582,7 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D115 (above).
+is D76-D116 (above).
 
 Ruled but unbuilt, with the gap named:
 

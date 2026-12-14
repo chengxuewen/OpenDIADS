@@ -198,7 +198,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D115, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D116, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
@@ -210,11 +210,15 @@ a core edit (the QP/C lesson).
   one tick and records the number skipped. Bare metal polls, FreeRTOS uses one high-priority
   host task, an OS host sleeps; the algorithm is the same. Each port owes
   `ports/<plat>/test_late_tick.c`, which no port has yet.
-- **Stuck detection** (D108): the host counts, per task, the consecutive releases that found it
-  still in its pass (D84's skip). At ten the controller stops through D94; the first pass of a task
-  is exempt. Ten is the reference runtime's number, not measured here, and becomes a task-table
-  field (D79 step 2). The loader rejects an instruction bound that is not larger than the quantum N
-  (D108 item 7).
+- **Stuck and starved** (D116; amends D108 item 3): STUCK means a task executed no instruction across
+  ten consecutive period releases of its own; the host counts the releases and reads the task's per-pass
+  instruction count (D108 item 1, never the per-slice count of D93 item 1) at each one. At ten the
+  controller stops through D94 and names the task. STARVED means a task has been released ten times
+  or more without finishing its pass while it is still executing; that is a fault of the schedule,
+  recorded in the skipped-release count (D84), and the controller keeps running. The first pass of a
+  task is exempt from both. Ten is the reference runtime's number, not measured here, and becomes a
+  task-table field (D79 step 2). The loader rejects an instruction bound that is not larger than the
+  quantum N (D108 item 7).
 - **A stop ends the tick** (D110): when a task faults, the tick ends at that step. No other task is
   dispatched, a preempted task is not resumed, and there is no tidy-up pass. Every signal and the
   input snapshot then go to zero, so nothing can write a pre-stop value back.

@@ -84,8 +84,10 @@ kernel's reserved range:
 
 | Band | Value | Intended occupant |
 |---|---|---|
-| `LW_PRIO_EXTREME` | 0 | exception thread |
-| `LW_PRIO_TICK` | 10 | tick thread |
+| `LW_PRIO_EXTREME` | 0 | highest; 0-9 is reserved for user tasks with extreme real-time needs (since 3.6.0) |
+| `LW_PRIO_T_EXCPT` | 10 | the exception thread (`t_except`) |
+| `LW_PRIO_T_TICK` | 20 | the tick thread (`t_tick`) |
+| `LW_PRIO_T_ITIMER` | 30 | the interval timer thread (`t_itimer`) |
 | `LW_PRIO_CRITICAL` | 50 | critical processing |
 | `LW_PRIO_REALTIME` | 100 | real-time processing |
 | `LW_PRIO_HIGH` | 150 | high |
@@ -93,14 +95,18 @@ kernel's reserved range:
 | `LW_PRIO_LOW` | 250 | low |
 | `LW_PRIO_IDLE` | 255 | idle |
 
-Named kernel threads are placed *between* the bands (`t_except` at 0, `t_tick` at 10,
-`t_itimer` at 20, network/bus at 110, shell at 150, cache write-back at 252, reclaim at 253,
-power at 254). Interrupt priorities have their own 0–255 range.
+Named kernel threads sit ABOVE the reserved range and below or inside the bands: the exception,
+tick and interval-timer threads at 10, 20 and 30; network, bus and job threads at 110; the shell
+and service threads at 150 and 160; hot-plug at 250; cache write-back at 252, reclaim at 253 and
+power management at 254. The header's own comment states that since 3.6.0 the system keeps
+priorities 0-9 for user tasks with extreme real-time needs and no longer uses them itself. Interrupt priorities have their own 0–255 range.
 
 **Take-away for this project**: the "0 is highest" direction that D92 chose matches a
-production RTOS with 20 years of history. The banding idea — reserve low numbers for the
-kernel, give applications a documented window — is a shape we have not adopted and probably
-should, because D92 currently lets a task declare any number in 0–48 with no notion of a
+production RTOS with 20 years of history. The banding is NOT "reserve the lowest numbers for the
+kernel": the kernel keeps 0-9 free for the user and puts its own threads at 10 and above. D92,
+which lets a task declare 0, therefore agrees with this vendor rather than departing from it
+(D97). Correction 2026-12-14: an earlier version of this section placed the kernel threads at 0,
+10 and 20 and read the banding as a kernel reservation; the vendor header says otherwise.
 band reserved for the scheduler itself.
 
 ### 3.2 Time slice and policy
