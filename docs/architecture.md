@@ -25,6 +25,14 @@ OpenDIADS (this repo, Rust)            OpenDIADS-RTE (separate repo, C89)
 **The hub is the bytecode contract**, not either side. The Rust toolchain emits bytes; the
 C89 runtime executes them. Once frozen, the two sides evolve independently.
 
+**Reading order.** The rest of this document is long because the scheduler is specified to the
+ruling. Read it in this order: the Ruled shape table below (one line per decision); the platform
+matrix (what exists on which platform); "Architecture after D102-D128" with its four diagrams
+(the stack, one tick, tailoring, and what is built versus ruled); the Scheduling model table only
+when a scheduling question needs its exact wording; and the Open section last, which lists what is
+not built, not measured or not designed. Every ruling is cited as `D<n>` and lives in
+`.agents/memorys/decisions.md`; the present state of the runtime is in `.agents/memorys/status.md`.
+
 ## Ruled shape
 
 | Decision | Effect |
@@ -612,10 +620,11 @@ Ruled but unbuilt, with the gap named:
   waiting for code. It lands in two steps (D79): first against a task table handed over in memory,
   then with the table written into the image and validated at load.
 - **Defects in committed code.** Three are open (two were closed by D127: the vector table and the
-  bare-metal clock). (1) The instruction bound D80 rules is not implemented: `src/sched.c` still compares
-  a time budget. On Linux the host re-reads the clock each pass, so that time bound can fire there, but it
-  is the wrong bound (D80 item 2). (2) `src/sched.c:23` clears `pause` at every pass boundary, against D89
-  item 1 (D95 item 2 names it). (3) The caller-provided register block is never zeroed at load (D99 item 4).
+  bare-metal clock). (1) The instruction bound D80 rules is not implemented: `src/sched.c` still
+  compares a time budget. On Linux the host re-reads the clock each pass, so that time bound can
+  fire there, but it is the wrong bound (D80 item 2). (2) `src/sched.c:23` clears `pause` at every
+  pass boundary, against D89 item 1 (D95 item 2 names it). (3) The caller-provided register block is
+  never zeroed at load (D99 item 4).
 - **The ring's threading rule is unstated** (D99): one ring per controller written between steps is
   safe only while D82 builds one core. A multi-core target must make it per-core or give it a
   port-supplied lock.
@@ -628,8 +637,12 @@ Ruled but unbuilt, with the gap named:
   interpretation is fast enough for a target, which D104 rules on the condition that the longest
   pass of the slowest task fits its period. Unlock (D114 item 6): `src/task.c` exists and a recorded
   run on the Linux host reports, for the g001 and g003 goldens, the per-task maximum instruction
-  count, the quantum N and the cycles per instruction, with the output kept under `tests/perf/`. Renode cannot supply these numbers: it runs instructions at the host's pace and its virtual time is a cycle count, not a target's clock (D128). Until the run, D104's condition is an assumption and is named as one.
-  An estimate from the x86 numbers and a stated cycles-per-instruction range may be written down before then, labelled as an estimate (D128 item 3).
+  count, the quantum N and the cycles per instruction, with the output kept under `tests/perf/`.
+  Renode cannot supply these numbers: it runs instructions at the host's pace and its virtual
+  time is a cycle count, not a target's clock (D128). Until the run, D104's condition is an
+  assumption and is named as one. An estimate from the x86 numbers and a stated
+  cycles-per-instruction range may be written down before then, labelled as an estimate
+  (D128 item 3).
 - **Undesigned, each with its trigger.** The native function block interface (D106): C signature,
   state layout, the build's list of linked blocks; unlock, the first real native block. Event
   bindings in the task table (D107): how a task names its releasing event; settles with D79 step
@@ -637,11 +650,24 @@ Ruled but unbuilt, with the gap named:
 - **The I/O image is unbuilt** (D105 item 3): D93 gives each tick an input snapshot, but the copy
   from and to the physical devices, which every mainstream PLC makes once per cycle, belongs to
   the host and does not exist. Unlock: the first port that drives real hardware.
-- **No outer watchdog exists** (D114 item 3): a native function block that does not return stops its task,
-  and through it the controller, and nothing in the runtime detects it. A watchdog outside the core is owed.
-  Unlock: the first port that drives real hardware.
+- **No outer watchdog exists** (D114 item 3): a native function block that does not return stops its
+  task, and through it the controller, and nothing in the runtime detects it. A watchdog outside the
+  core is owed. Unlock: the first port that drives real hardware.
 - **Two trust boundaries are declared, not enforced.** The debug face is same-trust-domain until a
   transport exists (D100 item 4), and D37's promise that force and write operations are
   audit-logged has no implementation. A native function block is trusted code outside the D104
   bound (D106 item 6).
+- **Six gaps the third panel found that need work, not a ruling (2026-12-14).** Each is a fact about the
+  present state, and each has a home where it is fixed. (1) `odi_vm_ctx` has no instruction-count field, so
+  D80, D108 and D121 cannot be built without appending one to the frozen layout, which means a
+  mirror-version bump under D38 and a regenerated binding; this is the first edit of the `task.c` work.
+  (2) The ring record carries no task id and no tick index (the bullet above); both are owed with the
+  stop-record kind of D119 item 7. (3) The main repo's gate does not run the sub-repo's `check.sh`; it
+  checks the pin and the vendored copy, so a sub-repo change that reddens its own gate is caught only
+  by whoever runs it. Owed: a leg that runs it, skipped when the sub-repo is absent. (4) The bare-metal
+  start-up does not zero `.bss` (`ports/arm-cm/none/gnu/start.c`, its own comment), so on bare metal the
+  signal array and the register block hold whatever RAM held; D87's "zeroed at load" is therefore false on
+  that port until a zeroing loop is written. (5) The simulator and the C core share no scheduling code and
+  no test compares them on scheduling; owed with `task.c`. (6) Every multi-core ruling (D77, D78, D82,
+  D99) is untestable until a multi-core target exists; registered, not actionable.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.
