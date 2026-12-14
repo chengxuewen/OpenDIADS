@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D121: a task keeps one instruction count; the steps since dispatch are that count minus a mark; the bound and the quantum live in the task table (2026-12-14)
 - D120: after a stop the runtime never restarts itself; a reload needs an explicit host request and the stop's record survives it (2026-12-14)
 - D119: every controller stop is one stop; fault, bound, stuck and a host-requested stop all take the D110 path (2026-12-14)
 - D118: a forced signal holds its value; a program's write to it is dropped and counted; the host owns the force marks (2026-12-14)

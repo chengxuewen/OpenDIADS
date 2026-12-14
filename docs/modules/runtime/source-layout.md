@@ -202,7 +202,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D120, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D121, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
@@ -229,11 +229,13 @@ a core edit (the QP/C lesson).
   dispatched, a preempted task is not resumed, and there is no grace period or tidy-up pass. Every
   signal and the input snapshot then go to zero, so nothing can write a pre-stop value back, and the
   cause is recorded before the zero.
-- **Preemption at a step boundary** (D93, superseding D91 item 1): each task counts instructions;
-  at the caller's quantum the scheduler switches which `odi_vm_ctx` the next `odi_vm_step` gets.
-  No assembly and no stack switch, because the VM keeps all its state in the ctx (`vm.c` has no
-  file-scope variables). Preemption, a fault, a breakpoint and a pause all land on that one
-  boundary.
+- **Preemption at a step boundary** (D93, superseding D91 item 1): a task keeps ONE instruction
+  count, per pass (D108 item 1). At each dispatch the scheduler writes down the count's value; the
+  steps the task has run since then are the count minus that mark (D121 item 2). When that
+  difference reaches the quantum N the scheduler switches which `odi_vm_ctx` the next
+  `odi_vm_step` gets. No assembly and no stack switch, because the VM keeps all its state in the
+  ctx (`vm.c` has no file-scope variables). Preemption, a fault, a breakpoint and a pause all land
+  on that one boundary. There is no second counter.
 - **Input snapshot** (D93 item 3, narrowed by D117): the host copies the signal array into one read-only snapshot
   at tick start; `SIG dir=0` reads the snapshot, `SIG dir=1` writes the live array. The snapshot is consistent
   within a TICK: every task running in a tick reads the same inputs. It is NOT consistent within a pass. A
