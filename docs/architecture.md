@@ -1,8 +1,9 @@
 # OpenDIADS — Architecture
 
 > Status: living. The five-layer split is ruled; implementations land phase by phase.
-> Revised 2026-12-14 for D102-D109: partitioning, the scheduler seam, bytecode
-> interpretation, IEC alignment, the native level and event-triggered tasks.
+> Revised 2026-12-14 for D102-D115: partitioning, the scheduler seam, bytecode interpretation,
+> IEC alignment, the native level, event-triggered tasks, and the task lifecycle that followed a
+> panel review (bound, stuck, late ticks, stop, pause, event data, priority, vocabulary).
 
 ## Overview
 
@@ -36,7 +37,7 @@ C89 runtime executes them. Once frozen, the two sides evolve independently.
 | `project.yaml` single file + `includes` (F-4) | one project entry point, no invented format |
 | Cross-platform runtime: freestanding core + compile-time shim + host personas (D24) | same VM on five platforms |
 | The core interprets bytecode; it does not generate native code (D104) | one image on every platform with no toolchain on the device; a faulty interpreted program is bounded by construction; timing is bounded per instruction. The condition is that the longest pass fits its period on the target, and that is unmeasured (unlock: the first `task.c` measurement run) |
-| Two levels: an interpreted user level and a native environment level (D106) | native code reaches a program only as a function block linked at build time, used like a timer. One block may have an interpreted and a native implementation behind one interface, so a block moves either way without a program change. A native block is trusted code: the D104 bound does not cover it A native block has NO time bound (D114): the runtime neither measures nor interrupts one, so it is admitted to a build by code review, and an outer watchdog is owed |
+| Two levels: an interpreted user level and a native environment level (D106) | native code reaches a program only as a function block linked at build time, used like a timer, and one block may have an interpreted and a native implementation behind one interface. A native block is trusted code with NO time bound (D114): it is admitted by code review, and an outer watchdog is owed |
 | IEC 61131-3 alignment follows what the user can see (D105) | languages, the configuration hierarchy, cyclic and event-triggered tasks (D107), the monitor and force face. Not the execution model, scheduling or partitioning, which the standard does not prescribe. No conformance claim is made |
 | Partitioning belongs to the operating system, not to this runtime (D102) | space partitioning needs an MPU and time partitioning a clock-reading scheduler; the core has neither on purpose. The runtime owes a partitioning OS a bound on its execution time, unmeasured today |
 | The scheduler is split: the core decides who runs, a port supplies the switch (D103) | `src/task.c` owns release and priority on every platform; a port may supply how execution moves between tasks. This is what a SylixOS port is: the four shim functions plus the switch |
@@ -102,7 +103,9 @@ for an unregistered service. One block may have an interpreted and a native impl
 behind one interface; a program names the block and the build chooses the implementation, so
 a block measured slow on the target can be rewritten in C without a program change. The
 interface itself (C signature, state layout, the build's list of linked blocks) is
-undesigned until the first real native block exists.
+undesigned until the first real native block exists. A native block has NO time bound (D114): the runtime
+neither measures nor interrupts one, so a block is admitted to a build by code review, and an outer
+watchdog is owed with the first hardware port.
 
 Fusion integration (D44, remote-cockpit class): two planes, no second orchestrator --
 in-application the 61499 FB network (the node graph is native), cross-machine the
@@ -170,11 +173,11 @@ a testable property, closing the roadmap risk "if the simulator ever gets its ow
 the tagline becomes marketing".
 ```
 
-## Architecture after D102-D109
+## Architecture after D102-D115
 
-Three views of the same system. What each box is allowed to do is fixed by the ruling named in it;
+Diagrams of the ruled system. What each box is allowed to do is fixed by the ruling named in it;
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
-NOT BUILT or NOT WRITTEN is a ruling waiting for code.
+NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 
 ### The stack: who owns what
 
@@ -183,14 +186,15 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 |   USER LEVEL -- interpreted bytecode (D104). What the user writes and sees follows IEC         |
 |   61131-3 (D105).                                                                              |
 |   configuration > resource > task > program, written in the five IEC languages.                |
-|   Logic that still changes lives here. One image runs on bare metal, SylixOS and Linux,        |
-|   with no toolchain on the device. A faulty program is bounded: the bytecode has no memory     |
+|   Logic that still changes lives here. One image runs on bare metal, SylixOS and Linux, with   |
+|   no toolchain on the device. A faulty program is bounded: the bytecode has no memory          |
 |   instruction and the loader range-checks every index.                                         |
 |                                                                                                |
-|   A task becomes ready two ways (D83, D107):                                                   |
-|     cyclic task -- its period, a whole number of ticks, has elapsed                            |
-|     event task -- an event it is bound to was raised; a task TYPE beside the cyclic one        |
-|   In both cases the task is then an ordinary ready task. What raises an event is the host's    |
+|   A task becomes READY two ways, and both are a release (D83, D107, D115):                     |
+|     period release -- its period, a whole number of ticks, has elapsed                         |
+|     event release -- an event bound to it was raised. The event carries NO data (D112);        |
+|     the task reads what happened from the signal array                                         |
+|   Either way the task is then an ordinary ready task. What raises an event is the host's       |
 |   business.                                                                                    |
 +================================================================================================+
           |
@@ -214,7 +218,8 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 |   | native instructions, v2        |   | used exactly like a standard block            |       |
 |   | ruled, not built               |   | one block may ALSO exist as interpreted code  |       |
 |   | trusted code                   |   | the build picks; the program does not change  |       |
-|   |                                |   | trusted code; interface not designed yet      |       |
+|   |                                |   | trusted code with NO time bound (D114)        |       |
+|   |                                |   | admitted by code review; interface undesigned |       |
 |   +--------------------------------+   +-----------------------------------------------+       |
 |                                                                                                |
 |   +---------------+                                                                            |
@@ -230,17 +235,17 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 |   PORT -- one per platform, chosen at build time (D24, D75). This is THE SEAM (D103):          |
 |   task.c decides WHO runs on every platform; the port decides HOW execution moves to it.       |
 |                                                                                                |
-|   every port supplies:  plat_init   plat_now_us   the signal array   the signal count          |
-|                         an optional protection pair (D78)   and the task SWITCH                |
+|   every port supplies:  plat_init   plat_now_us   the signal array   the signal count   an     |
+|   optional protection pair (D78)   and the task SWITCH                                         |
 |                                                                                                |
-|   the switch:  bare metal or a single-threaded host: choose another ctx -- a pointer, no       |
+|   the switch:  bare metal or a single-threaded host: choose another ctx, a pointer, no         |
 |   assembly                                                                                     |
-|                an OS-backed port: may use an OS call -- chosen per target by measurement       |
-|                a port may switch ONLY at a step boundary (D103 item 6)                         |
+|   an OS-backed port: may use an OS call, chosen per target by measurement                      |
+|   a port may switch ONLY at a step boundary (D103 item 6)                                      |
 |                                                                                                |
 |   arm-cm/none/gnu  bare metal, written     linux     written      win32     README only        |
 |   freertos         README only            macos     README only                                |
-|   sylixos          DEFINED, NOT WRITTEN                                                        |
+|   sylixos          DEFINED, NOT WRITTEN (D103)                                                 |
 +================================================================================================+
           |
           v
@@ -249,13 +254,11 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 |                                                                                                |
 |   SylixOS   Linux   FreeRTOS   Windows   macOS   none (bare metal)                             |
 |                                                                                                |
-|   the OS owns:  time and space partitioning  |  which core the runtime gets  |  memory         |
+|   the OS owns:  time and space partitioning  |  which CPU core the runtime gets  |  memory     |
 |   protection                                                                                   |
 |   a partitioning OS (Matrix653, VxWorks 653 class) hands the runtime a time window; inside     |
-|   that                                                                                         |
-|   window task.c schedules the tasks. The runtime owes such an OS a bound on its own            |
-|   execution                                                                                    |
-|   time. That bound is NOT measured yet.                                                        |
+|   that window task.c schedules the tasks. The runtime owes such an OS a bound on its own       |
+|   execution time. That bound is NOT measured yet.                                              |
 +================================================================================================+
 ```
 
@@ -357,16 +360,21 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 | one image, every platform        D24, D62        |  | preempt at step boundary RULED  D93              |
 | many VMs in one process  BUILT    D23            |  | cooperative-only running DROPPED (D91)           |
 | runaway pass bound       NOT BUILT   D80         |  | priority from the period RULED   D92             |
-|   the count is per task, across                  |  | event-triggered tasks    RULED   D107            |
-|   preemptions               RULED   D108         |  | late release skipped     RULED   D84             |
-| call / return            RULED    D19 (v2)       |  | stuck for ten releases   RULED   D108            |
-| real-number arithmetic   RULED    D19 (v2)       |  |   the host counts the skips                      |
-| timers, counters, edges  RULED    D18 (v2)       |  | one core implemented     RULED   D82             |
-| native function blocks   RULED    D106           |  | several cores            needs a target          |
-| retained variables       DEFERRED D90            |  | partitioning             NOT OURS D102           |
-| online change            NOT ON MCU     D17      |  | the tick schedule        HOST     D109           |
-+==================================================+  | a paused task is out of the                      |
+|   the count is per task, across                  |  | an event task states its priority                |
+|   preemptions               RULED   D108         |  |                         RULED   D113             |
+| call / return            RULED    D19 (v2)       |  | equal priorities run in                          |
+| real-number arithmetic   RULED    D19 (v2)       |  | task-table order        RULED   D115             |
+| timers, counters, edges  RULED    D18 (v2)       |  | event-triggered tasks    RULED   D107            |
+| native function blocks   RULED    D106           |  |   an event carries no data      D112             |
+|   no time bound; review      D114                |  | late release skipped     RULED   D84             |
+| retained variables       DEFERRED D90            |  | stuck for ten releases   RULED   D108            |
+| online change            NOT ON MCU     D17      |  |   the host counts the skips                      |
++==================================================+  | the tick schedule        HOST     D109           |
+                                                      | a paused task is out of the                      |
                                                       |   schedule until resumed     D111                |
+                                                      | one core implemented     RULED   D82             |
+                                                      | several cores            needs a target          |
+                                                      | partitioning             NOT OURS D102           |
                                                       +==================================================+
 
 +==================  PLATFORMS  ===================+  +====================  DEBUG  =====================+
@@ -396,10 +404,10 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 | a late release is skipped and                    |  | a tick index on a record  MISSING                |
 | counted, per task                D84             |  | a late-tick count        HOST, NOT               |
 | a task stuck for ten releases stops              |  |                         BUILT    D109            |
-| the controller                   D108            |  +==================================================+
-| stop, reload, first pass again  D87              |                                                      
-| CPU fault handler     MISSING                    |                                                      
-| independent watchdog  MISSING                    |                                                      
+| the controller                   D108            |  | a per-task counter       RULED, NOT              |
+| stop, reload, first pass again  D87              |  |                         BUILT    D84             |
+| CPU fault handler     MISSING                    |  +==================================================+
+| independent watchdog  OWED     D114              |                                                      
 | per-signal safe value DEFERRED D100              |                                                      
 | no tidy-up pass before a stop      D110          |                                                      
 +==================================================+                                                      
@@ -450,55 +458,67 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 ## Scheduling model
 
+Words in this section have one meaning each: tick, core, release and insertion order (D115).
+
 Two schedulers, one per side of the line. The **core** scheduler (D76-D115, with D101 never
-minted; C, `src/task.c`)
-decides which program runs next inside one controller; the **host** event tier (D22, L5)
-decides which controller-level event runs next. The core scheduler is itself split (D103):
-`src/task.c` decides **who runs**, and a port may supply **how execution moves** from one task
-to another, because that differs between bare metal and an OS-backed port.
+minted; C, `src/task.c`) decides which program runs next inside one controller; the **host** event
+tier (D22, L5) decides which controller-level event runs next. The core scheduler is itself split
+(D103): `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one
+task to another, because that differs between bare metal and an OS-backed port.
 
 ### Core task scheduler (D76-D115)
 
-Words in this section have one meaning each: tick, core, release and insertion order (D115).
-
-Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` stays what it is -- how
-one program runs one pass (D32 boundary, D80 bound).
+Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` still runs one program's pass
+from start to end; D93 item 5 ruled that it gains a step-limited loop, which `task.c` drives.
+Nothing in this section is code yet.
 
 | Question | Ruling |
 |---|---|
-| Where it lives | `src/task.c`, core, beside `sched.c`; never a port (D76) |
-| Cores | one core implemented; every task's core number is 0 and the loader rejects any other (D82). Per-core scheduler with no shared state is the model (D77), unbuilt |
-| What it counts | ticks, never a clock (D83). A call is one tick; a period is a whole number of ticks; the host paces ticks against `plat_now_us()`. The HOST keeps the schedule and counts late ticks (D109) |
-| How a task becomes ready | two ways: its period has elapsed (D83), or an event it is bound to was raised (D107). An event only makes the task ready; from there it is an ordinary ready task. An event carries no data: the task reads what happened from the signal array, so a change that raised an event is visible no earlier than the next tick (D112) Either way is a RELEASE: a period release or an event release (D115 item 3) |
-| An event while its task is ready, running or paused | counted and discarded, never queued (D107; for a paused task, D111 item 3). It is never kept until resume. An event never starts a new input snapshot, so its effect on inputs is seen at the next tick |
-| Input consistency | the host copies the 256-slot array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array, so one pass sees one consistent input set (D93). Outputs reach the next tick, never a concurrent pass |
-| Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected (D92). An override forfeits the rate-monotonic bound, and the loader warns. An EVENT-triggered task has no period to derive from, so it must state its priority; an empty field is a load error that names the task (D113) Equal priorities run in TASK-TABLE order, and the loader must not reorder the table (D115 item 5) |
-| Preemption | at a **step boundary**: each task counts instructions; at the caller's quantum the scheduler switches ctx if a higher-priority task is ready (D93). Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch |
-| Event order on one step | fault, then breakpoint or pause, then preemption (D93 addendum 2): a pause is observable to a human, a preemption is not, so the visible stop wins and the preemption defers one quantum |
-| Release while still in pass | skipped, never queued and never abandoned; counted, first pass exempt (D84). Ten consecutive skips is STUCK (see the Stuck row; the host counts) |
-| One task faults | the controller stops on that tick, the faulted task and its error code are recorded, every signal goes to zero (D94, superseding D85 1-3). Faults are never isolated to one task The tick ENDS at the faulting step: no other task runs after it, the input snapshot is zeroed with the signal array, and no tidy-up pass exists (D110) |
-| What stops | a controller stop zeroes every signal through the existing fill function (D86). Zero is a **defined** value, not a proven safe one: whether it is safe belongs to the machine, and a per-signal safe value has no declaration site yet (D100) |
+| **TIME** | |
+| What the scheduler counts | ticks, never a clock (D83). One call is one tick; a period is a whole number of ticks. A microsecond clock reading is a different thing and has its own name (D115) |
+| Who paces the ticks | the HOST (D109). It keeps a scheduled start and advances it by one tick length per tick, never from "now". After a stall it emits ONE tick, jumps the schedule forward and records how many were skipped; it never replays ticks. Bare metal polls the clock, FreeRTOS uses one high-priority host task, an OS host sleeps; the algorithm is the same. Each port owes `ports/<plat>/test_late_tick.c` |
+| Two different counts | a late TICK is a host-level event, counted by the host (D109). A late RELEASE is a task-level event, skipped and counted per task (D84). Neither is replayed |
+| **READY** | |
+| How a task becomes ready | two ways, and both are a RELEASE (D115): a period release, when its period has elapsed (D83), or an event release, when an event bound to it was raised (D107). Either way the task is then an ordinary ready task |
+| What an event carries | nothing (D112). An event is a trigger only. The task reads what happened from the signal array, so a change that raised an event is visible no earlier than the next tick's snapshot, and a signal that changes twice inside one tick shows only its last value |
+| An event while its task is ready, running or paused | counted and discarded, never queued and never kept until resume (D107; for a paused task, D111 item 3) |
+| **ORDER** | |
+| Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected rather than clamped (D92). An override forfeits the rate-monotonic bound, and the loader warns |
+| Priority of an event task | stated, never derived (D113). An event-triggered task has no period to derive from, so an empty priority field is a load error that names the task. The editor may suggest a value, but it is written into the task table; the runtime holds no default |
+| Equal priorities | task-table order (D115 item 5). The task that comes first in the table runs first, however each became ready, so the loader must not reorder the table |
+| Cores | one CPU core implemented; every task's CPU core number is 0 and the loader rejects any other (D82). One scheduler per CPU core with no shared state is the model (D77), unbuilt |
+| **RUNNING** | |
+| Preemption | at a **step boundary** (D93). Each task counts instructions; at the caller's quantum N the scheduler switches to a higher-priority task that is ready. Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch. N is a number of steps and is not measured |
+| The switch | the PORT's (D103). On bare metal and in a single-threaded host it is a pointer swap; a port that runs tasks on OS threads supplies the OS call. A port may switch only at the step boundary |
+| What a running task reads | the host copies the 256-slot signal array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array (D93). So a pass never sees a half-written input. Its outputs reach the other tasks at the next tick, never during a concurrent pass |
+| What a running task writes | the live array, one signal at a time. Outputs are NOT made consistent by the snapshot: a task stopped between two output writes leaves a **partial frame** that other tasks read at the next tick (D100) |
+| Event order on one step | fault, then breakpoint or pause, then preemption (D93 addendum 2): a pause is observable by a person, a preemption is not, so the visible stop wins and the preemption waits one quantum |
+| Instruction bound | per task, per pass, supplied by the caller, and NOT reset by preemption (D108 item 1). Exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget). It is a last line against a program that never ends; the loader rejects a bound that is not larger than the quantum N (D108 item 7) |
+| Release while still in pass | skipped, never queued and never abandoned; counted, with the first pass exempt (D84). The task finishes its current pass and waits for its next release |
+| Stuck | ten consecutive period releases that find the task still in its pass (D108). The HOST counts, because judging ten periods needs time and the core reads no clock. At ten the controller stops through the fault path and names the task. Ten is the reference runtime's number, not measured here, and becomes a task-table field |
+| **STOP AND FAULT** | |
+| One task faults | the controller stops on that tick, the task and its error code are recorded, and every signal goes to zero (D94, superseding D85 items 1-3). A fault is never isolated to one task |
+| The rest of the stop tick | nothing else runs (D110). The tick ENDS at the faulting step: no other task is dispatched and a preempted task is not resumed. Then every signal AND the input snapshot go to zero, so nothing can write a pre-stop value back. No tidy-up pass exists, and that is recorded as not ruled out |
+| What zero means | a controller stop zeroes every signal through the existing fill function (D86). Zero is a **defined** value, not a proven safe one: whether it is safe belongs to the machine, and a per-signal safe value has no declaration site yet (D100) |
 | Load | zeroes every signal through `odi_hal_signal_init`, so one image starts identically everywhere (D87) |
-| First pass | no mechanism; a program marks its own first pass with a signal that starts at 0 (D88) |
-| Breakpoint | pauses the task that hit it; every other task and the tick continue (D89). Its skipped releases go to a **separate** counter, never the overrun count, and only a resume clears `pause` (D95). A pause between two output writes leaves a **partial frame** that every other task reads next tick (D100) On resume the task continues from the step where it stopped, at its own priority; what it missed while paused is counted and gone (D111). A reload clears every breakpoint, the pause flag and the counters (D111 item 5) |
-| A paused task and the schedule | It does not run, cannot preempt, and is not preempted; it re-enters the ready set only on resume (D111 item 4) |
-| Runaway pass | bounded by an instruction count supplied by the caller; the count is per task and runs across preemptions, cleared only when the pass ends (D80, D108). Exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget for this purpose) The loader rejects a bound that is not larger than the quantum N (D108 item 7) |
-| Shared signal | one writing core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair -- the core holds no lock (D78) |
-| The switch | the port's (D103). On bare metal and in a single-threaded host it is a pointer swap; a port that runs tasks on OS threads supplies the OS call. A port may switch only at a step boundary |
-| Stuck | the HOST counts each task's consecutive skipped releases; ten without a finished pass stops the controller (D108). The number is the reference runtime's, not measured here, and becomes a task-table field | 
-| The tick schedule | the HOST's (D109): it keeps a scheduled start, advances it by one tick length per tick, counts a late tick, and after a stall emits one tick and records how many were skipped. Bare metal polls, FreeRTOS uses one high-priority host task, an OS host sleeps; the algorithm is the same |
-| Two different counts | a late RELEASE is a task-level event, skipped and counted per task (D84); a late TICK is a host-level event, counted by the host (D109). Neither is replayed |
+| First pass | no mechanism; a program marks its own first pass with a signal that starts at 0 (D88). The first pass is exempt from the overrun count (D84) and from the stuck count (D108) |
+| **PAUSE AND DEBUG** | |
+| Breakpoint | pauses the task that hit it; every other task and the tick continue (D89). Its skipped releases go to a **separate** counter, never the overrun count, and only a resume clears `pause` (D95) |
+| A paused task | is out of the schedule until resumed (D111). It does not run, cannot preempt, and is not preempted. Its period releases and its events are counted and gone; none is kept until resume |
+| Resume | continues from the step where the task stopped, at its own priority, and finishes the pass it was in (D111). What it missed is not made up |
+| Reload | clears every breakpoint, the pause flag and every per-task counter (D111 item 5). A reload is a new run, and breakpoints set against the previous run are not carried over |
+| **RULES THAT HOLD EVERYWHERE** | |
+| Where the scheduler lives | `src/task.c`, in the core, beside `sched.c`; never in a port (D76). It makes no OS call |
+| Shared signal | one writing CPU core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair. The runtime core itself holds no lock (D78, D99) |
+| A native function block | has NO time bound (D114). The runtime neither measures nor interrupts one, so a block is admitted to a build by code review, and an outer watchdog is owed |
+Not measured, therefore not drawn: the quantum N (how many steps a task runs before a switch is
+allowed), the stuck threshold (ten is the reference runtime's default, D108 item 6), the late-tick
+tolerance (D109 item 3), and the instruction bound's value. All four come from the same measurement
+run. Settled and not open: priority direction (0 is highest, D92), fault escalation (a fault stops
+the controller, D94), the order among ready tasks (priority, then task-table order, D115), and what a
+task sees of another task's writes (one input snapshot per tick, D93; outputs are live and may be a
+partial frame, D100).
 
-Not ruled, therefore not drawn: the quantum N (needs measurement), whether the snapshot is per
-tick or per dispatch, and the stuck threshold (ten is the reference runtime's default, unmeasured; D108 item 6).
-Priority direction is
-settled by D92 (0 is highest); fault escalation is settled by D94 (a fault stops the controller);
-the order among ready tasks is settled by D92 and D115 (priority, then task-table order; how a task
-became ready is not a factor). What a task sees of another task's writes is no longer open either,
-but not because a pass is atomic: tasks preempt each other at a step boundary (D93, superseding
-D91), and what a pass reads is the one input snapshot taken at tick start. Outputs are not made
-consistent by that snapshot: a task paused between two output writes leaves a partial frame that
-other tasks read at the next tick (D100).
 
 ### Host event tier (D22)
 
@@ -577,13 +597,14 @@ Ruled but unbuilt, with the gap named:
   port-supplied lock.
 - **The ring record carries no task id.** D94 makes it the first thing an operator needs: a fault
   stops the whole controller, and the FAULT record names neither the task nor the tick.
-- **Not measured**: the quantum N, the stuck threshold (ten is the reference runtime's default, D108
-  item 6), and the late-tick tolerance (D109 item 3).
-- **The runtime's own time bound is unmeasured.** A partitioning OS must be told how wide the
-  runtime's window is (D102), and interpretation is ruled on the condition that the longest pass
-  fits its period on the target (D104). Both rest on the same measurement: the per-task maximum
-  instruction count, plus the cycles per instruction on the target. Unlock: the first `task.c`
-  measurement run.
+- **Not measured.** Four numbers wait on one measurement run: the quantum N (how many steps before a
+  switch is allowed), the stuck threshold (ten is the reference runtime's default, D108 item 6), the
+  late-tick tolerance (D109 item 3), and the instruction bound's value. The same run settles two
+  conditions: what the runtime owes a partitioning OS, the width of its window (D102), and whether
+  interpretation is fast enough for a target, which D104 rules on the condition that the longest
+  pass of the slowest task fits its period. Unlock (D114 item 6): `src/task.c` exists and a recorded
+  run on the Linux host reports, for the g001 and g003 goldens, the per-task maximum instruction
+  count, the quantum N and the cycles per instruction, with the output kept under `tests/perf/`.
 - **Undesigned, each with its trigger.** The native function block interface (D106): C signature,
   state layout, the build's list of linked blocks; unlock, the first real native block. Event
   bindings in the task table (D107): how a task names its releasing event; settles with D79 step
