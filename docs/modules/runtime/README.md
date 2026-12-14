@@ -69,6 +69,7 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | IEC 61131-3 alignment | Where the user sees it: languages, the configuration hierarchy, cyclic and event tasks, monitor and force. Not the execution model (D104), scheduling (D103) or partitioning (D102). No conformance claim | D105 |
 | Native code | Only as a function block linked at build time, used like a timer; one block may have an interpreted and a native implementation. A native block is trusted code | D106 |
 | One task faults | The controller stops, the faulted task and its code are recorded, all signals zero | D94 (supersedes D85 1-3) |
+| The rest of the stop tick | Nothing else runs: the tick ends at the faulting step, every signal and the input snapshot go to zero, and no tidy-up pass exists | D110 |
 | Stop outputs | Controller stop zeroes all; zero is defined, not proven safe | D86, D100 |
 | Paused task's outputs | May be a **partial frame** if the pause lands between two writes | D100 |
 | Signal values at load | Zeroed through `odi_hal_signal_init` | D87 |

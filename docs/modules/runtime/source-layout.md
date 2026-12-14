@@ -198,7 +198,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D109, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D110, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
@@ -215,6 +215,9 @@ a core edit (the QP/C lesson).
   is exempt. Ten is the reference runtime's number, not measured here, and becomes a task-table
   field (D79 step 2). The loader rejects an instruction bound that is not larger than the quantum N
   (D108 item 7).
+- **A stop ends the tick** (D110): when a task faults, the tick ends at that step. No other task is
+  dispatched, a preempted task is not resumed, and there is no tidy-up pass. Every signal and the
+  input snapshot then go to zero, so nothing can write a pre-stop value back.
 - **Preemption at a step boundary** (D93, superseding D91 item 1): each task counts instructions;
   at the caller's quantum the scheduler switches which `odi_vm_ctx` the next `odi_vm_step` gets.
   No assembly and no stack switch, because the VM keeps all its state in the ctx (`vm.c` has no
