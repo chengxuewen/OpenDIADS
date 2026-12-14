@@ -170,6 +170,180 @@ a testable property, closing the roadmap risk "if the simulator ever gets its ow
 the tagline becomes marketing".
 ```
 
+## Architecture after D102-D107
+
+Three views of the same system. What each box is allowed to do is fixed by the ruling named in it;
+the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
+NOT BUILT or NOT WRITTEN is a ruling waiting for code.
+
+### The stack: who owns what
+
+```
++=======================================  1. USER LEVEL  ========================================+
+|   USER LEVEL -- interpreted bytecode (D104). What the user writes and sees follows IEC         |
+|   61131-3 (D105).                                                                              |
+|   configuration > resource > task > program, written in the five IEC languages.                |
+|   Logic that still changes lives here. One image runs on bare metal, SylixOS and Linux,        |
+|   with no toolchain on the device. A faulty program is bounded: the bytecode has no memory     |
+|   instruction and the loader range-checks every index.                                         |
+|                                                                                                |
+|   A task becomes ready two ways (D83, D107):                                                   |
+|     cyclic task -- its period, a whole number of ticks, has elapsed                            |
+|     event task -- an event it is bound to was raised; a task TYPE beside the cyclic one        |
+|   In both cases the task is then an ordinary ready task. What raises an event is the host's    |
+|   business.                                                                                    |
++================================================================================================+
+          |
+          v
++=========================  2. ENVIRONMENT LEVEL -- the runtime proper  =========================+
+|   ENVIRONMENT LEVEL -- C compiled into the runtime (D106). Tailored by LINKING, see diagram    |
+|   3 (D41).                                                                                     |
+|                                                                                                |
+|   +---------------+  +----------------+  +------------+  +-----------------+                   |
+|   | task.c        |  | sched.c        |  | vm.c       |  | ring.c          |                   |
+|   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
+|   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
+|   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
+|   | (D76-D107)    |  | bound (D80)    |  |            |  |                 |                   |
+|   | not written   |  | written        |  | written    |  | written         |                   |
+|   +---------------+  +----------------+  +------------+  +-----------------+                   |
+|                                                                                                |
+|   +--------------------------------+   +-----------------------------------------------+       |
+|   | STANDARD FUNCTION BLOCKS (D18) |   | NATIVE FUNCTION BLOCKS (D106)                 |       |
+|   | timers, counters, edges        |   | algorithms written in C and compiled in       |       |
+|   | native instructions, v2        |   | used exactly like a standard block            |       |
+|   | ruled, not built               |   | one block may ALSO exist as interpreted code  |       |
+|   | trusted code                   |   | the build picks; the program does not change  |       |
+|   |                                |   | trusted code; interface not designed yet      |       |
+|   +--------------------------------+   +-----------------------------------------------+       |
+|                                                                                                |
+|   +---------------+                                                                            |
+|   | hal.c         |  the signal array: the ONE place where two tasks exchange values           |
+|   +---------------+                                                                            |
+|                                                                                                |
+|   trusted code = it can reach any memory. The bound D104 gives covers interpreted code ONLY    |
+|   (D106 item 6).                                                                               |
++================================================================================================+
+          |
+          v
++==========================================  3. PORT  ===========================================+
+|   PORT -- one per platform, chosen at build time (D24, D75). This is THE SEAM (D103):          |
+|   task.c decides WHO runs on every platform; the port decides HOW execution moves to it.       |
+|                                                                                                |
+|   every port supplies:  plat_init   plat_now_us   the signal array   the signal count          |
+|                         an optional protection pair (D78)   and the task SWITCH                |
+|                                                                                                |
+|   the switch:  bare metal or a single-threaded host: choose another ctx -- a pointer, no       |
+|   assembly                                                                                     |
+|                an OS-backed port: may use an OS call -- chosen per target by measurement       |
+|                a port may switch ONLY at a step boundary (D103 item 6)                         |
+|                                                                                                |
+|   arm-cm/none/gnu  bare metal, written     linux     written      win32     README only        |
+|   freertos         README only            macos     README only                                |
+|   sylixos          DEFINED, NOT WRITTEN   zephyr    defined, not written                       |
++================================================================================================+
+          |
+          v
++=====================================  4. BELOW THE LINE  ======================================+
+|   OPERATING SYSTEM, or bare-metal start-up. NOT this runtime's business (D102).                |
+|                                                                                                |
+|   SylixOS   Linux   FreeRTOS   Windows   macOS   none (bare metal)                             |
+|                                                                                                |
+|   the OS owns:  time and space partitioning  |  which core the runtime gets  |  memory         |
+|   protection                                                                                   |
+|   a partitioning OS (Matrix653, VxWorks 653 class) hands the runtime a time window; inside     |
+|   that                                                                                         |
+|   window task.c schedules the tasks. The runtime owes such an OS a bound on its own            |
+|   execution                                                                                    |
+|   time. That bound is NOT measured yet.                                                        |
++================================================================================================+
+```
+
+### One tick in the runtime
+
+```
++==================== ONE TICK IN THE RUNTIME (ruled; task.c is not written) ====================+
+|     TICK STARTS   the host paces ticks against plat_now_us(); the core reads no clock (D83)    |
+|     |                                                                                          |
+|     v                                                                                          |
+|     1.  copy physical inputs into the signal array     NOT BUILT: the I/O image (D105 item 3)  |
+|     2.  copy the signal array into the input snapshot    ONE snapshot per tick (D93 item 3)    |
+|     |                                                                                          |
+|     v                                                                                          |
+|     +--------------------------------------------+                                             |
+|     | task.c : what happens in one tick          |<-- events the host raised since              
+|     | mark tasks ready:                          |                                             |
+|     |   period elapsed               (D83)       |                                             |
+|     |   bound event raised           (D107)      |   an event against a task that              |
+|     |                                            |   is ready or RUNNING is counted            |
+|     |                                            |   and DISCARDED, never queued               |
+|     |                                            |   (D84's rule)                              |
+|     | while a task is ready:                     |                                             |
+|     |   take the highest priority                |   (D92; equal priorities by                 |
+|     |                                            |    insertion order, D22; how a              |
+|     |                                            |    task became ready is no                  |
+|     |                                            |    factor, D107)                            |
+|     |   SWITCH to it      the PORT supplies this |--> bare metal: a pointer swap               |
+|     |                        (D103)              |    OS port:   an OS call                    |
+|     |   run it N steps at a time                 |   N is the quantum; NOT measured            |
+|     |     at every STEP BOUNDARY:                |                                             |
+|     |       fault  -> STOP the controller (D94)  |   every signal goes to 0 (D86):             |
+|     |                                            |   a defined value, not a proven             |
+|     |                                            |   safe one (D100)                           |
+|     |       paused -> hold this task             |   its outputs may be a PARTIAL              |
+|     |                                            |   frame (D100)                              |
+|     | higher-priority task ready -> preempt      |   (D93)                                      
+|     | pass finished -> wait for the next release |                                              
+|     +--------------------------------------------+                                             |
+|     |                                                                                          |
+|     v                                                                                          |
+|     3.  copy the signal array out to physical outputs     NOT BUILT (D105 item 3)              |
+|     |                                                                                          |
+|     v                                                                                          |
+|     TICK ENDS                                                                                  |
+|                                                                                                |
+|     a release that finds its task still running is SKIPPED and counted (D84).                  |
+|     Outputs go to the LIVE array while a task runs; other tasks see them at the next           |
+|     tick's snapshot, so no pass reads a half-written input (D93).                              |
++================================================================================================+
+```
+
+### Tailoring: what a build links
+
+```
++===========================  TAILORING (D41, with task.c and D106)  ============================+
+|   Tailoring is a decision about what to LINK when the runtime is built (D41).                  |
+|   No #ifdef inside the core. No loading at run time. Declared once in platform.yaml;           |
+|   the build consumes that declaration.                                                         |
+|                                                                                                |
+|   +===========================================================================+                |
+|   | ALWAYS LINKED  --  the smallest runtime                                   |                |
+|   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
+|   +---------------------------------------------------------------------------+                |
+|   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
+|   |   task.c     periods, priorities, events       (D76-D107)   not written |                |
+|   |                 nothing of it exists unless it is linked                  |                |
+|   +---------------------------------------------------------------------------+                |
+|   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
+|   |   ring.c        the diagnostic record ring (D35)                          |                |
+|   |                 a build without it pays nothing                           |                |
+|   +---------------------------------------------------------------------------+                |
+|   | LINK WHEN THE PROJECT USES THEM  --  function blocks                      |                |
+|   |   standard blocks   timers, counters, edges     D18, v2, not built        |                |
+|   |   native blocks     C algorithms, linked in     D106, interface not set   |                |
+|   |   a program that uses a block this build did not link is REFUSED AT LOAD  |                |
+|   +===========================================================================+                |
+|   | AROUND the runtime, on the host side  --  never inside the core           |                |
+|   |   protocols   Modbus, HART, CAN, PROFINET, Ethernet                       |                |
+|   |   services    motion (cnc), transport (amw), mapping (map), 61499 FB (fb) |                |
+|   |               linked per tier, as the whitepaper's 4.1 library table does |                |
+|   +===========================================================================+                |
+|                                                                                                |
+|   Result: a small controller links the smallest runtime; a CNC controller links the motion     |
+|   service; a debug build links the ring. The core source is the same file in every case.       |
++================================================================================================+
+```
+
 The port is an include shim, never a core fork (the QP/C lesson, qpc.md section 4).
 
 ## 61499 execution model (D25)
