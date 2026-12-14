@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D108: a task's instruction bound counts across preemptions; ten periods without a finished pass is stuck, and the host counts (2026-12-14)
 - D107: an event-triggered task is a task type beside the cyclic one; an event makes a task ready and priority alone orders ready tasks (2026-12-14)
 - D106: two levels, interpreted user code and a native environment; native code enters only as a build-time-linked function block, swappable with an interpreted one (2026-12-14)
 - D105: align with IEC 61131-3 where the user sees it, not in how a program executes; I/O image and event tasks are the open gaps (2026-12-14)

@@ -25,20 +25,19 @@ published by activation. Ten gate legs registered (`scripts/gate-p1-batches.sh`,
 `check.sh`); each carries a named sabotage. Three DAG nodes added that the first draft assumed:
 the C89 compile+link (P1-2), the D35 ring (P1-6), and the `opendiads run` producer (P1-7).
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
-RTE task scheduling: **ruled, not built** (D76-D107). `src/task.c` is a core file that counts ticks,
+RTE task scheduling: **ruled, not built** (D76-D108). `src/task.c` is a core file that counts ticks,
 never reads a clock (D83). Tasks preempt at a step boundary and each tick gets one input snapshot
 (D93); priority derives from the period, 0 highest (D92); one core (D82); a late release is skipped
-and counted (D84); a fault stops the controller (D94). D102 leaves partitioning to the OS; D103
-splits the scheduler (`task.c` decides who runs, a port supplies the switch, which defines a SylixOS
-port); D104 rules bytecode interpretation; D105 aligns with IEC 61131-3 only where the user sees it;
-D106 adds a native level (C function blocks linked at build time, swappable with interpreted ones,
-trusted code); D107 adds the event-triggered task (an event makes a task ready; priority alone
-orders ready tasks). Five defects in committed code stay open: the pass watchdog cannot fire,
+and counted (D84), a fault stops the controller (D94). D102: partitioning is the OS's; D103 splits
+the scheduler (`task.c` decides who runs, a port supplies the switch, which defines a SylixOS port);
+D104 rules bytecode interpretation; D105 aligns with IEC 61131-3 only where the user sees it; D106
+adds native function blocks linked at build time (trusted code); D107 adds the event-triggered task;
+D108 makes the instruction bound per task across preemptions; ten periods without a finished pass is
+stuck (the host counts). Five defects in committed code stay open: the pass watchdog cannot fire,
 `sched.c:23` clears `pause` every pass, the register block is never zeroed at load, the bare-metal
 vector table has two entries, and the clock jumps about 233 ms across a counter wrap. Ports follow
-D75. Unmeasured or unbuilt: the quantum value, per-task recovery, the SylixOS switch shape,
-interpretation fitness on a target, the I/O image, event bindings in the task table, the native
-function block interface.
+D75. Unmeasured or unbuilt: the quantum value, the stuck threshold, per-task recovery, the SylixOS
+switch shape, interpretation fitness, the I/O image, event bindings, the native block interface.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
 Current execution plan: `docs/plans/sim-plant-steel/PLAN.md` — Track A landed, Track B landed

@@ -56,7 +56,7 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Task to core | One core per task at configuration time; one scheduler per core | D77, narrowed by D82 |
 | Shared signal writes | One writing core by default, rejected at load; protection from the port only | D78 |
 | Task table | Part of the image, validated with the code; in-memory table first | D79 |
-| Runaway pass | Instruction count supplied by the caller, not a time budget | D80 (amends D27) |
+| Runaway pass | Instruction count supplied by the caller, not a time budget; the count is per task and survives preemption. Ten releases without a finished pass is stuck; the host counts | D80 (amends D27), D108 |
 | Preemption | At a step boundary: instruction counting, ctx switch at the quantum | D93 (supersedes D91 item 1) |
 | Input consistency | Per-tick read-only snapshot; a pass reads inputs, writes live outputs | D93 |
 | Time/space partitioning | Not this runtime's: an operating-system property (Matrix653, VxWorks 653). The runtime owes a partitioning OS a time bound, not measured yet | D102 (supersedes D93 item 8, D98 items 1-2) |
