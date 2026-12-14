@@ -41,7 +41,7 @@ Reference-ported docs are architecture **reference material**, not OpenDIADS des
 OpenDIADS runtime is the freestanding C89 core + platform shims + host personas (D24);
 reference stacks (hal/ middleware, compiler/ HalProgram IR, runtime/ edge-plane designs) map
 onto that matrix per each directory's README placement table. Local rulings live in
-`.agents/memorys/decisions.md` (D1-D90); reference D-ids inside ported prose are
+`.agents/memorys/decisions.md`; reference D-ids inside ported prose are
 provenance pointers, never local rulings.
 
 ## Authority

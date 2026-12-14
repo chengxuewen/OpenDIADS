@@ -53,7 +53,7 @@ are generated from `.agents/`. Edit the source under `.agents/`, then `agents sy
 
 ```bash
 # Check: generated layers match the source
-bash scripts/agents/agents-cli.py check
+python3 scripts/agents/agents-cli.py check
 ```
 
 ## C5: "A claim names its evidence"

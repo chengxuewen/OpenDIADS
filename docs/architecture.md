@@ -366,7 +366,7 @@ not. **DEFECT**: code is committed and known to be wrong. **MISSING**: neither a
 DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 
 ```
-+========================= RTE FEATURES: built, ruled, missing (RTE at e18a967) =========================+
++========================= RTE FEATURES: built, ruled, missing (RTE at eba198e) =========================+
 +==================  EXECUTION  ===================+  +========  SCHEDULING: task.c not written  ========+
 | interpret bytecode       BUILT    D104           |  | several tasks, periods  RULED   D79              |
 | one image, every platform        D24, D62        |  | preempt at step boundary RULED  D93              |

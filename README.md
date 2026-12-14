@@ -21,7 +21,7 @@ Peers: CODESYS, TwinCAT, Rockwell Studio 5000, Eclipse 4diac (IEC 61499).
 | Project | Role | Language |
 |---|---|---|
 | **OpenDIADS** (this repo) | Rust toolchain + host extensions | Rust |
-| **OpenDIADS-RTE** | C89 runtime core (GJB 5369 + MISRA C:2004) | C89 |
+| **OpenDIADS-RTE** | C89 runtime core; written to a machine-checked GJB/MISRA subset, no conformance claim (D55) | C89 |
 | **ModuKit** | Plugin host -- how modules run | Rust |
 | **OmniLet** | Multi-end light-app container -- HMI | Rust + TypeScript |
 | **MediaServo** | Real-time media platform | Rust |
@@ -30,9 +30,10 @@ Family projects live under `3rdparty/` as manually-wired submodules.
 
 ## Status
 
-Pre-product: the agent-governance layer is the first landed asset. Product code has not started.
-See `.agents/memorys/status.md` (loaded every turn) and the plan of record
-`docs/plans/agent-governance-port/PLAN.md`.
+Early product: the C89 runtime core runs one program on x86 and on a Cortex-M3 under Renode, and
+the Rust toolchain has a working ST-to-bytecode path with a simulator and a DAP debugger
+(eight crates). The task scheduler is ruled (D76-D128) and not yet written. See
+`.agents/memorys/status.md` (loaded every turn) for the present state.
 
 ## Getting started
 

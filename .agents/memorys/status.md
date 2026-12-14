@@ -16,10 +16,10 @@
 
 ## Phase
 
-Agent-governance port: **P1 skeleton + P2 core landed** (product code not started).
-RTE Phase 1: **P0 vertical slice COMPLETE (2026-12-10)** — T3-T13 done; submodule wired
-@ 083934e, P0-1..P0-6 landed as six subrepo commits (2ee52c3..b554450); the subrepo's own
-`bash check.sh` is ok=9 fail=0 bare and ok=11 fail=0 under the pixi `cxx-spike` environment.
+Agent-governance port: **P1 skeleton + P2 core landed**.
+RTE Phase 1: **P0 vertical slice COMPLETE (2026-12-10)** — T3-T13 done; submodule wired,
+pinned at eba198e; the subrepo's own `bash check.sh` is ok=14 fail=0 bare (leg 4, the C++
+header check, needs the pixi `cxx-spike` environment).
 P1: **all gateable batches landed** (D54): P1-0 · scaffold · P1-1..P1-7 · P1-8a · P1-9a. Only the two manual legs (P1-8b deploy, P1-9b Modbus) remain, both human-in-the-loop by decision — clang+libclang in `ffi-spike`, LIBCLANG_PATH
 published by activation. Ten gate legs registered (`scripts/gate-p1-batches.sh`, wired into
 `check.sh`); each carries a named sabotage. Three DAG nodes added that the first draft assumed:
@@ -68,8 +68,6 @@ Decisions D1-D128 are in `.agents/memorys/decisions.md` (D101 was never minted).
 |---|---|---|
 | instructions parse | `python3 -m json.tool .opencode/opencode.json > /dev/null` | pass (2026-12-08) |
 | agents sync idempotent | `python3 scripts/agents/agents-cli.py sync` x2 | pass (2nd run: no change) (2026-12-08) |
-| cargo leg skip | `bash scripts/check.sh cargo-check` | skip (no crates) (2026-12-08) |
-| cargo leg lock | `OPENDIADS_TOOLCHAIN=pixi bash scripts/check.sh cargo-check` (crate present) | fail red observed, then skip (2026-12-08) |
 | pixi provisioned | `./bootstrap.sh` (auto) | pixi 0.78.0 installed, env resolved (2026-12-08) |
 | mcp setup live | `./opendiads.sh mcp setup` | exit 0, installed to local prefix (2026-12-08) |
 | mcp index live | `./opendiads.sh mcp index` | exit 0, 124 nodes / 222 edges (2026-12-08) |
@@ -78,25 +76,25 @@ Decisions D1-D128 are in `.agents/memorys/decisions.md` (D101 was never minted).
 | serena env | `pixi install -e serena` | installed (python 3.13 + serena-agent 2.1.0) (2026-12-08) |
 | MCP flat-shape key | `mcp{}` uses `enabled` (not `disabled`) | all 4 uniform; websearch `enabled:false` (2026-12-08) |
 | generator tests | `python3 scripts/agents/test_agents.py` | 4 tests pass; sabotage -> 2 red (2026-12-08) |
-| skill-lint | `python3 scripts/agents/skills-links.py check` | 29 skills, 0 finding (2026-12-09) |
+| skill-lint | `python3 scripts/agents/skills-links.py check` | 33 skills, 0 finding (2026-12-14) |
 | entry contract | `bash scripts/check-entry.sh` | pass; bad-mode + native-forward + pixi-required negatives observed red (2026-12-08) |
 | manifest discipline | `python3 scripts/agents/check-manifest.py` | pass, red observed on pixi drift + per-crate version (2026-12-08) |
 
 | agent-lint | `python3 scripts/agents/agent-lint.py` | 9 roles, teams ok, 0 finding (2026-12-08) |
 | MCP full-rewrite negative | ghost server inject -> check red -> sync -> green | pass (2026-12-08) |
-| full local gate | `bash scripts/check.sh` | pass ok=12 skip=4 fail=0 (16 legs; doc-recon leg live-caught 3 stragglers at first run, 2026-12-10) |
+| full local gate | `bash scripts/check.sh` | pass ok=36 skip=1 fail=0 (37 legs, 2026-12-14); the skip is commit-shape, which the git hook runs |
 
 ## Open items
 
 - ~~RTE submodule not wired~~ RESOLVED 2026-12-10 (D53 skeleton, pinned; PIT-3 residue cleaned).
-- **Five defects in committed RTE code**, listed under Phase. The first is that `src/sched.c` still
-  compares a time budget, not the instruction count D80 rules (on Linux that time bound can fire;
-  on bare metal the clock itself is wrong, PIT-12); the second is the bare-metal clock.
+- **Three defects in committed RTE code**, listed under Phase: `src/sched.c` still compares a time
+  budget, not the instruction count D80 rules; `sched.c:23` clears `pause` every pass; the register
+  block is not zeroed at load. D127 closed the bare-metal clock and the vector table.
 - ~~D36 versus the code~~ RESOLVED by D96: a pause takes effect at the next step boundary, which is
   what `src/vm.c:280,293` already did. D36's pass-boundary sentence is withdrawn because D93 made
   the input atomic, so a mid-pass stop tears nothing.
-- **Gaps D85/D87 name**: the ring record carries no task id; the caller-provided register block
-  is not zeroed at load. Both are recorded as requirements, neither is implemented.
+- **Gaps D94/D87/D99 name**: the ring record carries no task id (D94 makes it the first thing an
+  operator needs); the caller-provided register block is not zeroed at load (D99 item 4).
 - Deferred with an unlock condition (backlog): image format v2 (task-table layout, checksum
   coverage, full load rules), multi-core mechanics, IEC configuration-level completion, and
   retained variables (D90).
