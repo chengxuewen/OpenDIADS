@@ -25,18 +25,20 @@ published by activation. Ten gate legs registered (`scripts/gate-p1-batches.sh`,
 `check.sh`); each carries a named sabotage. Three DAG nodes added that the first draft assumed:
 the C89 compile+link (P1-2), the D35 ring (P1-6), and the `opendiads run` producer (P1-7).
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
-RTE task scheduling: **ruled, not built** (D76-D93) — `src/task.c` is a core file of its own,
+RTE task scheduling: **ruled, not built** (D76-D103) — `src/task.c` is a core file of its own,
 tick-counted rather than clock-read (D83). Tasks preempt each other at a step boundary, and the
 host snapshots the signal array each tick so every pass reads one consistent input set (D93,
 superseding the non-preemptive D91). Priority is derived from the period unless a task overrides
 it, 0 highest (D92). One core (D82); a late release is skipped and counted (D84); a fault stops the
-whole controller and zeroes every signal (D94, superseding D85's per-task scope). Partitioning is
-deferred: the only steel target is a Cortex-M3 with no MPU. Two defects in committed code stay
+whole controller and zeroes every signal (D94, superseding D85's per-task scope). Partitioning is the
+operating system's, never this runtime's (D102). Five defects in committed code stay
 open: the pass watchdog cannot fire on any host, `sched.c:23` clears `pause` at every pass
 boundary against D89 item 1, the register block is never zeroed at load, the bare-metal vector table
 has two entries so a HardFault jumps into `.text`, and the clock jumps about 233 ms whenever a read
-straddles a counter wrap. Ports follow D75 (`ports/arm-cm/none/gnu/` for bare metal). Rulings still owed:
-the quantum value (needs measurement) and per-task recovery.
+straddles a counter wrap. Ports follow D75 (`ports/arm-cm/none/gnu/` for bare metal). D103 splits
+the scheduler: `task.c` decides who runs, a port supplies the switch, which defines a SylixOS port.
+Rulings still owed: the quantum value (needs measurement), per-task recovery, and the SylixOS switch
+shape (needs a target).
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
 Current execution plan: `docs/plans/sim-plant-steel/PLAN.md` — Track A landed, Track B landed

@@ -184,9 +184,13 @@ because their platform API has already decided architecture and compiler.
 
 The contract (`include/opendiads_plat.h`) is four required functions — `plat_init`,
 `plat_now_us`, `plat_signal_array`, `plat_signal_count` -- plus an optional critical-section
-pair that no port supplies yet (D78). A shim supplies the platform, never a scheduler: the
-pass scheduler is core code in `src/sched.c`, which is why the bare-metal second level is
-`none` and not a kernel name.
+pair that no port supplies yet (D78). A shim supplies no scheduling POLICY: which task runs next
+is decided in core code (`src/sched.c` for one pass, `src/task.c` for many tasks). A port MAY
+supply the task SWITCH -- how execution moves from one task to another -- because that differs by
+platform (D103). That is still why the bare-metal second level is `none` and not a kernel name.
+The `sylixos` port is defined by the same seam (D103): four shim functions plus the switch. Which
+switch shape it uses, one OS thread for the whole runtime or one per task, is decided by
+measurement when a SylixOS target exists.
 
 The build selects the shim at compile time; the core sources never see a platform branch and
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never

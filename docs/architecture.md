@@ -273,7 +273,9 @@ task faulted is the first thing an operator needs.
 - **Not ruled at all**: the value of the quantum, and how "stuck" is distinguished from "slow" (the
   reference uses ten of the task's own periods; this runtime has no such notion). Tie-break is settled by D22; priority direction by D92; fault
   handling by D94.
-- **Partitioning is deferred, not designed**: the only steel target is a Cortex-M3 with no MPU
-  (`renode/steel_run.resc:12`), so space partitioning has no hardware; time partitioning also needs
-  a clock-reading scheduler, against D83 (D93 item 8).
+- **Partitioning is the operating system's, not this runtime's** (D102, closing D93 item 8): space
+  partitioning needs an MPU and the privilege to program it, time partitioning needs a clock-reading
+  scheduler; the core has neither on purpose (D24, D83). A partitioning deployment runs this runtime
+  as one process and lets `src/task.c` schedule inside the window. What the runtime owes such an OS
+  is a bound on its own execution time, which is not measured yet (unlock: the first `task.c` run).
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

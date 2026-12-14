@@ -90,6 +90,8 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D103: task.c decides who runs; how a task is switched to is the port's; a SylixOS port fits behind that seam (2026-12-14)
+- D102: partitioning belongs to the operating system, never to this runtime; the runtime owes a partitioning OS a time bound (2026-12-14)
 - D100: a pause can hold a half-written frame; zero is defined, not proven safe; trust boundary declared (2026-12-11)
 - D99: no-lock covers the signal path only; the ring, pause flag and register block get rules (2026-12-11)
 - D98: partitioning unlocks on two independent capabilities, MPU for space and a clock-reading scheduler for time (2026-12-11)

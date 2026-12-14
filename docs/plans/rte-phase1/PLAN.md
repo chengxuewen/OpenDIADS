@@ -213,8 +213,7 @@ MC/DC) + the licensing question handed to the P2-opening adjudication (D52).
 | MISRA/GJB commercial toolchain | R-11 produces feasibility evidence, not a compliance gate. |
 | Install / package config (`find_package`, `FetchContent`) | R-9: no consumer in Phase 1. |
 | Image format v2: task-table byte layout, checksum coverage, full load rules | D79 lands the table in two steps; the byte layout follows the in-memory table. Unlock: the scheduler's first step runs. |
-| Space partitioning (D98) | Unlocks on a target whose MPU can isolate signal-array regions. An MPU alone suffices because we would partition our own tasks, not foreign code -- unlike Matrix653 or VxWorks 653. The steel target is a Cortex-M3 with no MPU. |
-| Time partitioning (D98) | Unlocks on a scheduler allowed to read a clock. That is the real blocker and it is self-inflicted: D83 item 1 forbids the scheduler any clock call. Buying a hypervisor would not fix it. |
+| Runtime time bound for a partitioning OS (D102) | Partitioning is the operating system's; this runtime never builds it (supersedes the two D98 rows). What the runtime owes an OS that hands out time windows is a bound: the per-task maximum instruction count. Not measured. Unlock: the first measurement run of `src/task.c`, alongside the quantum measurement. |
 | Per-signal safe value + read-back (D100) | D86's zero is defined, not proven safe; the reference requires a predefined per-signal fail-safe value, read-back verification and a per-cycle watchdog (`docs/reference/hollysys.md:655-662`). Needs a declaration site, which is image format v2 work. |
 | Debug audit trail (D100) | D37 promises force/write operations are audit-logged; `grep -rn audit crates/` returns nothing. Requirement stands, implementation absent. |
 | Transport trust boundary (D100) | The debug face is same-trust-domain by declaration. The moment a transport or network face is added, authentication must be revisited. |

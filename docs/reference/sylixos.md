@@ -105,13 +105,17 @@ band reserved for the scheduler itself.
 
 ### 3.2 Time slice and policy
 
-- `LW_CFG_SLICE_DEFAULT` is **10 ticks** (`config/kernel/kernel_cfg.h:109`).
+- `LW_CFG_SLICE_DEFAULT` is **10 ticks** (`config/kernel/kernel_cfg.h:112`).
 - Preemption is implied by the candidate table: the bitmap lookup runs on every
   ready-set change, and the IPI path exists precisely so one core can tell another that a
   higher-priority thread became ready.
-- `include/sched_rms.h` exists but is a **thin forwarder** to `posix/include/px_sched_rms.h`;
-  rate-monotonic scheduling is therefore a POSIX-conformance surface rather than a separate
-  kernel scheduler. **The RMS policy body was not read** — see §8.
+- Rate-monotonic scheduling exists at **two levels**, and the POSIX one was read: a kernel RMS
+  object (`kernel/interface/RmsCreate.c`, `API_RmsCreate`, gated by `LW_CFG_RMS_EN`) and a POSIX
+  helper (`posix/sched/sched_rms.c`, `sched_rms_init` / `sched_rms_period`). The helper sets the
+  thread to FIFO policy only (`sched_rms.c:47`); `sched_rms_period` reads `CLOCK_MONOTONIC`, sleeps
+  the remainder of a fixed-period budget and returns `EOVERFLOW` when the body overran its period
+  (`sched_rms.c:91-124`). It converts nothing into a priority; the caller assigns priorities that
+  match periods. The kernel object's own body (`_RmsLib.c`) was **not** read.
 
 ### 3.3 What the kernel provides around the scheduler
 
@@ -206,7 +210,7 @@ moment a global ready set appears, the snapshot's "no lock in the core" property
 | Matrix653's partition-scheduling algorithm | **Not read.** Only its existence and product name were confirmed from the vendor site. |
 | The open-source licence text and its exact terms | **Not read.** The archive carries terms; they were not opened. |
 | Certification level (SIL/ASIL/DO-178C DAL) and certificate numbers | **Not verified.** Only that a certified edition is sold. |
-| `px_sched_rms.h` body — how RMS is actually implemented | **Not read.** `sched_rms.h` is a forwarder; the POSIX body was not opened. |
+| `_RmsLib.c` body — how the kernel RMS object schedules | **Not read.** The POSIX helper `sched_rms.c` was read (section 3.2); the kernel object's own body was not. |
 | Real-time figures (latency, jitter, context-switch cost) | **Not measured and not quoted.** No benchmark was run and no vendor number was copied. |
 | Whether newer versions add partitioning to SylixOS itself | **Not checked.** Only v1.8.3 was read. |
 | The documentation site's prose | **Not readable statically.** `wiki.sylixos.com` and the vendor product pages render their body with JavaScript; the archive and the code were used instead. |
@@ -223,7 +227,7 @@ Three of its choices corroborate rulings we made on thinner evidence:
 1. **0 is the highest priority number** (`k_priority.h`, `k_internal.h:487`) — D92's
    direction is the industry direction, not a local convention.
 2. **Its time slice is a DURATION, and ours is a COUNT.** `LW_CFG_SLICE_DEFAULT` is 10
-   **ticks** (`kernel_cfg.h:109`). D93's quantum is a number of **instructions**, because D83
+   **ticks** (`kernel_cfg.h:112`). D93's quantum is a number of **instructions**, because D83
    forbids the scheduler a clock ("a count is not a duration", D80 item 2). The number 10
    therefore does **not** transfer: SylixOS can convert duration to a scheduling decision
    because it owns a tick interrupt; our core cannot. Do not paste 10 into an instruction
