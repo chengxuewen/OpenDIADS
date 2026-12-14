@@ -774,6 +774,14 @@ items other than QP/C are from model knowledge, not re-verified online this sess
 **Impact**: architecture.md gains a platform-matrix section; runtime/source-layout.md
 lists the shim files; donor hal/compiler stacks are scoped as reference for the Linux
 persona only. M6 (Windows/Mac absent from architecture docs) closed by this ruling.
+**Evidence note (2026-12-14, appended by the doc audit; the text above is unchanged)**: the
+sentence "Cross-platform equivalence is proven by cross-target goldens (R-5)" named a plan item,
+not a test, and on the date of this entry no cross-target test existed. The evidence today is
+`scripts/gate-p2-exit.sh` (C and Rust reach the same signal state from one image; observed green
+2026-12-14, 7 comparisons) and `ports/arm-cm/none/gnu/run_steel.sh` in the sub-repo (the same image
+on a Cortex-M3 under Renode; observed green 2026-12-14 for g003). Both postdate this entry: the
+claim was a requirement when written and is a result now.
+
 
 ## D25: 61499 ECC execution — compiled into the instruction stream, host routes events (2026-12-09)
 **Status**: accepted (maintainer-ratified, adjudication M5 = A).
@@ -2243,6 +2251,15 @@ on machine load. Instruction-count timing (B) would tie plant and timer behaviou
 of executed instructions, which has no physical meaning once timers arrive in v2.
 **Impact**: the simulator gains a virtual clock and one `sim.yaml` setting. The core, the
 frozen header and the published crates are unchanged. Rollback: remove the clock.
+
+    **Evidence note (2026-12-14, appended by the doc audit; the text above is unchanged)**: the
+    sentence "The watchdog stays covered by the tests that supply time values directly" named no
+    test, and on 2026-12-14 a search of `3rdparty/OpenDIADS-RTE/tests/`, `ports/linux/` and every
+    `crates/*/tests/` found no test that produces `ODI_BC_ERR_WATCHDOG`: the goldens pass a budget
+    they never exceed, and `ports/linux/test_plat.c` exercises the clock, not the watchdog. The
+    claim was not true when written. The single-pass watchdog of D27 has no test, and one is owed
+    with the D80 instruction bound that replaces it: a pass that exceeds its bound must be observed
+    to stop with the bound's error code, red once before it is trusted.
 
 
 ## D70: No simulator interface now -- the interface belongs to Studio; the DAP transport gap is registered, not built (2026-12-11)
