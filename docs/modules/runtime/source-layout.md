@@ -121,17 +121,20 @@ silent ignore.
   cadence; the compiler symbol table (variable -> register/signal, the DWARF split) is
   the single source for variable access -- the IDE asks by name, the adapter resolves
   the index.
-- **Forcing (IEC force)**: the host pins a signal by writing the array in the
-  between-passes load phase (V5/D28); force wins over the physical input, applied by the
-  binding layer's load step (a per-signal force bit is the V5 shape itself). Force/write
-  operations are audit-logged (engineer accountability).
+- **Forcing (IEC force)**: the host pins a signal by writing the array at the start of the tick
+  (V5/D28); force wins over the physical input, applied by the binding layer's load step. A
+  forced signal also wins over the PROGRAM (D118): the host owns one force mark per signal, and
+  `SIG dir=1` to a marked signal is dropped and counted, so the forced value holds until the host
+  clears the mark. The core reads the marks and never sets or clears one. Force/write operations
+  are audit-logged (engineer accountability); that audit is still unbuilt (D100 item 5).
 - **Breakpoints/single-step**: the D36 mechanism, unchanged.
 The 61499 query face (instance enumeration, event counters) is the v2 growth point
 (D21 tables + D22-derived counters); v1 has no in-program FORCE opcode -- forcing is a
 host discipline, never contract surface.
-**Acceptance criterion (D37, P2 with the sim monitor face)**: a forced signal MUST win
-over the physical input within one pass boundary; a force/write operation MUST appear in
-the audit trail with engineer identity -- assertable in the sim's host tests at P2.
+**Acceptance criterion (D37, D118; P2 with the sim monitor face)**: a forced signal MUST win
+over the physical input AND over the program's own write, from the tick in which the force is set
+until the host releases it, and every dropped write MUST be counted; a force/write operation MUST
+appear in the audit trail with engineer identity -- assertable in the sim's host tests at P2.
 
 ## 5. `src/sched.c` (T6)
 
@@ -198,7 +201,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D117, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D118, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 

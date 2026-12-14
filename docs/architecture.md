@@ -1,7 +1,7 @@
 # OpenDIADS — Architecture
 
 > Status: living. The five-layer split is ruled; implementations land phase by phase.
-> Revised 2026-12-14 for D102-D117: partitioning, the scheduler seam, bytecode interpretation,
+> Revised 2026-12-14 for D102-D118: partitioning, the scheduler seam, bytecode interpretation,
 > IEC alignment, the native level, event-triggered tasks, and the task lifecycle that followed a
 > panel review (bound, stuck, late ticks, stop, pause, event data, priority, vocabulary).
 
@@ -173,7 +173,7 @@ a testable property, closing the roadmap risk "if the simulator ever gets its ow
 the tagline becomes marketing".
 ```
 
-## Architecture after D102-D117
+## Architecture after D102-D118
 
 Diagrams of the ruled system. What each box is allowed to do is fixed by the ruling named in it;
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
@@ -208,7 +208,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
 |   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
 |   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
-|   | (D76-D117)    |  | bound (D80)    |  |            |  |                 |                   |
+|   | (D76-D118)    |  | bound (D80)    |  |            |  |                 |                   |
 |   | not written   |  | written        |  | written    |  | written         |                   |
 |   +---------------+  +----------------+  +------------+  +-----------------+                   |
 |                                                                                                |
@@ -328,7 +328,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
-|   |   task.c     periods, priorities, events       (D76-D117)   not written |                |
+|   |   task.c     periods, priorities, events       (D76-D118)   not written |                |
 |   |                 nothing of it exists unless it is linked                  |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
@@ -388,10 +388,12 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 | linux                 BUILT                      |  |   pause is cleared every pass:                   |
 | win32 macos freertos  README only                |  |   DEFECT                      D95                |
 | sylixos               DEFINED, NOT               |  | force a variable      RULED   D37                |
-|                        WRITTEN    D103           |  | debug adapter         BUILT, no transport        |
-| switch on bare metal: a pointer swap             |  | authentication        NONE, same domain          |
-| switch on an OS port: an OS call  D103           |  |                       until a transport  D100    |
-+==================================================+  | resume: continue from the stopped                |
+|                        WRITTEN    D103           |  |   it holds until released; a                     |
+| switch on bare metal: a pointer swap             |  |   program write is dropped    D118               |
+| switch on an OS port: an OS call  D103           |  | debug adapter         BUILT, no transport        |
++==================================================+  | authentication        NONE, same domain          |
+                                                      |                       until a transport  D100    |
+                                                      | resume: continue from the stopped                |
                                                       |   step, at its own priority   D111               |
                                                       | a reload clears breakpoints,                     |
                                                       |   the pause and the counters  D111               |
@@ -470,13 +472,13 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 Words in this section have one meaning each: tick, core, release and insertion order (D115).
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D117, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D118, with D101 never
 minted; C, `src/task.c`) decides which program runs next inside one controller; the **host** event
 tier (D22, L5) decides which controller-level event runs next. The core scheduler is itself split
 (D103): `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one
 task to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D117)
+### Core task scheduler (D76-D118)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` still runs one program's pass
 from start to end; D93 item 5 ruled that it gains a step-limited loop, which `task.c` drives.
@@ -520,6 +522,7 @@ Nothing in this section is code yet.
 | **RULES THAT HOLD EVERYWHERE** | |
 | Where the scheduler lives | `src/task.c`, in the core, beside `sched.c`; never in a port (D76). It makes no OS call |
 | Shared signal | one writing CPU core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair. The runtime core itself holds no lock (D78, D99) |
+| A forced signal | holds the value the host forced, until the host releases it. The host owns one force mark per signal; a program's write to a marked signal is dropped and counted, never a fault, and the core only reads the marks (D118). The audit of who forced what is still unbuilt (D100 item 5) |
 | A native function block | has NO time bound (D114). The runtime neither measures nor interrupts one, so a block is admitted to a build by code review, and an outer watchdog is owed |
 Not measured, therefore not drawn: the quantum N (how many steps a task runs before a switch is
 allowed), the stuck threshold (ten is the reference runtime's default, D108 item 6), the late-tick
@@ -585,7 +588,7 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D117 (above).
+is D76-D118 (above).
 
 Ruled but unbuilt, with the gap named:
 

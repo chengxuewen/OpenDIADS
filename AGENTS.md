@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D118: a forced signal holds its value; a program's write to it is dropped and counted; the host owns the force marks (2026-12-14)
 - D117: the input snapshot is consistent within a tick, not within a pass; a pass that spans ticks reads each tick's snapshot (2026-12-14)
 - D116: stuck means no instruction executed across ten releases; a preempted task that keeps running is starved, counted and not stopped (2026-12-14)
 - D115: four words get one meaning each, tick, core, release and insertion order; equal-priority tasks run in task-table order (2026-12-14)

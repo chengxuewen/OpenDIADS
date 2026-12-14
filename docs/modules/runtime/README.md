@@ -71,6 +71,7 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Event-triggered tasks | A task type beside the cyclic task: an event makes a task ready, priority alone orders ready tasks, and an event against a ready, running or paused task is counted and discarded (D107; a paused task, D111) | D107 |
 | Event data | None. An event is a trigger only; the task reads what happened from the signal array, so an intermediate value inside one tick is invisible | D112 |
 | IEC 61131-3 alignment | Where the user sees it: languages, the configuration hierarchy, cyclic and event tasks, monitor and force. Not the execution model (D104), scheduling (D103) or partitioning (D102). No conformance claim | D105 |
+| Forcing | A forced signal holds its value until the host releases it. The host owns one force mark per signal; a program's write to a marked signal is dropped and counted, and the core only reads the marks | D118 (completes D37 item 2) |
 | Native code | Only as a function block linked at build time, used like a timer; one block may have an interpreted and a native implementation. A native block is trusted code | D106 |
 | Time bound on a native block | None, by decision: the runtime neither measures nor interrupts one. A block is admitted by code review; an outer watchdog is owed | D114 |
 | One task faults | The controller stops, the faulted task and its code are recorded, all signals zero | D94 (supersedes D85 1-3) |
