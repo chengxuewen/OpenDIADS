@@ -52,7 +52,7 @@ offset  size  field
 |---|---|
 | Registers | 16, `r0`..`r15`, each `i32` |
 | Register file | lives in `odi_vm_ctx`, never in file-scope mutable state (T-2) |
-| Signals | host-owned in-process array; the image carries **no** signal table |
+| Signals | host-owned in-process array; the image carries **no** signal table. (D123: image format v2 will add a VARIABLE table, which names the slots of that array with a name, a type and an index; the array itself stays host-owned and outside the image.) |
 | Signal reference | 8-bit index into that array (`SIG` instruction, section 6) |
 | Program counter | instruction index (not byte offset) |
 | Zero flag `Z` | single flag, written by `CMP` only |
@@ -66,12 +66,14 @@ offset  size  field
 Register type is `i32` in Phase 1. `f32`/`f64` registers need a tagged or banked register
 file and are Phase 2.
 
-**Signal concurrency (D28, amended by D93)**: a pass is not an atomic window, but **the inputs
-one pass observes are**. At tick start the host copies the signal array into a read-only snapshot;
-during a pass `SIG dir=0` reads that snapshot and `SIG dir=1` writes the live array. A pass
-therefore sees one consistent input set for its whole duration, whatever other tasks do in the
-same tick, and its own writes become visible to the NEXT tick's snapshot — never to a concurrent
-pass. This is real-PLC scan sampling: inputs latch at the tick, mid-pass changes land next tick.
+**Signal concurrency (D28, amended by D93 and D117)**: a pass is not an atomic window, and neither is
+the set of inputs a pass observes. At tick start the host copies the signal array into one read-only
+snapshot; during a tick `SIG dir=0` reads that snapshot and `SIG dir=1` writes the live array. All
+tasks running in one tick therefore see the same input set. A pass that spans more than one tick
+(a preempted pass may, D84) reads a different snapshot in each tick. A program that needs one input
+more than once in a pass reads it once into a register. A task's own writes become visible to the
+NEXT tick's snapshot — never to a concurrent pass. This is real-PLC scan sampling: inputs latch at
+the tick, mid-pass changes land next tick.
 Tasks may preempt each other at a step boundary (D93), so a pass can be split; that is why the
 consistency lives in the snapshot and not in the pass. The core carries no lock or barrier **on
 this path** -- the scope is the signal array only (D99). The observability ring is a separate
@@ -216,6 +218,16 @@ separation is C-type-level (distinct enums, distinct operand shapes), not numeri
 Acceptance criterion (LANDED with the T3 header, P0-1 `2ee52c3`): these are the exact
 values in `OpenDIADS-RTE/include/opendiads_bc.h`, and the bad-checksum negative golden
 (T10b, `tests/golden/gneg_checksum.hex`) is asserted by ctest to reject with `0x86`.
+Load rules owed with image format v2 (not yet normative; no code is assigned). Each becomes a load
+rule with its own error code when the format that carries it lands:
+
+| Owed rule | Source | Carried by |
+|---|---|---|
+| Every program reference of every task names a code segment that exists; every task's CPU core is one the machine has; no signal is written from two CPU cores | D79 item 3 | the task table |
+| An event-triggered task carries a priority; an empty one is refused | D113 item 2 | the task table |
+| An instruction bound that is not larger than the quantum is refused | D108 item 7, D121 item 5 | the task table |
+| A global variable's name is declared once; one signal index belongs to one variable; its type is supported; its index is below the signal count | D123 item 3 | the variable table |
+
 
 ## 7. Golden frame format
 

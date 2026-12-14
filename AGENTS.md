@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D124: the contract's prose follows the rulings: inputs read per tick, the Signals row names the variable table, the load rules owed with v2 are listed (2026-12-14)
 - D123: a global variable is declared in a variable table in the image; the loader checks it, the debugger reads it, the core never touches it (2026-12-14)
 - D122: a task calls one or more programs in task-table order; one run through them is its pass, and every scheduling rule applies to the task (2026-12-14)
 - D121: a task keeps one instruction count; the steps since dispatch are that count minus a mark; the bound and the quantum live in the task table (2026-12-14)
