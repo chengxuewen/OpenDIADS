@@ -25,7 +25,7 @@ published by activation. Ten gate legs registered (`scripts/gate-p1-batches.sh`,
 `check.sh`); each carries a named sabotage. Three DAG nodes added that the first draft assumed:
 the C89 compile+link (P1-2), the D35 ring (P1-6), and the `opendiads run` producer (P1-7).
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
-RTE task scheduling: **ruled, not built** (D76-D125). `src/task.c` counts ticks, never a clock
+RTE task scheduling: **ruled, not built** (D76-D126). `src/task.c` counts ticks, never a clock
 (D83). Tasks preempt at a step boundary (D93); priority from the period (D92); one core (D82); a
 late release is skipped (D84); a fault stops the controller (D94). D102: partitioning is the OS's;
 D103: `task.c` decides who runs, a port supplies the switch; D104: interpretation; D105: align with
@@ -36,14 +36,14 @@ D114: a native block has no time bound; D115: one meaning per word; D116: stuck 
 D117: inputs consistent per tick; D118: a forced signal holds; D120: no self-restart after a stop,
 and the stop's record outlives a reload; D121: one instruction count per task; the bound and the
 quantum are task-table fields; D122: a task calls several programs in order; D123: globals live in a
-variable table in the image; D124: the contract's prose follows the rulings; D125: the host's duties
-are listed in the host header. Five code defects stay open: the D80 instruction bound is unbuilt,
-`sched.c:23` clears `pause` every pass, the register block is not zeroed at load, the bare-metal
-vector table has two entries, and the clock jumps about 233 ms at a counter wrap. Ports follow D75.
-Unbuilt or unmeasured: the quantum and the stuck threshold, task recovery, the SylixOS switch shape,
-fitness on a target, the I/O image, an outer watchdog, event bindings, the native block interface, a
-stop record kind, a stop record that survives a power loss, a value passed between two programs of
-one task.
+variable table in the image; D124: the contract's prose follows the rulings; D125: host duties
+listed; D126: a reload keeps the force marks. Five code defects stay open: the D80 instruction bound
+is unbuilt, `sched.c:23` clears `pause` every pass, the register block is not zeroed at load, the
+bare-metal vector table has two entries, and the clock jumps about 233 ms at a counter wrap. Ports
+follow D75. Unbuilt or unmeasured: the quantum and the stuck threshold, task recovery, the SylixOS
+switch shape, fitness on a target, the I/O image, an outer watchdog, event bindings, the native
+block interface, a stop record kind, a stop record that survives a power loss, a value passed
+between two programs of one task.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
 Current execution plan: `docs/plans/sim-plant-steel/PLAN.md` — Track A landed, Track B landed
@@ -51,7 +51,7 @@ through the Renode run; implements D64-D71.
 Product plan of record: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
-Decisions D1-D125 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to
+Decisions D1-D126 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to
 2026-12-14; the dated batches and every supersession are listed at the head of each entry, not here.
 
 ## Modules

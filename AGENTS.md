@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D126: a reload keeps the force marks; a forced signal stays forced across a reload until the host releases it (2026-12-14)
 - D125: the host's seven duties are listed once, in the host header, as a comment; the core does none of them (2026-12-14)
 - D124: the contract's prose follows the rulings: inputs read per tick, the Signals row names the variable table, the load rules owed with v2 are listed (2026-12-14)
 - D123: a global variable is declared in a variable table in the image; the loader checks it, the debugger reads it, the core never touches it (2026-12-14)

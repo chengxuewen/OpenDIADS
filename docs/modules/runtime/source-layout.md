@@ -202,7 +202,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D125, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D126, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
@@ -303,6 +303,11 @@ a core edit (the QP/C lesson).
   increments a pause-skip count, never the overrun count, so the overrun figure describes the
   program and not the debugger. `pause` is cleared only by a resume -- `src/sched.c:23` clears it at
   every pass boundary today, which contradicts D89 item 1 and must go.
+- **A reload keeps the force marks** (D126): D111 item 5 clears every breakpoint, the pause flag
+  and every per-task counter, and the force marks are not among them. The host owns the marks (D118
+  item 2), so a forced signal stays forced across a reload until the host releases it, and what the
+  new program writes to it is dropped and counted. A host may still clear the marks itself at
+  reload; D125's duty list is where it says so.
 - **What it may assume**: a task is a list of one or more programs and a schedule (D122). Each
   program keeps its own `odi_vm_ctx` (D23), and the task runs them in task-table order; one run
   through all of them is the task's pass. The per-task instruction count of D121 is the task's and
