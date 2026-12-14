@@ -198,7 +198,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D111, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D112, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
@@ -238,6 +238,11 @@ a core edit (the QP/C lesson).
   task. The derivation runs once at start-up, never per tick.
 - **Release against a busy task** (D84): skipped, never queued, never abandoned; counted, first
   pass exempt.
+- **An event carries no data** (D112): it is a trigger and only makes its task ready. The task reads
+  what happened from the signal array, from the tick's input snapshot, so a change that raised an
+  event is visible no earlier than the next tick, and a signal that changes twice inside one tick
+  shows only its last value. A message or an interrupt that has no signal slot must be put into
+  one by the host that raises the event.
 - **Two ways to become ready** (D83, D107): a task's period has elapsed, or an event it is bound
   to was raised. An event only makes the task ready; from there the ready task is an ordinary one
   and priority alone orders it against the others. What raises an event is the host's business,

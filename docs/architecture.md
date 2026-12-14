@@ -204,7 +204,7 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 |   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
 |   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
 |   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
-|   | (D76-D111)    |  | bound (D80)    |  |            |  |                 |                   |
+|   | (D76-D112)    |  | bound (D80)    |  |            |  |                 |                   |
 |   | not written   |  | written        |  | written    |  | written         |                   |
 |   +---------------+  +----------------+  +------------+  +-----------------+                   |
 |                                                                                                |
@@ -321,7 +321,7 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 |   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
-|   |   task.c     periods, priorities, events       (D76-D111)   not written |                |
+|   |   task.c     periods, priorities, events       (D76-D112)   not written |                |
 |   |                 nothing of it exists unless it is linked                  |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
@@ -450,14 +450,14 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 ## Scheduling model
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D111, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D112, with D101 never
 minted; C, `src/task.c`)
 decides which program runs next inside one controller; the **host** event tier (D22, L5)
 decides which controller-level event runs next. The core scheduler is itself split (D103):
 `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one task
 to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D111)
+### Core task scheduler (D76-D112)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` stays what it is -- how
 one program runs one pass (D32 boundary, D80 bound).
@@ -467,7 +467,7 @@ one program runs one pass (D32 boundary, D80 bound).
 | Where it lives | `src/task.c`, core, beside `sched.c`; never a port (D76) |
 | Cores | one core implemented; every task's core number is 0 and the loader rejects any other (D82). Per-core scheduler with no shared state is the model (D77), unbuilt |
 | What it counts | ticks, never a clock (D83). A call is one tick; a period is a whole number of ticks; the host paces ticks against `plat_now_us()`. The HOST keeps the schedule and counts late ticks (D109) |
-| How a task becomes ready | two ways: its period has elapsed (D83), or an event it is bound to was raised (D107). An event only makes the task ready; from there it is an ordinary ready task |
+| How a task becomes ready | two ways: its period has elapsed (D83), or an event it is bound to was raised (D107). An event only makes the task ready; from there it is an ordinary ready task. An event carries no data: the task reads what happened from the signal array, so a change that raised an event is visible no earlier than the next tick (D112) |
 | An event while its task is ready, running or paused | counted and discarded, never queued (D107; for a paused task, D111 item 3). It is never kept until resume. An event never starts a new input snapshot, so its effect on inputs is seen at the next tick |
 | Input consistency | the host copies the 256-slot array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array, so one pass sees one consistent input set (D93). Outputs reach the next tick, never a concurrent pass |
 | Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected (D92). An override forfeits the rate-monotonic bound, and the loader warns |
@@ -553,7 +553,7 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D111 (above).
+is D76-D112 (above).
 
 Ruled but unbuilt, with the gap named:
 
