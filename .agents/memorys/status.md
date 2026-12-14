@@ -25,20 +25,19 @@ published by activation. Ten gate legs registered (`scripts/gate-p1-batches.sh`,
 `check.sh`); each carries a named sabotage. Three DAG nodes added that the first draft assumed:
 the C89 compile+link (P1-2), the D35 ring (P1-6), and the `opendiads run` producer (P1-7).
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
-RTE task scheduling: **ruled, not built** (D76-D113). `src/task.c` counts ticks, never a clock
+RTE task scheduling: **ruled, not built** (D76-D114). `src/task.c` counts ticks, never a clock
 (D83). Tasks preempt at a step boundary with one input snapshot per tick (D93); priority derives
 from the period (D92); one core (D82); a late release is skipped and counted (D84), a fault stops
-the controller (D94). D102: partitioning is the OS's; D103 splits the scheduler (`task.c` decides
-who runs, a port supplies the switch; this defines a SylixOS port); D104 rules interpretation; D105
-aligns with IEC where the user sees it; D106 adds native blocks linked at build time; D107 adds
-event tasks; D108 makes the bound per task across preemptions; ten periods without a finished pass
-is stuck; D109 gives the host the tick schedule and late-tick count; D110 ends the tick at a
-faulting step; D111: a paused task misses its releases and events and resume continues from the
-stopped step; D112: an event carries no data; D113: an event task must state its priority. Five code
-defects stay open: the D80 instruction bound is unbuilt, `sched.c:23` clears `pause` every pass, the
-register block is never zeroed at load, the bare-metal vector table has two entries, and the clock
-jumps about 233 ms at a counter wrap. Ports follow D75. Unbuilt or unmeasured: the quantum, the
-stuck threshold, task recovery, the SylixOS switch shape, fitness on a target, the I/O image, event
+the controller (D94). D102: partitioning is the OS's; D103: `task.c` decides who runs, a port
+supplies the switch (the SylixOS port); D104: interpretation; D105: align with IEC where the user
+sees it; D106: native blocks linked at build time; D107: event tasks; D108: bound per task, ten
+periods is stuck; D109: the host owns the tick schedule; D110: a stop ends the tick; D111: pause,
+resume, reload; D112: an event carries no data; D113: an event task states its priority; D114: a
+native block has no time bound, an outer watchdog is owed. Five code defects stay open: the D80
+instruction bound is unbuilt, `sched.c:23` clears `pause` every pass, the register block is never
+zeroed at load, the bare-metal vector table has two entries, and the clock jumps about 233 ms at a
+counter wrap. Ports follow D75. Unbuilt or unmeasured: the quantum, the stuck threshold, task
+recovery, the SylixOS switch shape, fitness on a target, the I/O image, an outer watchdog, event
 bindings, the native block interface.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).

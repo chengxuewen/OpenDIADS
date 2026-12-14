@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D114: a native block has no time bound, stated as a decision; an outer watchdog is the debt; four corrections to D102, D103 and D104 (2026-12-14)
 - D113: an event-triggered task must declare its priority; empty is a load error, since a task with no period has nothing to derive from (2026-12-14)
 - D112: an event carries no data; it only makes its task ready, which reads what happened from the signal array (2026-12-14)
 - D111: a paused task misses its releases and events; resume continues from the stopped step; a reload clears breakpoints, pause and counters (2026-12-14)

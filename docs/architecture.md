@@ -36,7 +36,7 @@ C89 runtime executes them. Once frozen, the two sides evolve independently.
 | `project.yaml` single file + `includes` (F-4) | one project entry point, no invented format |
 | Cross-platform runtime: freestanding core + compile-time shim + host personas (D24) | same VM on five platforms |
 | The core interprets bytecode; it does not generate native code (D104) | one image on every platform with no toolchain on the device; a faulty interpreted program is bounded by construction; timing is bounded per instruction. The condition is that the longest pass fits its period on the target, and that is unmeasured (unlock: the first `task.c` measurement run) |
-| Two levels: an interpreted user level and a native environment level (D106) | native code reaches a program only as a function block linked at build time, used like a timer. One block may have an interpreted and a native implementation behind one interface, so a block moves either way without a program change. A native block is trusted code: the D104 bound does not cover it |
+| Two levels: an interpreted user level and a native environment level (D106) | native code reaches a program only as a function block linked at build time, used like a timer. One block may have an interpreted and a native implementation behind one interface, so a block moves either way without a program change. A native block is trusted code: the D104 bound does not cover it A native block has NO time bound (D114): the runtime neither measures nor interrupts one, so it is admitted to a build by code review, and an outer watchdog is owed |
 | IEC 61131-3 alignment follows what the user can see (D105) | languages, the configuration hierarchy, cyclic and event-triggered tasks (D107), the monitor and force face. Not the execution model, scheduling or partitioning, which the standard does not prescribe. No conformance claim is made |
 | Partitioning belongs to the operating system, not to this runtime (D102) | space partitioning needs an MPU and time partitioning a clock-reading scheduler; the core has neither on purpose. The runtime owes a partitioning OS a bound on its execution time, unmeasured today |
 | The scheduler is split: the core decides who runs, a port supplies the switch (D103) | `src/task.c` owns release and priority on every platform; a port may supply how execution moves between tasks. This is what a SylixOS port is: the four shim functions plus the switch |
@@ -204,7 +204,7 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 |   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
 |   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
 |   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
-|   | (D76-D113)    |  | bound (D80)    |  |            |  |                 |                   |
+|   | (D76-D114)    |  | bound (D80)    |  |            |  |                 |                   |
 |   | not written   |  | written        |  | written    |  | written         |                   |
 |   +---------------+  +----------------+  +------------+  +-----------------+                   |
 |                                                                                                |
@@ -321,7 +321,7 @@ NOT BUILT or NOT WRITTEN is a ruling waiting for code.
 |   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
-|   |   task.c     periods, priorities, events       (D76-D113)   not written |                |
+|   |   task.c     periods, priorities, events       (D76-D114)   not written |                |
 |   |                 nothing of it exists unless it is linked                  |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
@@ -450,14 +450,14 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 ## Scheduling model
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D113, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D114, with D101 never
 minted; C, `src/task.c`)
 decides which program runs next inside one controller; the **host** event tier (D22, L5)
 decides which controller-level event runs next. The core scheduler is itself split (D103):
 `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one task
 to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D113)
+### Core task scheduler (D76-D114)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` stays what it is -- how
 one program runs one pass (D32 boundary, D80 bound).
@@ -553,7 +553,7 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D113 (above).
+is D76-D114 (above).
 
 Ruled but unbuilt, with the gap named:
 
@@ -589,6 +589,9 @@ Ruled but unbuilt, with the gap named:
 - **The I/O image is unbuilt** (D105 item 3): D93 gives each tick an input snapshot, but the copy
   from and to the physical devices, which every mainstream PLC makes once per cycle, belongs to
   the host and does not exist. Unlock: the first port that drives real hardware.
+- **No outer watchdog exists** (D114 item 3): a native function block that does not return stops its task,
+  and through it the controller, and nothing in the runtime detects it. A watchdog outside the core is owed.
+  Unlock: the first port that drives real hardware.
 - **Two trust boundaries are declared, not enforced.** The debug face is same-trust-domain until a
   transport exists (D100 item 4), and D37's promise that force and write operations are
   audit-logged has no implementation. A native function block is trusted code outside the D104
