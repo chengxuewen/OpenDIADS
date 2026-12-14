@@ -1,7 +1,7 @@
 # OpenDIADS — Architecture
 
 > Status: living. The five-layer split is ruled; implementations land phase by phase.
-> Revised 2026-12-14 for D102-D118: partitioning, the scheduler seam, bytecode interpretation,
+> Revised 2026-12-14 for D102-D119: partitioning, the scheduler seam, bytecode interpretation,
 > IEC alignment, the native level, event-triggered tasks, and the task lifecycle that followed a
 > panel review (bound, stuck, late ticks, stop, pause, event data, priority, vocabulary).
 
@@ -173,7 +173,7 @@ a testable property, closing the roadmap risk "if the simulator ever gets its ow
 the tagline becomes marketing".
 ```
 
-## Architecture after D102-D118
+## Architecture after D102-D119
 
 Diagrams of the ruled system. What each box is allowed to do is fixed by the ruling named in it;
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
@@ -208,7 +208,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
 |   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
 |   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
-|   | (D76-D118)    |  | bound (D80)    |  |            |  |                 |                   |
+|   | (D76-D119)    |  | bound (D80)    |  |            |  |                 |                   |
 |   | not written   |  | written        |  | written    |  | written         |                   |
 |   +---------------+  +----------------+  +------------+  +-----------------+                   |
 |                                                                                                |
@@ -328,7 +328,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
-|   |   task.c     periods, priorities, events       (D76-D118)   not written |                |
+|   |   task.c     periods, priorities, events       (D76-D119)   not written |                |
 |   |                 nothing of it exists unless it is linked                  |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
@@ -400,22 +400,26 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
                                                       +==================================================+
 
 +===============  FAULTS AND STOP  ================+  +=================  DIAGNOSTICS  ==================+
-| a task fault stops the whole                     |  | record ring           BUILT   D35                |
-| controller                     RULED D94         |  |   pass begin, pass end, fault                    |
-|   the tick ends at that step;                    |  | ring reader in Rust   BUILT                      |
-|   nothing else runs, and the                     |  | ring on bare metal    NOT WIRED                  |
-|   input snapshot is zeroed too     D110          |  | task id in a fault record  MISSING               |
-|   every signal goes to 0; zero is                |  | log file, MCAP export RULED   D50                |
-|   a DEFINED value, not a safe one   D100         |  | audit of force, write MISSING      D37           |
-| a late release is skipped and                    |  | a tick index on a record  MISSING                |
-| counted, per task                D84             |  | a late-tick count        HOST, NOT               |
-| STUCK: no instruction executed                   |  |                         BUILT    D109            |
-|   across ten of its own releases                 |  | a per-task counter       RULED, NOT              |
-|   stops the controller            D116           |  |                         BUILT    D84             |
-| STARVED: ten releases with no                    |  +==================================================+
+| FOUR causes stop the controller:                 |  | record ring           BUILT   D35                |
+|   a task fault                 D94               |  |   pass begin, pass end, fault                    |
+|   the instruction bound        D80               |  | ring reader in Rust   BUILT                      |
+|   a stuck task                 D116              |  | ring on bare metal    NOT WIRED                  |
+|   a stop the host asks for     D119              |  | task id in a fault record  MISSING               |
+| ONE stop, for every cause      D110              |  | a record kind for a stop with                    |
+|   it takes effect at the step                    |  |   no fault              OWED     D119            |
+|   where the cause is seen;                       |  | log file, MCAP export RULED   D50                |
+|   nothing else runs                              |  | audit of force, write MISSING      D37           |
+|   every signal and the input                     |  | a tick index on a record  MISSING                |
+|   snapshot go to 0; zero is a                    |  | a late-tick count        HOST, NOT               |
+|   DEFINED value, not a safe one   D100           |  |                         BUILT    D109            |
+|   the cause is recorded first                    |  | a per-task counter       RULED, NOT              |
+| a host stop: no grace period;                    |  |                         BUILT    D84             |
+|   a running pass is interrupted   D119           |  +==================================================+
+| STUCK: no instruction executed                   |                                                      
+|   across ten of its own releases   D116          |                                                      
+| STARVED: ten releases with no                    |                                                      
 |   finished pass while it still runs;             |                                                      
 |   recorded in the skip count, no stop            |                                                      
-| stop, reload, first pass again  D87              |                                                      
 | CPU fault handler     MISSING                    |                                                      
 | independent watchdog  OWED     D114              |                                                      
 | per-signal safe value DEFERRED D100              |                                                      
@@ -472,13 +476,13 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 Words in this section have one meaning each: tick, core, release and insertion order (D115).
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D118, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D119, with D101 never
 minted; C, `src/task.c`) decides which program runs next inside one controller; the **host** event
 tier (D22, L5) decides which controller-level event runs next. The core scheduler is itself split
 (D103): `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one
 task to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D118)
+### Core task scheduler (D76-D119)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` still runs one program's pass
 from start to end; D93 item 5 ruled that it gains a step-limited loop, which `task.c` drives.
@@ -509,8 +513,10 @@ Nothing in this section is code yet.
 | Release while still in pass | skipped, never queued and never abandoned; counted, with the first pass exempt (D84). The task finishes its current pass and waits for its next release |
 | Stuck and starved | STUCK: across ten consecutive period releases of its own, a task executed no instruction (D116). The HOST counts the releases and reads the task's per-pass instruction count at each one; if it has not grown, the task made no progress. At ten the controller stops through the fault path and names the task. STARVED: a task released ten times or more without finishing its pass while it IS still executing. That is a fault of the schedule, not of the task: it is recorded in the skipped-release count (D84) and the controller keeps running. The first pass of a task is exempt from both. Ten is the reference runtime's number, not measured here, and becomes one task-table field |
 | **STOP AND FAULT** | |
+| What stops the controller | four causes: a task fault (D94), an exceeded instruction bound (D80), a stuck task (D108), and a stop the host requests (D119). The stop itself is one, and every cause takes the same path (D110, D119) |
 | One task faults | the controller stops on that tick, the task and its error code are recorded, and every signal goes to zero (D94, superseding D85 items 1-3). A fault is never isolated to one task |
-| The rest of the stop tick | nothing else runs (D110). The tick ENDS at the faulting step: no other task is dispatched and a preempted task is not resumed. Then every signal AND the input snapshot go to zero, so nothing can write a pre-stop value back. No tidy-up pass exists, and that is recorded as not ruled out |
+| The stop itself, for every cause | nothing else runs (D110, D119). The tick ENDS at the step where the cause is observed: no other task is dispatched and a preempted task is not resumed. Then every signal AND the input snapshot go to zero, so nothing can write a pre-stop value back, and the cause is recorded before the zero. No tidy-up pass exists, and that is recorded as not ruled out |
+| A stop the host requests | the host asks between ticks; it takes effect at the first step of the next tick and no task runs in that tick. There is no grace period: a running pass is interrupted, because the core reads no clock (D83) and cannot wait. The hold time after the zero is decided when a port writes real outputs (D86 item 4, D119) |
 | What zero means | a controller stop zeroes every signal through the existing fill function (D86). Zero is a **defined** value, not a proven safe one: whether it is safe belongs to the machine, and a per-signal safe value has no declaration site yet (D100) |
 | Load | zeroes every signal through `odi_hal_signal_init`, so one image starts identically everywhere (D87) |
 | First pass | no mechanism; a program marks its own first pass with a signal that starts at 0 (D88). The first pass is exempt from the overrun count (D84) and from the stuck count (D108) |
@@ -588,7 +594,7 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D118 (above).
+is D76-D119 (above).
 
 Ruled but unbuilt, with the gap named:
 

@@ -75,7 +75,9 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Native code | Only as a function block linked at build time, used like a timer; one block may have an interpreted and a native implementation. A native block is trusted code | D106 |
 | Time bound on a native block | None, by decision: the runtime neither measures nor interrupts one. A block is admitted by code review; an outer watchdog is owed | D114 |
 | One task faults | The controller stops, the faulted task and its code are recorded, all signals zero | D94 (supersedes D85 1-3) |
-| The rest of the stop tick | Nothing else runs: the tick ends at the faulting step, every signal and the input snapshot go to zero, and no tidy-up pass exists | D110 |
+| The stop itself, for every cause | Nothing else runs: the tick ends at the step where the cause is observed, every signal and the input snapshot go to zero, the cause is recorded first, and no tidy-up pass exists | D110, D119 |
+| What stops the controller | A task fault, an exceeded instruction bound, a stuck task, or a stop the host requests. One stop path for all four | D119 |
+| A stop the host requests | Asked between ticks; it takes effect at the first step of the next tick, with no grace period. The hold time after the zero is decided when a port writes real outputs | D119, D86 item 4 |
 | Stop outputs | Controller stop zeroes all; zero is defined, not proven safe | D86, D100 |
 | Paused task's outputs | May be a **partial frame** if the pause lands between two writes | D100 |
 | Signal values at load | Zeroed through `odi_hal_signal_init` | D87 |

@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D119: every controller stop is one stop; fault, bound, stuck and a host-requested stop all take the D110 path (2026-12-14)
 - D118: a forced signal holds its value; a program's write to it is dropped and counted; the host owns the force marks (2026-12-14)
 - D117: the input snapshot is consistent within a tick, not within a pass; a pass that spans ticks reads each tick's snapshot (2026-12-14)
 - D116: stuck means no instruction executed across ten releases; a preempted task that keeps running is starved, counted and not stopped (2026-12-14)
