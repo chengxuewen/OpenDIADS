@@ -198,7 +198,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D116, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D117, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
@@ -227,12 +227,13 @@ a core edit (the QP/C lesson).
   No assembly and no stack switch, because the VM keeps all its state in the ctx (`vm.c` has no
   file-scope variables). Preemption, a fault, a breakpoint and a pause all land on that one
   boundary.
-- **Input snapshot** (D93 item 3): the host copies the signal array into a read-only snapshot at
-  tick start; `SIG dir=0` reads the snapshot, `SIG dir=1` writes the live array. A pass therefore
-  sees one consistent input set regardless of what other tasks do. Outputs reach the next tick's
-  snapshot, never a concurrent pass. Both directions share one field today
-  (`src/vm.c:219-223`), so this needs an input/output **pair** or a per-tick flag, not "one more
-  pointer" (D93 addendum 3); either way it is a tail addition under D38. RAM cost 1 KiB.
+- **Input snapshot** (D93 item 3, narrowed by D117): the host copies the signal array into one read-only snapshot
+  at tick start; `SIG dir=0` reads the snapshot, `SIG dir=1` writes the live array. The snapshot is consistent
+  within a TICK: every task running in a tick reads the same inputs. It is NOT consistent within a pass. A
+  preempted pass finishes later (D84) and may span ticks; in each tick it reads that tick's snapshot. A
+  program that needs one input more than once reads it once into a variable (D117 item 3). Both directions
+  share one field today (`src/vm.c:219-223`), so this needs an input/output **pair** or a per-tick flag,
+  not "one more pointer" (D93 addendum 3); either way it is a tail addition under D38. RAM cost 1 KiB.
 - **`sched.c` changes after all** (D93 item 5): `odi_sched_run_pass` resets `pc` at entry and loops
   to `HALT`, so it cannot deliver a slice. It gains a step-limited variant returning "still in the
   pass" separately from "halted". D76's "no change to `sched.c`" is withdrawn.

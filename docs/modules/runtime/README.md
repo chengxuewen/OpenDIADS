@@ -59,6 +59,7 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Runaway pass | Instruction count supplied by the caller, not a time budget; per task, not reset by preemption; the loader rejects a bound not larger than the quantum. Ten releases without a finished pass is stuck; the host counts | D80 (amends D27), D108 |
 | Preemption | At a step boundary: instruction counting; the switch at the quantum is performed by the port (D103 item 2) and may happen only there (item 6) | D93 (supersedes D91 item 1), D103 |
 | Input consistency | The host copies the signal array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array | D93 |
+| Scope of input consistency | Within a tick, not within a pass: a pass that spans ticks reads each tick's snapshot. A program reads an input once into a variable if it needs it twice | D117 (narrows D93 item 3) |
 | Time/space partitioning | Not this runtime's: an operating-system property (Matrix653, VxWorks 653). The runtime owes a partitioning OS a time bound, not measured yet | D102 (supersedes D93 item 8, D98 items 1-2) |
 | Cores implemented | One; every task's core number is 0, the loader rejects others | D82 |
 | How the scheduler tells time | Counts ticks, never reads a clock; a period is whole ticks | D83 (amends D69) |
