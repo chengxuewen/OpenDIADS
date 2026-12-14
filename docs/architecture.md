@@ -1,7 +1,7 @@
 # OpenDIADS — Architecture
 
 > Status: living. The five-layer split is ruled; implementations land phase by phase.
-> Revised 2026-12-14 for D102-D127: partitioning, the scheduler seam, bytecode interpretation,
+> Revised 2026-12-14 for D102-D128: partitioning, the scheduler seam, bytecode interpretation,
 > IEC alignment, the native level, event-triggered tasks, and the task lifecycle that followed a
 > panel review (bound, stuck, late ticks, stop, pause, event data, priority, vocabulary).
 
@@ -173,7 +173,7 @@ a testable property, closing the roadmap risk "if the simulator ever gets its ow
 the tagline becomes marketing".
 ```
 
-## Architecture after D102-D127
+## Architecture after D102-D128
 
 Diagrams of the ruled system. What each box is allowed to do is fixed by the ruling named in it;
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
@@ -208,7 +208,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
 |   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
 |   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
-|   | (D76-D127)    |  | bound (D80)    |  |            |  |                 |                   |
+|   | (D76-D128)    |  | bound (D80)    |  |            |  |                 |                   |
 |   | not written   |  | written        |  | written    |  | written         |                   |
 |   +---------------+  +----------------+  +------------+  +-----------------+                   |
 |                                                                                                |
@@ -328,7 +328,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
-|   |   task.c     periods, priorities, events       (D76-D127)   not written |                |
+|   |   task.c     periods, priorities, events       (D76-D128)   not written |                |
 |   |                 nothing of it exists unless it is linked                  |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
@@ -482,13 +482,13 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 Words in this section have one meaning each: tick, core, release and insertion order (D115).
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D127, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D128, with D101 never
 minted; C, `src/task.c`) decides which program runs next inside one controller; the **host** event
 tier (D22, L5) decides which controller-level event runs next. The core scheduler is itself split
 (D103): `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one
 task to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D127)
+### Core task scheduler (D76-D128)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` still runs one program's pass
 from start to end; D93 item 5 ruled that it gains a step-limited loop, which `task.c` drives.
@@ -604,7 +604,7 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D127 (above).
+is D76-D128 (above).
 
 Ruled but unbuilt, with the gap named:
 
@@ -628,7 +628,8 @@ Ruled but unbuilt, with the gap named:
   interpretation is fast enough for a target, which D104 rules on the condition that the longest
   pass of the slowest task fits its period. Unlock (D114 item 6): `src/task.c` exists and a recorded
   run on the Linux host reports, for the g001 and g003 goldens, the per-task maximum instruction
-  count, the quantum N and the cycles per instruction, with the output kept under `tests/perf/`.
+  count, the quantum N and the cycles per instruction, with the output kept under `tests/perf/`. Renode cannot supply these numbers: it runs instructions at the host's pace and its virtual time is a cycle count, not a target's clock (D128). Until the run, D104's condition is an assumption and is named as one.
+  An estimate from the x86 numbers and a stated cycles-per-instruction range may be written down before then, labelled as an estimate (D128 item 3).
 - **Undesigned, each with its trigger.** The native function block interface (D106): C signature,
   state layout, the build's list of linked blocks; unlock, the first real native block. Event
   bindings in the task table (D107): how a task names its releasing event; settles with D79 step

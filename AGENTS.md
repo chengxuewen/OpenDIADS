@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D128: the performance measurement waits for `src/task.c`; Renode does not emulate a target's speed and cannot supply it (2026-12-14)
 - D127: the bare-metal clock counts SysTick interrupts, never reads; the vector table is complete; a clock proof is gate leg 6 (2026-12-14)
 - D126: a reload keeps the force marks; a forced signal stays forced across a reload until the host releases it (2026-12-14)
 - D125: the host's seven duties are listed once, in the host header, as a comment; the core does none of them (2026-12-14)
