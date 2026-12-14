@@ -56,6 +56,7 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Task to core | One core per task at configuration time; one scheduler per core | D77, narrowed by D82 |
 | Shared signal writes | One writing core by default, rejected at load; protection from the port only | D78 |
 | Task table | Part of the image, validated with the code; in-memory table first | D79 |
+| Global variables | Declared in a variable table in the image (format v2): name, type, signal index per row. The loader checks it, the debugger reads names from it, and the core never reads it. The signal array itself stays host-owned (D33) | D123 |
 | What a task is | A list of one or more programs and a schedule; the task runs them in task-table order and one run through all of them is its pass. Each program has its own VM context. Every scheduling rule is about the task | D122 (amends D76 item 4) |
 | Runaway pass | An instruction count, not a time budget; per task, not reset by preemption. The bound and the quantum are task-table fields, and the loader rejects a bound not larger than the quantum (D121). Ten releases without a finished pass is stuck; the host counts | D80 (amends D27), D108 |
 | Preemption | At a step boundary: ONE count per task per pass, and the steps since dispatch are that count minus a mark (D121); the switch at the quantum is performed by the port (D103 item 2) and may happen only there (item 6) | D93 (supersedes D91 item 1), D103 |

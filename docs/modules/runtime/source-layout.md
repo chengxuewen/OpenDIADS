@@ -202,7 +202,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D122, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D123, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
@@ -229,6 +229,11 @@ a core edit (the QP/C lesson).
   dispatched, a preempted task is not resumed, and there is no grace period or tidy-up pass. Every
   signal and the input snapshot then go to zero, so nothing can write a pre-stop value back, and the
   cause is recorded before the zero.
+- **Global variables are declared in the image** (D123): a variable table, added with the task table in image
+  format v2, has one row per global variable with its name, its type and the signal index it occupies. The
+  loader checks it in one pass: a name once, an index to one variable, a supported type. The debugger reads
+  names from it. The core never reads it and keeps addressing the signal array by index, so the table costs
+  image space and no run-time RAM. The signal array itself stays host-owned and outside the image (D33).
 - **Preemption at a step boundary** (D93, superseding D91 item 1): a task keeps ONE instruction
   count, per pass (D108 item 1). At each dispatch the scheduler writes down the count's value; the
   steps the task has run since then are the count minus that mark (D121 item 2). When that
