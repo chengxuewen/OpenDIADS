@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D106: two levels, interpreted user code and a native environment; native code enters only as a build-time-linked function block, swappable with an interpreted one (2026-12-14)
 - D105: align with IEC 61131-3 where the user sees it, not in how a program executes; I/O image and event tasks are the open gaps (2026-12-14)
 - D104: bytecode interpretation is ruled, not inherited; it trades speed for bounds and its fitness for a target is unmeasured (2026-12-14)
 - D103: task.c decides who runs; how a task is switched to is the port's; a SylixOS port fits behind that seam (2026-12-14)
