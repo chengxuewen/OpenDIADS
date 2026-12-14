@@ -1,7 +1,7 @@
 # OpenDIADS — Architecture
 
 > Status: living. The five-layer split is ruled; implementations land phase by phase.
-> Revised 2026-12-14 for D102-D126: partitioning, the scheduler seam, bytecode interpretation,
+> Revised 2026-12-14 for D102-D127: partitioning, the scheduler seam, bytecode interpretation,
 > IEC alignment, the native level, event-triggered tasks, and the task lifecycle that followed a
 > panel review (bound, stuck, late ticks, stop, pause, event data, priority, vocabulary).
 
@@ -173,7 +173,7 @@ a testable property, closing the roadmap risk "if the simulator ever gets its ow
 the tagline becomes marketing".
 ```
 
-## Architecture after D102-D126
+## Architecture after D102-D127
 
 Diagrams of the ruled system. What each box is allowed to do is fixed by the ruling named in it;
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
@@ -208,7 +208,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
 |   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
 |   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
-|   | (D76-D126)    |  | bound (D80)    |  |            |  |                 |                   |
+|   | (D76-D127)    |  | bound (D80)    |  |            |  |                 |                   |
 |   | not written   |  | written        |  | written    |  | written         |                   |
 |   +---------------+  +----------------+  +------------+  +-----------------+                   |
 |                                                                                                |
@@ -328,7 +328,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
-|   |   task.c     periods, priorities, events       (D76-D126)   not written |                |
+|   |   task.c     periods, priorities, events       (D76-D127)   not written |                |
 |   |                 nothing of it exists unless it is linked                  |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
@@ -358,7 +358,7 @@ not. **DEFECT**: code is committed and known to be wrong. **MISSING**: neither a
 DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 
 ```
-+========================= RTE FEATURES: built, ruled, missing (RTE at 014daa1) =========================+
++========================= RTE FEATURES: built, ruled, missing (RTE at e18a967) =========================+
 +==================  EXECUTION  ===================+  +========  SCHEDULING: task.c not written  ========+
 | interpret bytecode       BUILT    D104           |  | several tasks, periods  RULED   D79              |
 | one image, every platform        D24, D62        |  | preempt at step boundary RULED  D93              |
@@ -382,9 +382,9 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
                                                       +==================================================+
 
 +==================  PLATFORMS  ===================+  +==============  DEBUG AND RESTART  ===============+
-| bare metal, Cortex-M3  BUILT, DEFECTS            |  | breakpoints, 8        BUILT   D36                |
-|   vector table has 2 entries                     |  | single step           BUILT                      |
-|   the clock misreads a wrap                      |  | pauses its own task   BUILT   D89                |
+| bare metal, Cortex-M3  BUILT                     |  | breakpoints, 8        BUILT   D36                |
+|   clock: SysTick interrupt, 1 ms (D127)          |  | single step           BUILT                      |
+|   vector table: all 16 entries (D127)            |  | pauses its own task   BUILT   D89                |
 | linux                 BUILT                      |  |   pause is cleared every pass:                   |
 | win32 macos freertos  README only                |  |   DEFECT                      D95                |
 | sylixos               DEFINED, NOT               |  | force a variable      RULED   D37                |
@@ -482,13 +482,13 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 Words in this section have one meaning each: tick, core, release and insertion order (D115).
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D126, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D127, with D101 never
 minted; C, `src/task.c`) decides which program runs next inside one controller; the **host** event
 tier (D22, L5) decides which controller-level event runs next. The core scheduler is itself split
 (D103): `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one
 task to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D126)
+### Core task scheduler (D76-D127)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` still runs one program's pass
 from start to end; D93 item 5 ruled that it gains a step-limited loop, which `task.c` drives.
@@ -499,6 +499,7 @@ Nothing in this section is code yet.
 | **TIME** | |
 | What the scheduler counts | ticks, never a clock (D83). One call is one tick; a period is a whole number of ticks. A microsecond clock reading is a different thing and has its own name (D115) |
 | Who paces the ticks | the HOST (D109). It keeps a scheduled start and advances it by one tick length per tick, never from "now". After a stall it emits ONE tick, jumps the schedule forward and records how many were skipped; it never replays ticks. Bare metal polls the clock, FreeRTOS uses one high-priority host task, an OS host sleeps; the algorithm is the same. Each port owes `ports/<plat>/test_late_tick.c` The host header lists every duty the rulings give a host, in one comment (D125) |
+| What a bare-metal clock is | a SysTick interrupt every millisecond and a handler's count; `plat_now_us` adds the counter's fraction. It does not depend on how often it is read (D127), which withdraws D83 item 4's 233 ms limit for that port |
 | Two different counts | a late TICK is a host-level event, counted by the host (D109). A late RELEASE is a task-level event, skipped and counted per task (D84). Neither is replayed |
 | **READY** | |
 | What a task is | a list of one or more programs and a schedule (D122). The task runs its programs in task-table order, and one run through all of them is its pass. Every rule in this table is about the task as a whole: period, priority, preemption, the instruction bound and the stuck count. Each program keeps its own `odi_vm_ctx`. Within one pass a program does not see what the previous program of the same task wrote, because it reads the per-tick snapshot (D117); a value passed between two programs of one task inside one pass is owed (D122 item 8) |
@@ -603,23 +604,18 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D126 (above).
+is D76-D127 (above).
 
 Ruled but unbuilt, with the gap named:
 
 - **The task scheduler.** `src/task.c` does not exist; every row of the table above is a ruling
   waiting for code. It lands in two steps (D79): first against a task table handed over in memory,
   then with the table written into the image and validated at load.
-- **Defects in committed code.** Five are open; the first three are recorded in the ledger, the last two
-  come from a code reading on 2026-12-11 and have no ruling of their own. (1) The instruction bound D80
-  rules is not implemented: `src/sched.c` still compares a time budget. On Linux the host re-reads the
-  clock each pass, so that time bound can fire there, but it is the wrong bound (D80 item 2); on bare
-  metal the clock itself is wrong, so it is not reliable. (2) `src/sched.c:23` clears `pause` at every
-  pass boundary, against D89 item 1 (D95 item 2 names it). (3) The caller-provided register block is
-  never zeroed at load (D99 item 4). (4) The bare-metal vector table has two entries, so a HardFault
-  branches into `.text` (`ports/arm-cm/none/gnu/start.c:31-35`). (5) The bare-metal clock's reload value
-  disagrees with its wrap arithmetic, so a read that straddles a wrap adds about 233 ms (D83 item 4,
-  D109 item 8, PIT-12).
+- **Defects in committed code.** Three are open (two were closed by D127: the vector table and the
+  bare-metal clock). (1) The instruction bound D80 rules is not implemented: `src/sched.c` still compares
+  a time budget. On Linux the host re-reads the clock each pass, so that time bound can fire there, but it
+  is the wrong bound (D80 item 2). (2) `src/sched.c:23` clears `pause` at every pass boundary, against D89
+  item 1 (D95 item 2 names it). (3) The caller-provided register block is never zeroed at load (D99 item 4).
 - **The ring's threading rule is unstated** (D99): one ring per controller written between steps is
   safe only while D82 builds one core. A multi-core target must make it per-core or give it a
   port-supplied lock.

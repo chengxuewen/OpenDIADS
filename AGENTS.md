@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D127: the bare-metal clock counts SysTick interrupts, never reads; the vector table is complete; a clock proof is gate leg 6 (2026-12-14)
 - D126: a reload keeps the force marks; a forced signal stays forced across a reload until the host releases it (2026-12-14)
 - D125: the host's seven duties are listed once, in the host header, as a comment; the core does none of them (2026-12-14)
 - D124: the contract's prose follows the rulings: inputs read per tick, the Signals row names the variable table, the load rules owed with v2 are listed (2026-12-14)

@@ -202,7 +202,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D126, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D127, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 
