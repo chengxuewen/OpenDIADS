@@ -268,7 +268,9 @@ uses the port seam of D143: atomic word/barrier primitives plus a short critical
 - **Priority** (D92): derived from the period by default, so a shorter period outranks a longer
   one; a declared number overrides it. 0 is highest, range 0-48, out of range rejected rather
   than clamped. An override forfeits the rate-monotonic bound, so the loader warns naming the
-  task. The derivation runs once at start-up, never per tick.
+  task. The derivation runs once at start-up, never per tick. On an OS port the mapping is lossless (D146): one distinct OS
+  priority per task in IEC priority then task-table order; the port declares usable and reserved
+  levels and the loader rejects an image it cannot represent exactly.
 - **Release against a busy task** (D84): skipped, never queued, never abandoned; counted, first
   pass exempt.
 - **An event carries no data** (D112): it is a trigger and only makes its task ready. The task reads

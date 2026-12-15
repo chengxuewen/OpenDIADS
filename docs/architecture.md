@@ -511,7 +511,7 @@ OpenPLC) and amends the rows marked D135 below.
 |---|---|---|
 | execution | one OS thread per IEC task, own ctx and register block | one context, task.c pointer swap |
 | preemption point | an OS scheduling point (between any two instructions) | a step boundary |
-| priority | IEC 0 highest mapped to the OS priorities; equal priority = distinct OS priorities ordered by task table (D115) | priority 0 highest, task-table order |
+| priority | IEC 0 highest mapped to the OS priorities; equal priority = distinct OS priorities ordered by task table (D115); lossless: one distinct OS priority per task, loader rejects an image the port cannot represent exactly (D146) | priority 0 highest, task-table order |
 | release | per-task OS timer or dispatcher thread | host-paced tick (D83, D109) |
 | input snapshot | one read-only snapshot per task, copied at its release (D117 amended) | one snapshot per tick shared by all tasks |
 | quantum N | not used; OS preemption replaces it (D121, D132 amended) | quantum of N steps |
@@ -519,6 +519,12 @@ OpenPLC) and amends the rows marked D135 below.
 | fault and stop | stop flag; each thread stops at its next step, host joins, then the zero fill (D94, D110 amended) | stop at the step of the cause |
 | native block | the OS may preempt it; the block is safe to preempt, or the port raises the thread's priority around the call (D114 amended) | never interrupted by the runtime |
 | cores | host pins task threads to one core (D82 stands) | one core |
+
+Priority mapping on an OS port is lossless (D146): every task gets its own distinct OS priority in
+IEC priority then task-table order, with no shared level and no core-side tie-break dispatcher.
+Each port declares its usable levels after reserved system/idle/timer slots and its mapping rule;
+the loader rejects an image the port cannot represent exactly rather than clamping or collapsing
+priorities. Bare metal is unchanged.
 
 
 The port is an include shim, never a core fork (the QP/C lesson, qpc.md section 4).
@@ -759,5 +765,6 @@ Ruled but unbuilt, with the gap named:
   (D139); an output image when a bus needs one (D140); `ODI_RING_BUS` (D141); the breakpoint
   resume flag (D142); the port synchronization seam and field table (D143); the shared-ring
   serialization and concurrent test (D144); the control block, its pointer append and accessor
-  functions (D145). Each has a row in the phase-1 plan.
+  functions (D145); the lossless OS priority mapping, port level declarations and load rule
+  (D146). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.
