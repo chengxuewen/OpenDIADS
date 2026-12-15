@@ -8,9 +8,14 @@
 > and stop, host accessors, the bound's check point, timer time, the shim clock unit, OS ports one
 > thread per task, the ctx layout per pointer width, the v2 type list, the boot image, bus inputs
 > and faults, the output frame, and breakpoint resume.
-> Revised 2026-12-15 for D143: OS-port shared state uses port-provided atomic word/barrier
-> primitives plus a short critical section (control state and ring); signal slots use the atomic
-> word; the core never calls the OS (A-prime).
+> Revised 2026-12-15 for D143-D170: the independent re-review's adjudications - OS-port sync
+> seam, shared ring, control block, lossless priority, equal-priority rotation, stop-join deadline,
+> core task counters, event input boundary, one controller tick count, per-task OS I/O, host
+> I/O/stop order, seqlock handshake, bus status slots, ring record v2, struct_size/abi_version
+> header, error-code zones, 65535-instruction cap, v2 constant table, TIME ms + LTIME ns, IEEE
+> binary32 REAL, per-port capacities/RAM budget, v2 extension mechanism, warm-update hooks,
+> multi-core reservation, signed boot, force on power cycle, per-signal safe values/readback, and
+> on-target WCET evidence.
 
 ## Overview
 
@@ -34,7 +39,7 @@ C89 runtime executes them. Once frozen, the two sides evolve independently.
 
 **Reading order.** The rest of this document is long because the scheduler is specified to the
 ruling. Read it in this order: the Ruled shape table below (one line per decision); the platform
-matrix (what exists on which platform); "Architecture after D102-D142" with its four diagrams
+matrix (what exists on which platform); "Architecture after D102-D170" with its four diagrams
 (the stack, one tick, tailoring, and what is built versus ruled); the Scheduling model table only
 when a scheduling question needs its exact wording; and the Open section last, which lists what is
 not built, not measured or not designed. Every ruling is cited as `D<n>` and lives in
@@ -197,7 +202,7 @@ a gate yet), closing the roadmap risk "if the simulator ever gets its own engine
 becomes marketing".
 ```
 
-## Architecture after D102-D142
+## Architecture after D102-D170
 
 Diagrams of the ruled system. What each box is allowed to do is fixed by the ruling named in it;
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
@@ -232,7 +237,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
 |   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
 |   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
-|   | (D76-D142)    |  | bound (D80)    |  |            |  |                 |                   |
+|   | (D76-D170)    |  | bound (D80)    |  |            |  |                 |                   |
 |   | not written   |  | written        |  | written    |  | written         |                   |
 |   +---------------+  +----------------+  +------------+  +-----------------+                   |
 |                                                                                                |
@@ -314,7 +319,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |     |                        (D103)              |    OS ports: one OS thread per task (D135)  |
 |     | run it in slices of N steps                  |   N is the quantum; NOT measured           
 |     | at every STEP BOUNDARY:                      |                                            
-|     |   fault  -> STOP the controller (D94)        |   every signal goes to 0 (D86):            
+|     |   fault  -> STOP the controller (D94)        |      unforced safe/0, forced hold D130/D169
 |     |                                              |   a defined value, not a proven            
 |     |                                              |   safe one (D100)                          
 |     |   paused -> hold this task                   |   its outputs may be a PARTIAL             
@@ -344,6 +349,13 @@ The tick diagram and the table below draw the bare-metal shape (D93). An OS-back
 IEC task in its own OS thread and the OS preempts; the differences are listed under
 [OS-backed ports](#os-backed-ports-one-os-thread-per-task-d135). The snapshot copy (D117) is a host
 duty that is not built yet (D135 amends its timing on OS ports; D139 adds the bus copy order).
+D143-D170 refine this shape: the host runs one fixed I/O order per cycle and quiesces the bus
+before the stop path (D153); the controller has one tick count (D151); event tasks read the next
+input-image boundary snapshot (D150); OS ports use per-task I/O semantics with no default
+controller-wide frame (D152); a stop writes each unforced signal's declared safe value or zero and
+holds forced values, with one final port write and optional readback (D130, D153, D169); a
+stop/join timeout hands off to the port outer watchdog (D148); and D104 evidence is an on-target
+worst-case measurement, not the Linux host run (D170).
 
 ### Tailoring: what a build links
 
@@ -358,7 +370,7 @@ duty that is not built yet (D135 amends its timing on OS ports; D139 adds the bu
 |   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
-|   |   task.c     periods, priorities, events       (D76-D142)   not written |                |
+|   |   task.c     periods, priorities, events       (D76-D170)   not written |                |
 |   |                 nothing of it exists unless it is linked                  |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
@@ -402,7 +414,7 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 | native function blocks   RULED    D106           |  |   an event carries no data      D112             |
 |   no time bound; review      D114                |  | late release skipped     RULED   D84             |
 | retained variables       DEFERRED D90            |  | stuck = no progress      RULED   D116            |
-| online change            NOT ON MCU     D17      |  |   the host counts the skips                      |
+| online change            HOST WARM-UP   D165     |  |   the host counts the skips                      |
 +==================================================+  | the tick schedule        HOST     D109           |
                                                       | a paused task is out of the                      |
                                                       |   schedule until resumed     D111                |
@@ -458,7 +470,7 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 |   recorded in the skip count, no stop            |                                                      
 | CPU fault handler     MISSING                    |                                                      
 | independent watchdog  OWED     D114              |                                                      
-| per-signal safe value DEFERRED D100              |                                                      
+| per-signal safe value RULED    D169              |
 | no tidy-up pass before a stop      D110          |                                                      
 +==================================================+                                                      
 ```
@@ -471,6 +483,27 @@ layout is frozen per pointer width (D136); image v2 has five 4-byte scalar types
 the boot image at power-up (D138); the latest value wins for bus inputs (D139); one output slot
 is atomic, a frame is not (D140); a bus fault's value is the protocol's and `ODI_RING_BUS` is
 kind 0x04 (D141); after a breakpoint a resume executes one step before it can hit again (D142).
+
+Amended 2026-12-15 by the independent re-review's adjudications (D143-D170): the OS-port seam
+supplies atomic word/barrier primitives plus a short critical section (D143); one shared ring
+serialized through it (D144); controller-wide state in one host-owned control block (D145);
+lossless OS priority mapping (D146) with equal-priority peer rotation at slice ends (D147); a
+bounded stop/join deadline handing timeout to the port outer watchdog/safe state (D148); core-owned
+per-task counters queried through D131 accessors (D149); event tasks read the next input-image
+boundary snapshot (D150); one controller-wide tick count in the control block (D151); OS ports use
+per-task I/O semantics with no default controller-wide frame (D152); host fixed I/O and stop
+ordering with bus quiescence (D153); odd/even sequence handshake for multi-slot frames (D154);
+persona-declared bus status/heartbeat slots with central allocation and stale rule (D155);
+fixed-length versioned ring record v2 (~32 bytes) with overwrite-oldest newest-window snapshots
+(D156); struct_size/abi_version header on every public struct with 48/64-byte context layout
+(D157); categorized v2 error-code zones (D158); 65535-instruction code-segment cap (D159); v2
+constant table and LOADK for wide constants (D160); TIME as IEC 32-bit ms plus v2 64-bit LTIME ns
+(D161); IEEE 754 binary32 REAL with explicit typed conversions (D162); per-port capacities and
+published RAM budget tables (D163); v2 extensible type/extension mechanism (D164); host-
+orchestrated warm-update hooks only (D165); reserved multi-core core-id contract with core-0-only
+validation (D166); signed boot container/anti-rollback/dual-slot fallback and boot-failure safe
+state (D167); force cleared on power cycle (D168); per-signal safe values and output readback
+(D169); on-target worst-case measurement as D104 evidence (D170).
 
 ### Three scheduling models, and which one is ours
 
@@ -603,13 +636,13 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 Words in this section have one meaning each: tick, core, release and insertion order (D115).
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D142, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D170, with D101 never
 minted; C, `src/task.c`) decides which program runs next inside one controller; the **host** event
 tier (D22, L5) decides which controller-level event runs next. The core scheduler is itself split
 (D103): `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one
 task to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D142)
+### Core task scheduler (D76-D170)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` still runs one program's pass
 from start to end; D93 item 5 ruled that it gains a step-limited loop, which `task.c` drives.
@@ -637,7 +670,7 @@ Nothing in this section is code yet.
 | **RUNNING** | |
 | Preemption | at a **step boundary** (D93). Each task keeps ONE instruction count, per pass (D108 item 1); the steps since it was last dispatched are that count minus a mark written at dispatch (D121 item 2). When that difference reaches the quantum N the scheduler switches to a ready higher-priority task, or to the next ready equal-priority task in cyclic task-table order (D147). Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch. N is a field of the task table (D121 item 4), a number of steps, and its value is not measured. Bare-metal shape; on an OS port the OS scheduler preempts at its own point and the quantum is not used (D135) |
 | The switch | the PORT's (D103). On bare metal and in a single-threaded host it is a pointer swap; an OS port runs one OS thread per IEC task and the OS scheduler switches (D135). Bare metal switches only at the step boundary |
-| What a running task reads | the host copies the 256-slot signal array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array (D93; OS ports: one snapshot per task at its release, D135). So a pass never sees a half-written input. Its outputs reach the other tasks at the next tick, never during a concurrent pass The promise is per TICK, not per pass: a pass that spans ticks reads each tick's snapshot, so a program that needs one input twice reads it once into a variable (D117) The contract's signal-concurrency paragraph says the same (D124) |
+| What a running task reads | the host copies the 256-slot signal array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array (D93; OS ports: one snapshot per task at its release, D135, per-task I/O semantics with no default controller-wide frame, D152; the host publishes the input-image boundary after bus copy, D150). So a pass never sees a half-written input. Its outputs reach the other tasks at the next tick, never during a concurrent pass The promise is per TICK, not per pass: a pass that spans ticks reads each tick's snapshot, so a program that needs one input twice reads it once into a variable (D117) The contract's signal-concurrency paragraph says the same (D124) |
 | What a running task writes | the live array, one signal at a time. Outputs are NOT made consistent by the snapshot: a task stopped between two output writes leaves a **partial frame** that other tasks read at the next tick (D100) Bus inputs: the host finishes copying the bus image before the snapshot; the latest value wins for every signal; the core defines no maximum input age (D139) A protocol persona reads this live array: one slot is single-store atomic, a multi-slot frame is not; a coherent frame is the program's handshake flag; a host output image is owed with the first bus persona that needs one (D140) |
 | Event order on one step | fault, then breakpoint or pause, then preemption (D93 addendum 2): a pause is observable by a person, a preemption is not, so the visible stop wins and the preemption waits one quantum |
 | Instruction bound | per task, per pass, and NOT reset by preemption (D108 item 1). Exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget). It covers the whole pass, across all of a task's programs (D122 item 4), and is a last line against a task that never ends; the bound and the quantum are fields of the task table, and the loader rejects a bound that is not larger than the quantum N (D108 item 7, made checkable by D121 items 4-5). The bound is compared at EVERY step boundary, so the overshoot is zero; the quantum decides at the slice end (D132). On an OS port the quantum is not used and the bound is still checked at every step in the task's own thread (D135) |
@@ -648,7 +681,7 @@ Nothing in this section is code yet.
 | One task faults | the controller stops on that tick, the task and its error code are recorded, and every signal goes to zero (D94, superseding D85 items 1-3). A fault is never isolated to one task. On an OS port a controller-wide stop flag is set; each thread stops at its next step; the host joins every thread, then zeroes (D135) |
 | The stop itself, for every cause | nothing else runs (D110, D119). The tick ENDS at the step where the cause is observed: no other task is dispatched and a preempted task is not resumed. OS ports: another thread may execute further steps before it sees the stop flag; the end state is the same stopped state (D135). Then every signal AND the input snapshot go to zero, so nothing can write a pre-stop value back, and the cause is recorded before the zero. No tidy-up pass exists, and that is recorded as not ruled out |
 | A stop the host requests | the host asks between ticks; it takes effect at the first step of the next tick and no task runs in that tick. There is no grace period: a running pass is interrupted, because the core reads no clock (D83) and cannot wait. The hold time after the zero is decided when a port writes real outputs (D86 item 4, D119) |
-| What zero means | a controller stop zeroes every signal WITHOUT a force mark through the existing fill function (D86, amended by D130); a forced signal keeps its forced value through the stop and the reload (D130). Zero is a **defined** value, not a proven safe one: whether it is safe belongs to the machine, and a per-signal safe value has no declaration site yet (D100) |
+| What zero means | a controller stop writes every signal WITHOUT a force mark to its declared per-signal safe value, default zero through the existing fill function (D86, amended by D130, D169); a forced signal keeps its forced value through the stop and same-power-cycle reload (D130; a power cycle clears force D168). Zero is a **defined** value, not a proven safe one: whether it is safe belongs to the machine; v2 declares optional per-signal safe values and output readback in the manifest, applied by host/port (D100, D169) |
 | Load | zeroes every signal through `odi_hal_signal_init`, so one image starts identically everywhere (D87) |
 | First pass | no mechanism; a program marks its own first pass with a signal that starts at 0 (D88). The first pass is exempt from the overrun count (D84) and from the stuck count (D108) |
 | **PAUSE AND DEBUG** | |
@@ -743,7 +776,7 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D142 (above).
+is D76-D170 (above).
 
 Ruled but unbuilt, with the gap named:
 
@@ -760,21 +793,19 @@ Ruled but unbuilt, with the gap named:
   scheduler, host (bus fault records D141) and task threads may write; every write and snapshot
   takes the port's short critical section (D143). The seam calls and a concurrent multi-writer
   reader test are owed with `src/task.c`; a future multi-core target may split per-source rings.
-- **The ring record carries no task id.** D94 makes it the first thing an operator needs: a fault
-  stops the whole controller, and the FAULT record names neither the task nor the tick.
-- **Not measured.** Four numbers wait on one measurement run: the quantum N (how many steps before a
-  switch is allowed; bare-metal only, D135), the stuck threshold (ten is the reference runtime's default, D108 item 6), the
-  late-tick tolerance (D109 item 3), and the instruction bound's value. The same run settles two
-  conditions: what the runtime owes a partitioning OS, the width of its window (D102), and whether
-  interpretation is fast enough for a target, which D104 rules on the condition that the longest
-  pass of the slowest task fits its period. Unlock (D114 item 6): `src/task.c` exists and a recorded
-  run on the Linux host reports, for the g001 and g003 goldens, the per-task maximum instruction
-  count, the quantum N and the cycles per instruction, with the output kept under `tests/perf/`.
-  Renode cannot supply these numbers: it runs instructions at the host's pace and its virtual
-  time is a cycle count, not a target's clock (D128). Until the run, D104's condition is an
-  assumption and is named as one. An estimate from the x86 numbers and a stated
-  cycles-per-instruction range may be written down before then, labelled as an estimate
-  (D128 item 3).
+- **The ring record v2 is ruled, not built** (D156): it adds the 64-bit sequence, task id, tick
+  index, error domain and kind-specific payload words, with overwrite-oldest and newest-window
+  snapshots. The old 16-byte record is what runs today.
+- **Not measured.** The quantum N (bare-metal only, D135), the stuck threshold (ten is the
+  reference default, D108 item 6), the late-tick tolerance (D109 item 3), and the instruction
+  bound's value wait on a measurement run once `src/task.c` exists. D104's target-fitness question
+  needs an ON-TARGET worst-case measurement with declared worst-case coverage and a documented
+  safety margin (DWT/port cycle counter, reproducible `tests/perf/` output); the Linux host
+  g001/g003 run is a throughput/relative reference only, not a target cycles-per-instruction
+  figure (D128 amended by D170). Renode cannot supply these numbers: it runs instructions at the
+  host's pace and its virtual time is a cycle count, not a target's clock (D128). Until the
+  on-target run exists and meets the period with margin, D104's condition is unproven; formal
+  static WCET analysis is deferred to a safety-certification phase (D170).
 - **Undesigned, each with its trigger.** The native function block interface (D106): C signature,
   state layout, the build's list of linked blocks; unlock, the first real native block. Event
   bindings in the task table (D107): how a task names its releasing event; settles with D79 step
@@ -798,15 +829,16 @@ Ruled but unbuilt, with the gap named:
   D80, D108 and D121 cannot be built without appending one to the frozen layout, which means a
   mirror-version bump under D38 and a regenerated binding; this is the first edit of the `task.c` work.
   (2) The ring record carries no task id and no tick index (the bullet above); both are owed with the
-  stop-record kind of D119 item 7. (3) The main repo's gate does not run the sub-repo's `check.sh`; it
-  checks the pin and the vendored copy, so a sub-repo change that reddens its own gate is caught only
-  by whoever runs it. Owed: a leg that runs it, skipped when the sub-repo is absent. (4) The bare-metal
+  stop-record kind of D119 item 7. (3) The main repo's gate runs the sub-repo's `check.sh` through
+  `scripts/gate-p1-batches.sh` but discards its output, so skips inside the sub-repo gate are not
+  counted and look green; the vendored copy and pin are checked separately. Owed: propagate the
+  sub-repo skip/ok counts rather than hiding them. (4) The bare-metal
   start-up does not zero `.bss` (`ports/arm-cm/none/gnu/start.c`, its own comment), so on bare metal the
   signal array and the register block hold whatever RAM held; D87's "zeroed at load" is therefore false on
   that port until a zeroing loop is written. (5) The simulator and the C core share no scheduling code and
   no test compares them on scheduling; owed with `task.c`. (6) Every multi-core ruling (D77, D78, D82,
   D99) is untestable until a multi-core target exists; registered, not actionable.
-- **Owed from the 2026-12-15 rulings (D129-D158).** Host accessors (D131); the shim clock unit
+- **Owed from the 2026-12-15 rulings (D129-D170).** Host accessors (D131); the shim clock unit
   change (D134); the two execution shapes in `src/task.c` (D135); the 32-bit `abi_frozen` table
   (D136); the v2 type list (D137); the boot image storage (D138); the host's bus-copy order
   (D139); an output image when a bus needs one (D140); `ODI_RING_BUS` (D141); the breakpoint

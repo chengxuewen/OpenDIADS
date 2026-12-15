@@ -203,13 +203,25 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D142, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D170, D101 never minted) — ruled, not written
 
-Multi-slot frames use the D154 odd/even sequence handshake (seqlock) ordered by the D143 seam; single writer per frame, reader double-checks and retries. Each bus persona declares its status/heartbeat layout and a central manifest allocates status slots with load-time checks (D155). Host I/O order (D153): bus input copy -> force overlay -> snapshot -> tasks -> egress; stop quiesces bus input/egress before join, zero/hold and final write. OS ports use per-task I/O semantics (D152): each task snapshots inputs at release and writes live outputs, with no default controller-wide frame; coherent frames use the D140 handshake. D104 target fitness is judged by on-target worst-case measurement with coverage/margin; the Linux host run is throughput reference only and formal WCET waits for certification (D170). v2 manifest may declare per-signal safe values (default 0) and output-readback slots; host/port apply/write/read, core safety-agnostic (D169). Force marks/values are cleared by a power cycle; only reload within the same power cycle keeps them; no persistent force storage (D168). Real hardware boots only a signed boot container verified by port/bootloader with hardware root of trust, anti-rollback and dual-slot fallback; boot failure stays stopped safe, no auto-retry, recorded (D167). v2 task table reserves a core-id field and multi-core contract; today core 0 only, non-zero rejected; future target enables >0 without changing base layout (D166). Online change is a host-orchestrated L4a warm-update feature; v2 core reserves only safe-boundary swap and declared-state-preserve hooks with incompatible-layout rejection/fallback (D165). v2 reserves an extensible type/extension mechanism: partitioned type codes, header extension-area descriptor, tagged/length-delimited extension records and reserved opcode families (D164). v2 counts are structurally bounded by field widths; each port declares its capacity and publishes a fixed+per-item RAM budget table, and the loader rejects over-capacity images (D163). REAL is IEEE 754 binary32 in its 4-byte slot/32-bit register with explicit typed opcodes, IEEE arithmetic/NaN/Inf/compare and IEC 60559 conversion rules (D162). TIME is signed 32-bit milliseconds and LTIME signed 64-bit nanoseconds (v2 two-slot/8-byte type) per D161; tick length remains microsecond-declared. Image v2 adds a read-only 32-bit constant table with a load-constant-by-index instruction for wide DINT/TIME literals (D160). The loader caps a code segment at 65535 instructions (262140 bytes) and rejects overflowing header/length arithmetic (D159); pc/jump targets stay 16-bit. `src/task.c` does not exist yet. What it owns is settled (shared-state synchronization on OS ports
-uses the port seam of D143: atomic word/barrier primitives plus a short critical section; a stop
-join has a bounded deadline and hands a non-stopping thread to the port outer watchdog/safe state
-per D148; the core task layer also owns every per-task counter and exposes them through the D131
-accessors while hosts/ports only report releases, D149):
+`src/task.c` does not exist yet. What it owns is settled: the OS-port seam of D143 supplies
+atomic word/barrier primitives plus a short critical section; a stop join has a bounded deadline
+and hands a non-stopping thread to the port outer watchdog/safe state per D148; the core task
+layer also owns every per-task counter and exposes it through the D131 accessors while hosts and
+ports only report releases (D149). The independent re-review's later rulings add:
+
+- D144 shared ring; D145 controller control block; D146 lossless OS priority mapping;
+  D147 equal-priority rotation at slice ends; D150 event input-image boundary snapshot;
+  D151 one controller-wide tick count in the control block; D152 OS per-task I/O semantics;
+  D153 fixed host I/O and stop ordering; D154 seqlock sequence handshake for multi-slot frames;
+  D155 persona-declared bus status slots with central manifest and stale rule; D156 ring record
+  v2; D157 ABI struct_size/abi_version header; D158 categorized error-code zones; D159
+  65535-instruction segment cap; D160 v2 constant table/LOADK; D161 TIME ms + LTIME ns;
+  D162 IEEE binary32 REAL; D163 per-port capacities and RAM budget table; D164 v2 extension
+  mechanism; D165 host-orchestrated warm-update hooks; D166 multi-core core-id reservation;
+  D167 signed boot container/anti-rollback/fallback; D168 force cleared on power cycle;
+  D169 per-signal safe values/readback; D170 on-target WCET evidence (host run throughput only).
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
@@ -220,9 +232,11 @@ accessors while hosts/ports only report releases, D149):
   one tick and records the number skipped. Bare metal polls, FreeRTOS uses one high-priority
   host task, an OS host sleeps; the algorithm is the same. Each port owes
   `ports/<plat>/test_late_tick.c`, which no port has yet.
-- **Stuck and starved** (D116; amends D108 item 3): STUCK means a task executed no instruction across
-  ten consecutive period releases of its own; the host counts the releases and reads the task's per-pass
-  instruction count (D108 item 1, never the per-slice count of D93 item 1) at each one. At ten the
+- **Stuck and starved** (D116; amends D108 item 3; counters D149): STUCK means a task executed no
+  instruction across ten consecutive period releases of its own; the core task layer owns the
+  per-task counters and the host reads them through D131 accessors (the per-pass instruction count
+  of D108 item 1, never the per-slice count of D93 item 1); D129 keeps a paused task out of the
+  stuck count. At ten the
   controller stops through D94 and names the task. STARVED means a task has been released ten times
   or more without finishing its pass while it is still executing; that is a fault of the schedule,
   recorded in the skipped-release count (D84), and the controller keeps running. The first pass of a
@@ -233,8 +247,9 @@ accessors while hosts/ports only report releases, D149):
   instruction bound, a stuck task, and a stop the host requests. The stop takes effect at the step where
   the cause is observed, or at the first step of the next tick for a host request: no other task is
   dispatched, a preempted task is not resumed, and there is no grace period or tidy-up pass. Every
-  signal and the input snapshot then go to zero, so nothing can write a pre-stop value back, and the
-  cause is recorded before the zero.
+  signal without a force mark is written to its declared per-signal safe value or zero (D169/D130),
+  a forced signal keeps its value, the input snapshot goes to zero, and the host/port performs one
+  final write after bus quiesce and thread join (D148/D153); the cause is recorded before the fill.
 - **Global variables are declared in the image** (D123): a variable table, added with the task table in image
   (its type column holds the v2 list of D137 amended by D161: BOOL, INT, DINT, REAL, TIME one 4-byte slot each plus LTIME two adjacent 4-byte slots/8-byte type)
   format v2, has one row per global variable with its name, its type and the signal index it occupies. The
@@ -251,8 +266,10 @@ accessors while hosts/ports only report releases, D149):
   ctx (`vm.c` has no file-scope variables). Preemption, a fault, a breakpoint and a pause all land
   on that one boundary. There is no second counter.
 - **Input snapshot** (D93 item 3, narrowed by D117; OS ports copy one snapshot per task at its
-  release, D135): the host copies the signal array into one read-only snapshot
-  at tick start; `SIG dir=0` reads the snapshot, `SIG dir=1` writes the live array. The snapshot is consistent
+  release, D135, and use per-task I/O semantics with no default controller-wide frame, D152; the
+  host publishes an input-image boundary after bus copy, D150): on bare metal the host copies the
+  signal array into one read-only snapshot at tick start; `SIG dir=0` reads the snapshot, `SIG dir=1`
+  writes the live array. The snapshot is consistent
   within a TICK: every task running in a tick reads the same inputs. It is NOT consistent within a pass. A
   preempted pass finishes later (D84) and may span ticks; in each tick it reads that tick's snapshot. A
   program that needs one input more than once reads it once into a variable (D117 item 3). Both directions
@@ -292,7 +309,7 @@ accessors while hosts/ports only report releases, D149):
   byte layout (D79 step 2).
 - **An event against a ready or running task** (D107): counted and discarded, never queued, which
   is D84's rule applied to events. An event never starts a new input snapshot, so its effect on
-  inputs is seen at the next tick.
+  inputs is seen at the next input-image boundary snapshot (D150).
 - **The switch is not `task.c`'s** (D103): `task.c` decides which task runs on bare metal; how
   execution moves to it belongs to the port, because a pointer swap on bare metal and an OS thread
   per task on an OS-backed port are different pieces of code (D135). Bare metal switches only at
@@ -300,16 +317,25 @@ accessors while hosts/ports only report releases, D149):
 - **Breakpoint resume** (D142): after a hit and a resume the first `odi_vm_step` runs without
   a breakpoint check; the same address fires again only when pc leaves it and returns.
   Needs one debug flag in the ctx, owed with `task.c`.
-- **Bus faults** (D141): the protocol layer declares what a faulty bus writes into its
-  slots and keeps a status/heartbeat slot; `ODI_RING_BUS` (0x04) is an append-only ring kind
-  written by the host; lands with the first real bus persona.
-- **Output frame consistency** (D140): outputs are written live, one slot at a time; a slot is
-  atomic, a multi-slot frame is not; the program handshakes with a flag slot. An output image
-  with a commit boundary is owed with the first bus persona that needs a multi-slot frame.
-- **Power-up is the host's** (D138): the host loads the boot image (the last image loaded
-  successfully) and starts it; storage is the port's, owed with the first real hardware port.
-- **Fault scope** (D94, superseding D85 items 1-3): a faulted context latches (`sched.c:17-19`) and
-  the CONTROLLER STOPS on that tick, naming the task and its code, with every signal zeroed (D86).
+- **Bus faults** (D141, refined by D155): the protocol layer declares what a faulty bus writes
+  into its slots and declares its status/heartbeat layout (at least one per-bus status/heartbeat
+  word, optional per-slave/group words); one central manifest allocates the status slots with
+  load-time checks and the persona README declares refresh period/heartbeat/stale rule; `ODI_RING_BUS`
+  (0x04) is an append-only ring kind written by the host; lands with the first real bus persona.
+- **Output frame consistency** (D140, refined by D154): outputs are written live, one slot at a
+  time; a slot is atomic, a multi-slot frame is not; the standard handshake is the D154 32-bit
+  odd/even sequence slot (seqlock) ordered by the D143 seam, with toggle/ack only as an explicit
+  per-bus mode. An output image with a commit boundary is owed with the first bus persona that
+  needs a multi-slot frame.
+- **Power-up is the host's** (D138, trust D167): the host loads the boot image (the last image
+  loaded successfully) and starts it; real hardware boots only a signed boot container verified
+  by the port/bootloader with a hardware root of trust, anti-rollback and dual-slot fallback;
+  verification/load failure stays stopped safe, no auto-retry, recorded; storage is the port's,
+  owed with the first real hardware port.
+- **Fault scope** (D94, superseding D85 items 1-3; stop output D130/D153/D169): a faulted context
+  latches (`sched.c:17-19`) and the CONTROLLER STOPS on that tick, naming the task and its code;
+  after bus quiesce/thread join the unforced signals get their declared safe value or zero and
+  forced signals hold (D153/D169).
   There is no fault counter and no threshold -- the disposal is binary, as the reference runtime's
   is. An overrun is the other half and stays per task: skipped and counted (D84), machine keeps
   running.

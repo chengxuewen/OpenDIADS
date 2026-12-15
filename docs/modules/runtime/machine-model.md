@@ -7,16 +7,18 @@
 16 registers, `r0`..`r15`, each `i32`. The register file lives in `odi_vm_ctx`, not in
 file-scope mutable state (T-2).
 
-Register type is `i32` in Phase 1. `f32`/`f64` need a tagged or banked register file and
-are Phase 2. Arithmetic follows the D26 baseline: wrap on overflow (bit-exact
-everywhere), DIV truncates toward zero, division by zero is a defined fault (ctx error
-code + halt). Saturate/checked policies are v2 typed-op sub-selector variants, not v1.
-Time follows D27: the core tick is µs u32 monotonic (shim-injected), timer comparisons
-are wrap-safe differences; uptime (u64) and wall-clock are host-side only. The runaway bound
-moved off that clock by D80: it is an instruction count supplied by the caller. Tasks preempt each
-other at a step boundary (D93), so the count has two jobs -- it bounds one pass (D80) and it marks
-the point where the scheduler may switch tasks. Per task, not global. Ruled, not implemented --
-`src/sched.c` still compares a time budget.
+Register type is `i32` in Phase 1. Integer arithmetic follows the D26 baseline: wrap on
+overflow (bit-exact everywhere), DIV truncates toward zero, division by zero is a defined fault
+(ctx error code + halt). REAL values are IEEE 754 binary32 bit patterns in the existing 32-bit
+registers with explicit typed opcodes and IEC 60559 conversions (D162); no tagged or banked
+register file is added (D137/D162). Timer time is the scheduler tick, never a wall-clock
+timestamp: one controller-wide tick count lives in the host-owned control block and is advanced
+by the single host/port tick authority (D133, D151); TIME is signed 32-bit milliseconds and
+LTIME is signed 64-bit nanoseconds in v2 (D161); uptime and wall clock are host-side only. The
+runaway bound moved off the clock by D80: it is an instruction count supplied by the caller.
+Tasks preempt each other at a step boundary (D93), so the count has two jobs -- it bounds one
+pass (D80) and it marks the point where the scheduler may switch tasks. Per task, not global.
+Ruled, not implemented -- `src/sched.c` still compares a time budget.
 
 ## 2. `odi_vm_ctx` structure
 
@@ -24,13 +26,21 @@ The context holds:
 
 | Field | Purpose |
 |---|---|
+| `struct_size`, `abi_version` | leading header at offsets 0/4 (D157); caller initializes, every entry API validates and applies prefix compatibility; frozen layout is 48 bytes on 32-bit / 64 bytes on 64-bit |
 | `reg *` | pointer to the caller-provided 16-entry register block (D23) |
-| `pc` | instruction index |
+| `pc` | `u16` instruction index; code segment capped at 65535 instructions (D159) |
 | `flags` | `Z` and future flags |
-| `err` | single-value error enum (R5): first fault writes it and halts; post-fault the ctx is left un-cleaned for post-mortem read (pc at the faulting instruction, register snapshot intact) |
+| `halted` | pass halted flag |
+| `pause` | host pause/breakpoint flag (D95/D96) |
+| `err` | single-value error enum (R5): first fault writes it and halts; post-fault the ctx is left un-cleaned for post-mortem read |
 | `signal` | the host-owned signal array (pointer) |
 | `code` | the bytecode (pointer) |
 | `code_len` | for bound checks |
+| `bp_table`/`bp_count` | host-written breakpoint slot table (D36/D142) |
+
+Later v2 additive fields (instruction count, control-block pointer) are append-only under
+D38/D145/D157; the tick count is NOT in the context -- it is controller-wide in the host-owned
+control block (D151).
 
 The layout (register file inline vs pointer to a caller array) is ruled: the register file
 lives in a caller-provided array (D23, superseding D4's inline form), so one `odi_vm_ctx`
@@ -50,10 +60,12 @@ one instance outright. Same core, per-persona instance counts.
 | signal array | persist | the scan-exchange medium itself (D28) |
 | `err` | latch | a faulted ctx runs no further pass; recovery = host re-load (cold restart) |
 
-**Home header (D38, 2026-12-10)**: this struct is declared in `opendiads_bc.h` -- the one
-include header (asm.c, vm.c, and the FFI all include exactly this). The layout is frozen
-ABI: append-only field evolution (new fields at the tail, e.g. the v2 watchpoint table);
-a reorder/removal is a minted decision plus a version bump.
+**Home header (D38/D157, 2026-12-15)**: the struct is declared in `opendiads_bc.h`; later rulings
+also expose `opendiads_ring.h`, `opendiads_host.h` and `opendiads_plat.h`. Every exported ABI
+struct starts with `u32 struct_size` + `u32 abi_version`; the caller initializes them and every
+entry API validates; the layout is frozen per pointer width (48 bytes on 32-bit, 64 bytes on
+64-bit; D136/D157). Append-only field evolution is the rule; a reorder/removal is a minted
+decision plus a version bump.
 **Acceptance criterion (D38, command lands with the FFI)**: the bindgen run over
 `opendiads_bc.h` MUST be byte-identical on two consecutive generations (no layout
 drift), and the FFI's `ctx->pc` offset read MUST match the C layout -- assertable at
@@ -68,7 +80,8 @@ MUSTs, contract SS6). Watchdog budget takes the same parameter discipline.
 
 - **Instructions**: `pc` is an instruction index. `pc < code_len / 4`.
 - **Signals**: `S[0..n]`. `SIG dir=0` reads `r <- S[sig]`; `dir=1` writes `S[sig] <- r`.
-- **Immediate**: `i16`, sign-extended for `LOAD`.
+- **Immediate**: `i16`, sign-extended for `LOAD` in v1; v2 adds a read-only 32-bit constant table
+  plus `LOADK` for wide DINT/TIME/REAL constants (D160).
 
 ## 4. Execution step
 
@@ -79,7 +92,9 @@ The step:
 2. Dispatch on opcode (switch).
 3. Advance `pc` unless the opcode is a jump.
 
-Bounds are checked **once** at load against `code_len`; the step trusts the validated code.
+Bounds are checked **once** at load against `code_len`; the step trusts the validated code. A code
+segment is capped at 65535 instructions / 262140 code bytes and overflowing header length
+arithmetic is rejected (D159).
 
 ## 5. Zero flag
 
@@ -94,10 +109,17 @@ instruction writes `Z`, so the flag is unambiguous.
 ## 7. Signals
 
 Host-owned in-process array. The image carries **no** signal table (contract §4). The
-8-bit signal index is within the array. Signal **read** and **write** are tested separately
-(two goldens). Concurrency is the D28 discipline: one pass is one atomic observation
-window — host writes land between passes, VM writes publish at pass end; the core has no
-lock or barrier, the persona picks the implementation (double buffer, dirty flag, lock).
+8-bit signal index is within the array (max 256 slots in v2; D137). Signal **read** and **write**
+are tested separately (two goldens). Concurrency follows the current rulings, not the withdrawn
+D28 atomic-pass model: on bare metal the host copies the signal array into a read-only snapshot at
+tick start and tasks read that snapshot while `SIG dir=1` writes the live array (D93/D117); a pass
+that spans ticks reads each tick's snapshot. On an OS port each task snapshots inputs at its own
+release (D135) and uses per-task I/O semantics with no default controller-wide frame (D152); the
+host publishes an input-image boundary after bus input copy (D150), force overlay precedes the
+snapshot (D118/D153), and the host fixed cycle/stop order applies (D153). A single 32-bit slot is
+atomically accessed through the port seam; a coherent multi-slot frame uses the D154 odd/even
+sequence handshake; per-signal safe values and readback are manifest declarations applied/collected
+by host/port (D169). The core holds no lock on the signal path (D99).
 
 **I/O binding (V5, 2026-12-09)**: the program stops at the 8-bit index — which index
 maps to which physical point (Modbus register, EtherCAT channel, analog input) is

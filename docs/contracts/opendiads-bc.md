@@ -159,11 +159,12 @@ halts. Saturate / checked-trap policies are NOT v1: they arrive with v2 typed
 operations as ARI sub-selector variants (0x10 / 0x20 segments of the 256-value byte;
 4 used today) — domain-scoped per CODESYS/Simulink precedent, never a global switch.
 
-**Time semantics (D27, v1 baseline)**: the core tick is **µs, u32, monotonic**,
+**Time semantics (D27, v1 baseline; amended by D133/D151/D161 below)**: the core tick is **µs, u32, monotonic**,
 injected by the platform shim. Timer comparisons use wrap-safe difference arithmetic
 — `(i32)(now - start) >= dt` — correct across u32 epoch wrap by construction. A
 single-pass watchdog halts with `ODI_BC_ERR_WATCHDOG` (error zone 0xA1+) on timeout. IEC
-millisecond-domain literals are compiler-converted (T#5s -> 5_000_000). Absolute
+millisecond-domain literals are stored as milliseconds (D161: T#5s = 5000; the old
+`5_000_000` microsecond example is superseded). Absolute
 uptime (u64@µs) and wall-clock time are host-persona concerns; the core never sees
 them.
 **Amendment (D133, D151, D161, 2026-12-15)**: a timer's time is scheduler ticks, not the shim clock;
