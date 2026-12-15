@@ -226,6 +226,14 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D206 warm-update commit security: prepare issues short-lived single-use capability bound
+  to image/manifest/epoch/boot token/session/preserve/expiry; commit revalidates session
+  freshness/revocation/nonce/replay/single-use/expiry and old-image/epoch/token/manifest
+  fencing; staging immutable or commit rehash/signature check same buffer; gateway
+  serializes privileged ops and blocks concurrent mutation/debug/update; durable sync
+  append-only audit commit-intent before swap (fail-closed), commit-result after swap
+  (failure -> stopped/port safe state + durable marker), overrides async diagnostic logs
+  for privileged ops; capability/revocation/fencing/audit schema/tests owed.
 - D205 anti-rollback trial window: independent monotonic security version/floor advanced
   only after health confirmation; persisted trial state; pre-confirmation rollback to
   previous known-good allowed (D199/D191/D204); post-confirm lower-security rejected unless

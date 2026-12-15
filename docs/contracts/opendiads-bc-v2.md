@@ -110,3 +110,32 @@
 >   D199 explicit rollback/diagnosis is scoped to the trial window or a re-signed higher
 >   security-version image. D204 manifest must match the active/rolled-back image; failures
 >   use D202 error codes and D191 audit.
+>
+> ## Warm-update commit capability and durable audit (D206, normative direction; schema/hooks owed)
+>
+> - Prepare returns a short-lived single-use prepared-update ID/capability bound to canonical
+>   image identity (hash/image_sum/signature/key, version/epoch/security version, D204
+>   manifest hash), old image/version/epoch and boot_token/reset_cause observed at prepare,
+>   principal/role/session/source, preserve declaration and expiry/nonce. Commit requires a
+>   valid unused capability; abort consumes/releases it.
+> - Commit is a separate privileged request through D191 gateway: re-check principal/role/
+>   session freshness/revocation, nonce/replay/single-use/expiry, and that boot_token/
+>   reset_cause, old image/version/epoch and active manifest are unchanged since prepare;
+>   mismatch/expiry/revocation/reset rejects commit with old state untouched and requires
+>   re-prepare (or follows D148/D179/D167 safe-stop). Host/port provides immutable staging
+>   or commit re-verifies/recomputes canonical hash/signature on the same buffer/handle/path
+>   against the prepared digest before swap; active manifest matches exact new image; no
+>   mixed image/table/manifest.
+> - Gateway serializes privileged operations across prepare/commit/abort; concurrent
+>   force/write/pause/step/breakpoint/DAP/stop/reload/other updates/privileged reads are
+>   blocked/rejected during commit, and host readers/control/ring/bus are quiesced per D199.
+> - Privileged commit requires synchronous durable append-only audit `commit-intent` before
+>   swap (principal/role/session/source, prepared ID/nonce, old/new image+manifest identity/
+>   hash/version/epoch, preserve list, quiesce/join result, decision intent; no secrets).
+>   Failure rejects commit old-untouched; only after durable intent may swap run; a durable
+>   `commit-result` is appended after swap; if that append fails, controller enters stopped/
+>   port safe state with durable failure marker and does not continue normal operation.
+>   Audit records never dropped/overwritten. This durable privileged-audit path overrides
+>   best-effort async diagnostic logs for privileged ops (D191); other privileged ops use
+>   the same durable/fail-closed path. Schema/capability store/revocation/fencing/staging/
+>   audit backend/tests owed.

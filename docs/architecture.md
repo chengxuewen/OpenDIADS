@@ -120,6 +120,9 @@
 > Revised 2026-12-15 for D205: independent security version/floor advances only after trial
 > health confirmation; explicit rollback allowed only in the trial window to the previous
 > known-good slot; after floor advance old images need re-signing as higher security version.
+> Revised 2026-12-15 for D206: warm-update commit uses a short-lived single-use prepared
+> capability, commit-time revalidation/fencing, immutable or rehashed staging, serialized
+> gateway access and durable write-ahead audit intent/result with fail-closed handling.
 
 ## Overview
 
@@ -1093,6 +1096,27 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Warm-update commit capability, fencing and durable audit (D206, 2026-12-15).** Prepare
+  returns a short-lived single-use prepared-update ID/capability bound to canonical image
+  identity/hash/signature/version/epoch/security version/D204 manifest hash, old image/
+  version/epoch and boot_token/reset_cause, principal/role/session/source, preserve
+  declaration and expiry/nonce. Commit is a separate D191-gateway privileged request that
+  re-validates principal/role/session freshness/revocation, nonce/replay/single-use/expiry,
+  and boot-token/old-image/epoch/manifest unchanged since prepare; mismatch/expiry/
+  revocation/reset rejects with old state untouched and requires re-prepare (or D148/D179/
+  D167 safe-stop). Staging is immutable/write-protected or commit re-verifies/recomputes
+  hash/signature on the same buffer/handle/path against the prepared digest; active
+  manifest matches exact new image; no mixed state. Gateway serializes privileged ops
+  across prepare/commit/abort, blocking concurrent force/write/pause/step/breakpoint/DAP/
+  stop/reload/other updates/privileged reads during the transaction and quiescing host/
+  bus/ring/control per D199. Privileged commit requires synchronous durable append-only
+  audit `commit-intent` confirmed before swap (all identities/versions/epochs/preserve/
+  quiesce/join/decision, no secrets); failure rejects old-untouched; after swap a durable
+  `commit-result` is appended; post-swap append failure enters stopped/port safe state with
+  durable failure marker, never normal operation; audit records never dropped/overwritten;
+  this durable privileged-audit path overrides best-effort async diagnostic logs and
+  applies to all D191 privileged ops. Capability schema/store, revocation/fencing, staging/
+  rehash, audit backend/schema and tests are owed.
 - **Anti-rollback trial window and security-version floor (D205, 2026-12-15).** Production
   images carry an independent monotonic security version; the device floor lives in
   port/hardware-protected monotonic storage and never decreases. Update/commit enters a
