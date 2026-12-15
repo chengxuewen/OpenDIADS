@@ -338,6 +338,14 @@ ports only report releases (D149). The independent re-review's later rulings add
   explicit/declared; append-only audit record for every allowed/denied op, remote fail-closed
   if audit fails, no secrets logged; core security-agnostic; D167 crypto stays port/bootloader;
   gateway/roles/audit/integrations/tests owed.
+- D192 runtime capacity via public odi_runtime_caps struct under D176 passed by host to v2
+  load/init (structural maxima task/program/variable/signal/constant/extension widths fixed;
+  caps <= structural; NULL legacy v1 only; invalid/>max rejected); loader enforces counts,
+  LTIME 2-slot, priority/peer rules with D187 errors before arming; ring cap checked host/port/
+  deploy; ports publish measured fixed+per-item RAM budget tables (OS stack/TCB/TLS/FPU measured,
+  control block ~1KB+, output image, signal/constant/extension/ring32B); host/deploy computes
+  fixed+per-item from platform.yaml and rejects over-budget separately; field/API/bindings/
+  per-port tables/tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
