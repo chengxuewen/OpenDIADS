@@ -108,6 +108,9 @@
 > Revised 2026-12-15 for D201: v1 contract is frozen as v1-only; the complete v2 normative
 > byte/runtime contract lives in `docs/contracts/opendiads-bc-v2.md`, with image/runtime
 > version 1 mapped to the v1 contract and version 2 to the v2 contract.
+> Revised 2026-12-15 for D202: v2 error identity is one canonical 32-bit extended error
+> code from a single registry; the frozen one-byte `ctx->err` view is its low-byte
+> compatibility projection (v1 values high-zero/unchanged); no fixed one-byte zone rationing.
 
 ## Overview
 
@@ -1081,6 +1084,15 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Canonical 32-bit v2 error codes and registry (D202, 2026-12-15).** v2 rules use a
+  canonical 32-bit unsigned extended error code as the single identity from one
+  machine-checkable registry; low 8 bits are the compatibility projection carried by the
+  frozen one-byte `ctx->err` view (v1 codes map high-zero/unchanged), upper 24 bits carry
+  domain/class/severity/rule detail/reserved expansion space. Exact bit allocation/typedef/
+  API/registry format are fixed in the v2 contract before implementation; full codes are
+  returned/stored by v2 APIs, runtime/control-block/accessors, ring v2, logs/audit and
+  bindings; legacy v1 entries keep one-byte behavior; gate checks unique values/names,
+  no wildcards/duplicates, complete rule mapping and frozen v1 values.
 - **Versioned contracts and v2 normative home (D201, 2026-12-15).** `opendiads-bc.md` is frozen
   as the v1-only contract; `opendiads-bc-v2.md` is the sole normative home for the complete
   v2 byte-level/runtime contract (D157-D200 plus later third-review rulings). The v2 file is a

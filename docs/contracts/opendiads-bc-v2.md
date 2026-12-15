@@ -27,3 +27,19 @@
 > - ring v2 record/descriptor, seqlock payload protocols, error-code identifiers and zones;
 > - warm update, state-preserve declarations, version epoch, boot/security boundaries;
 > - host/port duties and test/acceptance evidence required by this contract.
+>
+> ## Error model direction (D202, normative direction; bit layout/registry owed)
+>
+> - v2 error identity is a canonical **32-bit unsigned extended error code**; one
+>   machine-checkable registry defines every ruled v2/port/API/load/runtime rule with a
+>   unique 32-bit value, C identifier/name, rule/owner, domain/class, meaning and version.
+> - Low 8 bits are the compatibility projection carried by the frozen one-byte `ctx->err`
+>   view; v1 error values map to canonical codes with high bits zero and unchanged low
+>   byte. Upper 24 bits carry domain/class/severity, rule detail and reserved expansion
+>   space (including future port/vendor categories); exact bit allocation, projection
+>   policy, typedef/API signatures and registry format are to be fixed here before use.
+> - New v2 codes must not silently change, alias or overload existing v1 identifiers;
+>   no wildcard/shared generic codes and no fixed 16-slot per-category rationing.
+> - Full 32-bit codes are returned/stored by v2 APIs, runtime/control-block/accessor
+>   surfaces, ring v2, logs/audit and bindings where applicable; legacy v1 entries keep
+>   one-byte behavior. First-fault latch/stop semantics use the canonical code.

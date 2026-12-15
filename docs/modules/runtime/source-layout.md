@@ -226,6 +226,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D202 v2 error model: canonical 32-bit unsigned extended error code from one registry;
+  low 8 bits = frozen one-byte `ctx->err` compatibility projection (v1 codes high-zero/
+  unchanged); upper 24 bits = domain/class/severity/rule detail/reserved expansion;
+  full code in v2 API/runtime/control-block/ring/log/audit/bindings; legacy v1 entries
+  keep one-byte behavior; bit layout/typedef/API/registry/gates owed; v1 header/contract
+  unchanged.
 - D201 versioned contracts: `docs/contracts/opendiads-bc.md` is frozen as the v1-only
   contract; `docs/contracts/opendiads-bc-v2.md` is the sole normative home for the complete
   v2 byte-level/runtime contract (normative scaffold now; content/layout consolidation
