@@ -71,6 +71,7 @@ offset  size  field
 | Event input boundary | Input-image boundary snapshot: the host finishes the input/bus update, takes the snapshot and publishes the boundary; an event raised between boundaries is latched to the next boundary after its change; an event task reads that boundary's snapshot (D150) |
 | Tick count | One controller-wide tick count in the host-owned control block; a single host/port tick authority advances it (per-task OS timers only release tasks); every task/program reads the same value through the D143 seam; no tick field in `odi_vm_ctx` (D133 amended, D151) |
 | OS-port I/O frame scope | Each task snapshots inputs at its release and writes live outputs (per-task I/O semantics); no default controller-wide input/output frame or global tick barrier; coherent cross-task/bus frames use the D140 program handshake or an explicit sync signal; bare metal keeps one tick snapshot (D152) |
+| Host I/O and stop order | Per cycle: bus input copy -> force overlay (force wins D37/D118) -> snapshot/boundary -> tasks -> bus egress per D140/D152. At stop: quiesce bus input copy and output egress -> stop/join (D148) -> zero unforced/hold forced (D130) and port writes/holds final state once -> only status/fault records after; protocol persona exposes quiesce hooks (D153) |
 | OS priority mapping | Different IEC priorities: lossless strict order, no collapse, loader rejects unrepresentable image (D146). Equal IEC priorities: peers rotate in cyclic task-table order at slice boundaries (D147) |
 | Variable types (v2 image) | five scalar types: BOOL, INT, DINT, REAL, TIME; one 1-byte type code, one 4-byte slot each (D137) |
 
@@ -110,6 +111,10 @@ On an OS port the tasks use per-task I/O semantics (D152): each task's release s
 the inputs current then, and outputs are written live per task; there is no default
 controller-wide input/output frame. A coherent frame across tasks or to a bus uses the D140
 handshake or an explicit synchronization signal.
+The host I/O order is fixed (D153): bus input copy, force overlay, snapshot/boundary, tasks,
+egress; a stop first quiesces bus input copy and egress, then joins tasks, then zeroes unforced /
+holds forced signals with one final port write, and forbids normal bus egress or input writes
+afterward.
 
 **Pass boundary (D32)**: at the start of every pass the host resets `pc=0`, `Z=0`,
 `halted=0`. Registers and the signal array persist across passes — re-initialisation is

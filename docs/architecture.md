@@ -556,6 +556,15 @@ threads may all write it; every write and every snapshot copy takes the short cr
 readers see one consistent global order. The critical section covers only the ring operation, not
 a pass or a VM step.
 
+Host I/O ordering (D153): each cycle the host runs (a) bus/protocol input image copy into the
+signal array, (b) force overlay over forced input slots (force wins, D37/D118), (c) snapshot and
+input-boundary publish (D150), (d) tasks run and write live outputs, (e) bus egress per D140/D152.
+At a stop the host (a) quiesces the bus input copier and output egress, (b) stops/joins task
+threads (D148), (c) zeroes unforced signals / holds forced ones and the port writes and holds that
+final state once (D130), (d) allows only status/fault records afterward; no normal bus egress or
+input-slot write while stopped. A protocol persona must expose the quiesce hooks; the core calls
+no bus or OS.
+
 OS ports use per-task I/O semantics (D152): each task snapshots inputs current at its release
 (after the host's bus copy, D139) and writes live outputs; there is no default controller-wide
 input or output frame and no global tick barrier. Cross-task/bus coherent frames use the
@@ -790,5 +799,5 @@ Ruled but unbuilt, with the gap named:
   deadline and outer-watchdog handoff (D148); the core-owned task counters and D131 accessors
   (D149); the event input-image boundary snapshot (D150); the controller-wide tick count in the
   control block (D151); per-task OS-port I/O semantics and the documented no-global-frame rule
-  (D152). Each has a row in the phase-1 plan.
+  (D152); host I/O ordering and stop bus quiescence (D153). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.
