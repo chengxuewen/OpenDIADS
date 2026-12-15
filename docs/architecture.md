@@ -24,6 +24,9 @@
 > cyclic task-table order remains bare-metal-only.
 > Revised 2026-12-15 for D173: the core-port synchronization seam is the dedicated header
 > `opendiads_sync.h` (the single D24 exception); a normative field-access table precedes use.
+> Revised 2026-12-15 for D174: the host I/O cycle is the controller tick boundary with no task
+> barrier - one published input boundary per tick, OS tasks snapshot the latest published boundary
+> at release, host egress reads live outputs at tick end.
 
 ## Overview
 
@@ -555,7 +558,7 @@ OpenPLC) and amends the rows marked D135 below.
 | preemption point | an OS scheduling point (between any two instructions) | a step boundary |
 | priority | IEC 0 highest mapped to the OS priorities; different IEC priorities strict lossless order, loader rejects an unrepresentable image (D146); equal IEC priorities are peers and share one OS priority level, rotated by OS time slicing / round-robin with OS-defined order (D172) | priority 0 highest; equal priorities rotate in cyclic task-table order at slice boundaries (D115, D147) |
 | release | per-task OS timer or dispatcher thread | host-paced tick (D83, D109) |
-| input snapshot | one read-only snapshot per task, copied at its release (D117 amended); event tasks use the next input-image boundary snapshot after the change that raised the event (D150); per-task I/O semantics, no default controller-wide frame (D152) | one snapshot per tick shared by all tasks; event tasks use the next boundary snapshot (D150) |
+| input snapshot | one read-only snapshot per task, copied at its release from the latest published tick input boundary (D117 amended, D174); event tasks use the next input-image boundary snapshot after the change that raised the event (D150); per-task I/O semantics, no default controller-wide frame (D152) | one snapshot per tick shared by all tasks; event tasks use the next boundary snapshot (D150) |
 | quantum N | not used; OS preemption replaces it (D121, D132 amended) | quantum of N steps |
 | instruction bound | unchanged: checked every step in the task's own thread | unchanged |
 | fault and stop | stop flag; each thread stops at its next step; host joins all threads then runs the zero fill only after every join; a join deadline timeout hands off to the port outer watchdog/safe state (D94, D110, D148) | stop at the step of the cause |
@@ -616,21 +619,32 @@ sequence, and retries on mismatch up to its declared budget (u32 wrap bound docu
 toggle/ack handshake is an explicit per-bus mode, not the default; the host output image stays the
 D140 owed item with the first multi-slot bus persona.
 
-Host I/O ordering (D153): each cycle the host runs (a) bus/protocol input image copy into the
-signal array, (b) force overlay over forced input slots (force wins, D37/D118), (c) snapshot and
-input-boundary publish (D150), (d) tasks run and write live outputs, (e) bus egress per D140/D152.
-At a stop the host (a) quiesces the bus input copier and output egress, (b) stops/joins task
-threads (D148), (c) zeroes unforced signals / holds forced ones and the port writes and holds that
-final state once (D130), (d) allows only status/fault records afterward; no normal bus egress or
-input-slot write while stopped. A protocol persona must expose the quiesce hooks; the core calls
-no bus or OS.
+Host I/O ordering (D153, cycle boundary D174): each cycle the host runs (a) bus/protocol input
+image copy into the signal array, (b) force overlay over forced input slots (force wins,
+D37/D118), (c) snapshot and input-boundary publish (D150), (d) tasks run and write live outputs,
+(e) bus egress per D140/D152. On an OS port the cycle boundary is the controller tick (D151) and
+there is no task barrier: the host performs (a)-(c) at the tick boundary, tasks run
+asynchronously during the tick under OS scheduling, and (e) egresses the live outputs at tick
+end; a pass may still be in progress, so a multi-slot output can be partial (D100) and coherent
+frames use the D140/D154 handshake. A port/persona declares its bus refresh cadence (every tick
+or every N ticks) relative to that tick; the host publishes one input boundary per controller
+tick tagged with the tick index. At a stop the host (a) quiesces the bus input copier and output
+egress, (b) stops/joins task threads (D148), (c) zeroes unforced signals / holds forced ones and
+the port writes and holds that final state once (D130/D169), (d) allows only status/fault records
+afterward; no normal bus egress or input-slot write while stopped. A protocol persona must expose
+the quiesce hooks; the core calls no bus or OS.
 
-OS ports use per-task I/O semantics (D152): each task snapshots inputs current at its release
-(after the host's bus copy, D139) and writes live outputs; there is no default controller-wide
-input or output frame and no global tick barrier. Cross-task/bus coherent frames use the
-application handshake of D140 (payload slots then a stable/sequence flag) or an explicit sync
-signal; bare metal keeps the shared tick snapshot (D93/D117). The difference is documented so an
-OS-port program that needs all tasks on one tick adds an explicit handshake.
+OS ports use per-task I/O semantics (D152, boundary D174): an OS task released by its timer copies
+its input snapshot from the latest published tick input boundary at release -- never from a live
+array mid-copy; a release racing the tick's input copy uses the previous published boundary.
+Event-triggered tasks read the next boundary after the change (D150). The host publishes one input
+boundary per controller tick; publication and task snapshot copies use double buffering or the
+D143/D173 seam so a task never sees a half-copied input generation. Tasks write live outputs;
+there is no default controller-wide input or output frame and no global tick barrier. Cross-task/
+bus coherent frames use the application handshake of D140 (payload slots then a stable/sequence
+flag) or an explicit sync signal; bare metal keeps the shared tick snapshot (D93/D117). The
+difference is documented so an OS-port program that needs all tasks on one tick adds an explicit
+handshake.
 
 Controller-wide control state lives in one host-owned control block (D145): force-mark storage,
 the dropped-write count, the controller-wide stop request/flag and stop cause, and the single
@@ -886,6 +900,13 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Tick-boundary host I/O cycle (D174, 2026-12-15).** OS ports use the controller tick (D151) as
+the host I/O cycle boundary with no task barrier: each tick the host copies bus inputs (per the
+port/persona declared refresh cadence), overlays force, publishes one tick-indexed input boundary,
+and egresses live outputs at tick end (partial frames possible, D100; coherent frames use
+D140/D154); OS tasks snapshot the latest published boundary at release. Bare-metal within-tick
+order and D153 stop order stand. OS host loop, atomic boundary publication, port/persona
+refresh declarations and fake-tick/OS-fixture tests are owed.
 - **Core-port sync seam (D143, D173, 2026-12-15).** The seam is the dedicated header
   `opendiads_sync.h` (atomic 32-bit load/store/RMW, barrier, short critical-section enter/exit),
   the single exception to D24's core-calls-nothing rule; the core still never includes

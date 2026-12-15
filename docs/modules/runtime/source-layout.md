@@ -235,6 +235,11 @@ ports only report releases (D149). The independent re-review's later rulings add
   the core still never includes `opendiads_plat.h` or calls an OS; a normative field-access table
   (task-private / atomic word / short critical section with owners and call sites) is owed before
   core use; bare-metal/Linux mappings and a fake-seam test double are owed.
+- D174 the host I/O cycle on OS ports is the controller tick boundary with no task barrier: each
+  tick the host copies bus inputs (port/persona declared refresh cadence), overlays force,
+  publishes one tick-indexed input boundary and egresses live outputs at tick end (partial frame
+  possible, D100; coherent frames D140/D154); OS tasks snapshot the latest published boundary at
+  release; bare-metal within-tick order and D153 stop order stand.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
@@ -279,8 +284,9 @@ ports only report releases (D149). The independent re-review's later rulings add
   ctx (`vm.c` has no file-scope variables). Preemption, a fault, a breakpoint and a pause all land
   on that one boundary. There is no second counter.
 - **Input snapshot** (D93 item 3, narrowed by D117; OS ports copy one snapshot per task at its
-  release, D135, and use per-task I/O semantics with no default controller-wide frame, D152; the
-  host publishes an input-image boundary after bus copy, D150): on bare metal the host copies the
+  release from the latest published tick boundary (D135, D152, D174) and use per-task I/O semantics
+  with no default controller-wide frame; the host publishes one input-image boundary per tick
+  boundary after bus copy, D150/D174): on bare metal the host copies the
   signal array into one read-only snapshot at tick start; `SIG dir=0` reads the snapshot, `SIG dir=1`
   writes the live array. The snapshot is consistent
   within a TICK: every task running in a tick reads the same inputs. It is NOT consistent within a pass. A
