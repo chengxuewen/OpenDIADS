@@ -294,6 +294,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   in-bounds/no-overlap, count<=65536 and port capacity); entries raw 32-bit LE (LTIME pair
   lo/hi); LOADK 4-byte opcode+rd+idx16 LE in D30 0xC0-0xDF with reg/index bounds checks; loader/
   compiler/tests owed.
+- D185 32-bit odd/even seqlock default completed: init payload->barrier->even seq->barrier before
+  exposure; writer odd/payload/barrier/even via D143 seam; reader even acquire/barrier/copy/
+  barrier/same even else finite declared retry budget returning explicit unavailable/stale; one
+  logical writer per frame (multi-producer serializes whole update under D143 short section/host
+  lock), update short/non-blocking; per-frame ABA proof (<2^31 updates between reader loads) or
+  optional 64-bit sequence/toggle-ack; declarations/tests/helper owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit

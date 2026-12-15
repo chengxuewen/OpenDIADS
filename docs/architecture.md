@@ -55,6 +55,9 @@
 > Revised 2026-12-15 for D184: v2 images use a whole-image FNV-1a checksum (image_sum) covering
 > header, code, constant table, variable/task tables and extension records; v1 keeps code_sum;
 > constant-table descriptor, LOADK shape and bounds are fixed.
+> Revised 2026-12-15 for D185: the 32-bit odd/even seqlock stays default and is completed with
+> initialization, barrier, single-logical-writer, retry-budget/failure and per-frame ABA-bound
+> rules; unprovable frames use the optional 64-bit sequence or toggle/ack.
 
 ## Overview
 
@@ -675,13 +678,21 @@ threads may all write it; every write and every snapshot copy takes the short cr
 readers see one consistent global order. The critical section covers only the ring operation, not
 a pass or a VM step.
 
-Multi-slot frames use the standard sequence handshake (D154): a 32-bit sequence slot beside the
-payload, odd while a writer updates payload and even when stable, ordered by the D143 port seam;
-the writer is unique per frame (multiple producers serialize in the short critical section) and
-does not wait for readers; a reader takes an even sequence, copies payload, re-reads the same even
-sequence, and retries on mismatch up to its declared budget (u32 wrap bound documented). Strict
-toggle/ack handshake is an explicit per-bus mode, not the default; the host output image stays the
-D140 owed item with the first multi-slot bus persona.
+Multi-slot frames use the standard sequence handshake (D154, completed by D185): a 32-bit sequence
+slot beside the payload, odd while a writer updates payload and even when stable, ordered by the
+D143/D173 seam/barriers. Initialization/reinitialization writes payload, barrier, then an even
+sequence (initial 0 or documented even value), barrier, before exposing the frame; writer uses
+acquire-exclusive logical writer, odd sequence, payload writes, barrier, even sequence; reader
+loads the even sequence (acquire), barrier, copies payload, barrier, reloads the same even value
+or retries within a declared finite budget; exhaustion returns an explicit unavailable/stale
+result, never infinite spin and never blocks the writer. At most one logical writer per frame at
+a time; multiple producers serialize the whole odd-payload-even update under one D143 short
+section or host lock. The 32-bit sequence wraps after 2^31 complete updates: each frame/port/
+persona declares/argues update rate and worst-case copy time so fewer than 2^31 updates occur
+between a reader's two sequence loads; frames that cannot prove this use D154's optional 64-bit
+sequence (two slots) or explicit per-bus toggle/ack. Strict toggle/ack stays an explicit per-bus
+mode, not the default; the host output image stays the D140 owed item with the first multi-slot
+bus persona.
 
 Host I/O ordering (D153, cycle boundary D174): each cycle the host runs (a) bus/protocol input
 image copy into the signal array, (b) force overlay over all forced slots -- inputs and outputs
@@ -970,6 +981,13 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Seqlock protocol completion (D185, 2026-12-15).** 32-bit odd/even seqlock default: init
+  payload->barrier->even seq->barrier; writer odd/acq, payload, barrier, even; reader even
+  acquire, barrier, copy, barrier, re-read equal else retry finite budget returning explicit
+  unavailable/stale; one logical writer per frame (multi-producer serializes full update under
+  D143 short section/host lock), writer sections short/non-blocking; per-frame ABA proof
+  (<2^31 updates between reader's two seq loads) or use optional 64-bit seq/toggle-ack; per-bus
+  declarations/tests/helper owed.
 - **Whole-image v2 checksum and constant-table layout (D184, 2026-12-15).** v2 header adds
   `image_sum` FNV-1a 32 over all v2 image bytes (header/code/constants/variable/task/
   extensions; self field excluded) verified before decoding (v1 keeps `code_sum`); constant
