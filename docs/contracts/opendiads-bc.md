@@ -16,6 +16,11 @@
 > rulings; unsettled v2 fields are not declared in the header until ruled. Thereafter each ruling
 > that touches this surface updates contract, header, bindings and tests in the same change.
 >
+> D201 version boundary (2026-12-15): this file is frozen as the **v1-only** contract.
+> The complete v2 byte-level/runtime contract lives in [`opendiads-bc-v2.md`](opendiads-bc-v2.md);
+> v2 additions embedded below are provisional pointers only and for v2 the v2 contract wins.
+> Image/runtime version 1 maps to this file; version 2 maps to the v2 contract; v3 opens another file.
+>
 > Scope discipline (R-1): <= 8 opcodes, Structured Text subset = assignment / four
 > arithmetic / comparison / if / while, signals via an in-process array. No 61499, no
 > network, no floating-point exception semantics. Out of scope -> stop and re-adjudicate.

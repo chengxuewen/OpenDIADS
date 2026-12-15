@@ -105,6 +105,9 @@
 > `odi_runtime *runtime` link; control-block, snapshot and per-task state links live in a
 > separately versioned `odi_runtime` exact-pair struct; headerless v1 ctx is served only by
 > explicit legacy v1 entries, never as a D176 pair.
+> Revised 2026-12-15 for D201: v1 contract is frozen as v1-only; the complete v2 normative
+> byte/runtime contract lives in `docs/contracts/opendiads-bc-v2.md`, with image/runtime
+> version 1 mapped to the v1 contract and version 2 to the v2 contract.
 
 ## Overview
 
@@ -919,7 +922,8 @@ This file is the single entry point of the `docs/` tree.
 | What | Where |
 |---|---|
 | Product positioning, scenarios, phasing | [`plans/product-roadmap/PLAN.md`](plans/product-roadmap/PLAN.md) |
-| Bytecode contract (frozen surface) | [`contracts/opendiads-bc.md`](contracts/opendiads-bc.md) |
+| Bytecode contract v1 (frozen) | [`contracts/opendiads-bc.md`](contracts/opendiads-bc.md) |
+| Bytecode contract v2 (normative home; content consolidation owed) | [`contracts/opendiads-bc-v2.md`](contracts/opendiads-bc-v2.md) |
 | RTE Phase-1 execution plan | [`plans/rte-phase1/PLAN.md`](plans/rte-phase1/PLAN.md) |
 | Agent governance layer | [`plans/agent-governance-port/PLAN.md`](plans/agent-governance-port/PLAN.md) |
 | Plant simulation and steel-target plan | [`plans/sim-plant-steel/PLAN.md`](plans/sim-plant-steel/PLAN.md) |
@@ -1077,6 +1081,14 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Versioned contracts and v2 normative home (D201, 2026-12-15).** `opendiads-bc.md` is frozen
+  as the v1-only contract; `opendiads-bc-v2.md` is the sole normative home for the complete
+  v2 byte-level/runtime contract (D157-D200 plus later third-review rulings). The v2 file is a
+  normative scaffold until its sections and exact layouts are populated; no v2 implementation
+  slice lands until the D171 header/bindings/layout-table sync. v1 header/image/opcodes/goldens
+  stay unchanged; embedded v2 rows in the v1 contract are provisional pointers and lose to the
+  v2 contract for v2. v3+ opens another versioned contract file; gates check version pointers
+  and prevent new v2 tables being appended to v1.
 - **Runtime context link and legacy v1 boundary (D200, 2026-12-15).** `odi_vm_ctx` keeps its
   D157 header and read-only execution-state role, and appends one `odi_runtime *runtime`
   pointer; the runtime struct has its own exact pair and carries the control-block, input

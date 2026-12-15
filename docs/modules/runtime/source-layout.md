@@ -226,6 +226,11 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D201 versioned contracts: `docs/contracts/opendiads-bc.md` is frozen as the v1-only
+  contract; `docs/contracts/opendiads-bc-v2.md` is the sole normative home for the complete
+  v2 byte-level/runtime contract (normative scaffold now; content/layout consolidation
+  owed); image/runtime version 1 maps to v1, version 2 to v2; v3+ opens another file;
+  header/bindings cite the matching contract version; v1 images/opcodes/goldens unchanged.
 - D200 runtime context link: ctx D157 header/fields + one `odi_runtime *` pointer; runtime
   exact-pair struct holds control block (D145/D190), input snapshot (D93/D117/D150/D174),
   per-task state/control word/counters/event latch (D177/D194/D195), image/version/epoch
