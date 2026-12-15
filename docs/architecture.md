@@ -43,7 +43,7 @@ not built, not measured or not designed. Every ruling is cited as `D<n>` and liv
 | C89 runtime has no file-scope mutable state (T-2) | multiple VM instances per process; all state via `odi_vm_ctx *` |
 | Rust binds the header, never mirrors it (T-1/T-2) | `opendiads-bytecode` constants -> `opendiads-rte-sys` generated FFI -> `opendiads-rte` wrapper |
 | `project.yaml` single file + `includes` (F-4) | one project entry point, no invented format |
-| Cross-platform runtime: freestanding core + compile-time shim + host personas (D24) | same VM on five platforms |
+| Cross-platform runtime: freestanding core + compile-time shim + host personas (D24) | one VM on every platform; two ports are built today and nine more are planned (the status table below) |
 | The core interprets bytecode; it does not generate native code (D104) | one image on every platform with no toolchain on the device; a faulty interpreted program is bounded by construction; timing is bounded per instruction. The condition is that the longest pass fits its period on the target, and that is unmeasured (unlock: the first `task.c` measurement run) |
 | Two levels: an interpreted user level and a native environment level (D106) | native code reaches a program only as a function block linked at build time, used like a timer, and one block may have an interpreted and a native implementation behind one interface. A native block is trusted code with NO time bound (D114): it is admitted by code review, and an outer watchdog is owed |
 | IEC 61131-3 alignment follows what the user can see (D105) | languages, the configuration hierarchy, global variables declared in a table that travels with the program (D123), cyclic and event-triggered tasks (D107), the monitor and force face. Not the execution model, scheduling or partitioning, which the standard does not prescribe. No conformance claim is made |
@@ -52,7 +52,15 @@ not built, not measured or not designed. Every ruling is cited as `D<n>` and liv
 
 ## Platform matrix (D24)
 
-The runtime spans five platform forms with **one** freestanding C89 core:
+The runtime spans **one** freestanding C89 core and eleven platform directories, in three states.
+The directories are the plan; the first two rows are what runs today.
+
+| State | Ports | What exists |
+|---|---|---|
+| built and tested | `linux`, `arm-cm/none/gnu` | the four shim functions, a host, and tests: the goldens on x86, and g003 on a Cortex-M3 under Renode |
+| README only | `win32`, `macos`, `freertos` | the D75 layout note; no shim, no host |
+| planned, empty | `sylixos` (defined by D103), `zephyr`, `threadx`, `uc-os2`, `rt-thread`, `posix` | the directory only; git does not track an empty directory, so a fresh clone has the first five and not these six |
+
 
 ```
 core    src/vm.c sched.c hal.c      strict freestanding C89, zero OS calls, zero malloc
