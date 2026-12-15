@@ -53,13 +53,13 @@ not built, not measured or not designed. Every ruling is cited as `D<n>` and liv
 ## Platform matrix (D24)
 
 The runtime spans **one** freestanding C89 core and eleven platform directories, in three states.
-The directories are the plan; the first two rows are what runs today.
+The directories are the plan; the first row is what runs today.
 
 | State | Ports | What exists |
 |---|---|---|
 | built and tested | `linux`, `arm-cm/none/gnu` | the four shim functions, a host, and tests: the goldens on x86, and g003 on a Cortex-M3 under Renode |
-| README only | `win32`, `macos`, `freertos` | the D75 layout note; no shim, no host |
-| planned, empty | `sylixos` (defined by D103), `zephyr`, `threadx`, `uc-os2`, `rt-thread`, `posix` | the directory only; git does not track an empty directory, so a fresh clone has the first five and not these six |
+| README only | `win32`, `macos`, `freertos` | the D75 layout note and the D24 shim sentence; no shim, no host. Named in D24's original five; not scheduled |
+| planned | `sylixos` (defined by D103), `zephyr`, `threadx`, `uc-os2`, `rt-thread`, `posix` | a README in the shape of the other ports, stating that the port is planned and what it owes; no shim, no host. (Until 2026-12-15 these were empty directories, which git does not track, so a fresh clone lost them.) |
 
 
 ```
@@ -374,7 +374,7 @@ not. **DEFECT**: code is committed and known to be wrong. **MISSING**: neither a
 DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 
 ```
-+========================= RTE FEATURES: built, ruled, missing (RTE at eba198e) =========================+
++========================= RTE FEATURES: built, ruled, missing (RTE at 9848710) =========================+
 +==================  EXECUTION  ===================+  +========  SCHEDULING: task.c not written  ========+
 | interpret bytecode       BUILT    D104           |  | several tasks, periods  RULED   D79              |
 | one image, every platform        D24, D62        |  | preempt at step boundary RULED  D93              |

@@ -18,7 +18,7 @@
 
 Agent-governance port: **P1 skeleton + P2 core landed**.
 RTE Phase 1: **P0 vertical slice COMPLETE (2026-12-10)** — T3-T13 done; submodule wired,
-pinned at eba198e; the subrepo's own `bash check.sh` is ok=14 fail=0 bare (leg 4, the C++
+pinned at 9848710; the subrepo's own `bash check.sh` is ok=14 fail=0 bare (leg 4, the C++
 header check, needs the pixi `cxx-spike` environment).
 P1: **all gateable batches landed** (D54): P1-0 · scaffold · P1-1..P1-7 · P1-8a · P1-9a. Only the two manual legs (P1-8b deploy, P1-9b Modbus) remain, both human-in-the-loop by decision — clang+libclang in `ffi-spike`, LIBCLANG_PATH
 published by activation. Ten gate legs registered (`scripts/gate-p1-batches.sh`, wired into
