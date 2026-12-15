@@ -368,6 +368,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   pass/fault/pause/tick boundary or publish-request bit, accessor snapshot granularity bounded
   by native-block window D114; reload resets via core reset, stop preserves, power cycle clears;
   host tick/late counts host-owned; API/layout/tests/overhead owed.
+- D196 D104/D170 acceptance: target profile + per-task worst-case case matrix; on-target
+  DWT_CYCCNT (presence/enable, 32-bit wrap u64) or port cycle counter; each task longest pass
+  >=100 reps min/max/median; overhead calibrated/included; max_worst_case_time * 1.20 <=
+  task_period_time for EVERY task (>=20% floor, failure = D104 false); Linux host throughput
+  only, Renode no timing, no DWT -> port counter or no v2 claim; 20% engineering margin not
+  formal WCET; tests/perf schema/validator/profiles/matrix/harness owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
