@@ -222,6 +222,10 @@ ports only report releases (D149). The independent re-review's later rulings add
   mechanism; D165 host-orchestrated warm-update hooks; D166 multi-core core-id reservation;
   D167 signed boot container/anti-rollback/fallback; D168 force cleared on power cycle;
   D169 per-signal safe values/readback; D170 on-target WCET evidence (host run throughput only).
+- D171 authority-chain implementation order: one minimal settled-ABI alignment (struct header,
+  48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
+  copy) comes before any D143-D170 implementation slice; each later ruling syncs
+  header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit

@@ -16,6 +16,9 @@
 > binary32 REAL, per-port capacities/RAM budget, v2 extension mechanism, warm-update hooks,
 > multi-core reservation, signed boot, force on power cycle, per-signal safe values/readback, and
 > on-target WCET evidence.
+> Revised 2026-12-15 for D171: authority-chain repair order - one minimal settled-ABI
+> alignment before any D143-D170 implementation slice, then per-ruling header/bindings/
+> contract/layout-evidence sync; unsettled v2 fields are not guessed.
 
 ## Overview
 
@@ -867,4 +870,13 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Authority-chain alignment (D171, 2026-12-15).** Before any D143-D170 implementation slice
+  lands, one minimal alignment updates the settled ABI pieces (leading `struct_size`/`abi_version`,
+  48/64-byte `ctx` layout, existing error codes/zones, 32/64-bit layout assertions, regenerated
+  bindings and vendored copy/pin chain) and clears stale normative sentences already settled by
+  existing rulings (D130/D169 stop safe values, D23 pointer register file, D162 REAL, D160
+  register compare, D28 remnants, IEC compiler count); unsettled v2 fields stay out of the
+  header. Thereafter each ruling that touches ABI/header/contract lands header, bindings,
+  contract and its layout/behavior evidence in the same slice. See D171 in `decisions.md` and the
+  phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

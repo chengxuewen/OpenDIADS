@@ -8,6 +8,13 @@
 > Authority chain: this spec -> `OpenDIADS-RTE/include/opendiads_bc.h` -> generated Rust
 > constants. Never two hand-written copies (T-1).
 >
+> Implementation order (D171, 2026-12-15): before any D143-D170 implementation slice lands, one
+> minimal alignment updates the settled ABI pieces (leading `struct_size`/`abi_version`, 48/64-byte
+> `ctx` layout, existing error codes, 32/64-bit layout assertions, regenerated bindings and
+> vendored copy/pin chain) and clears stale normative sentences already settled by existing
+> rulings; unsettled v2 fields are not declared in the header until ruled. Thereafter each ruling
+> that touches this surface updates contract, header, bindings and tests in the same change.
+>
 > Scope discipline (R-1): <= 8 opcodes, Structured Text subset = assignment / four
 > arithmetic / comparison / if / while, signals via an in-process array. No 61499, no
 > network, no floating-point exception semantics. Out of scope -> stop and re-adjudicate.
