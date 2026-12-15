@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D172: OS-port equal IEC-priority peers share one OS priority level and rotate by OS time slicing (OS-defined order); different IEC priorities stay lossless; cyclic task-table order remains bare-metal-only (2026-12-15)
 - D171: D143-D170 implementation begins with one minimal settled-ABI header/binding/layout alignment; each later ruling syncs header, bindings, contract and layout evidence in the same slice; unsettled v2 fields stay out of the header (2026-12-15)
 - D170: D104 fitness needs on-target worst-case measurement with coverage and margin; the Linux host run is throughput reference only; formal static WCET waits for certification (2026-12-15)
 - D169: v2 manifest declares optional per-signal safe values (default 0) and optional output readback slots; host applies safe values in D153 stop/boot order, port writes/reads, core safety-agnostic (2026-12-15)
@@ -244,7 +245,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
-- 2026-12-15: D129-D171 — fourth panel + D143-D170 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME/REAL/capacities/extensions/warm-update/multi-core/boot/force/safe values/WCET evidence; D171 authority-chain alignment order; three code defects open
+- 2026-12-15: D129-D172 — fourth panel + D143-D170 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME/REAL/capacities/extensions/warm-update/multi-core/boot/force/safe values/WCET evidence; D171 authority-chain alignment; D172 OS-peer time slicing; three code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->

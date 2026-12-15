@@ -226,6 +226,10 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D172 OS-port equal IEC-priority peers share one OS priority level and rotate by OS time slicing
+  (OS-defined order); different IEC priorities stay lossless (D146); cyclic task-table order
+  remains bare-metal-only (D147); ports declare time-slice/peer support and loader rejection for
+  unsupported equal-priority peers.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
@@ -266,7 +270,7 @@ ports only report releases (D149). The independent re-review's later rulings add
   steps the task has run since then are the count minus that mark (D121 item 2). When that
   difference reaches the quantum N the scheduler switches which `odi_vm_ctx` the next
   `odi_vm_step` gets: a ready higher-priority task, or the next ready equal-priority task in
-  cyclic task-table order (D147). No assembly and no stack switch, because the VM keeps all its state in the
+  cyclic task-table order (D147; bare metal; OS ports follow D172). No assembly and no stack switch, because the VM keeps all its state in the
   ctx (`vm.c` has no file-scope variables). Preemption, a fault, a breakpoint and a pause all land
   on that one boundary. There is no second counter.
 - **Input snapshot** (D93 item 3, narrowed by D117; OS ports copy one snapshot per task at its
@@ -294,9 +298,11 @@ ports only report releases (D149). The independent re-review's later rulings add
   one; a declared number overrides it. 0 is highest, range 0-48, out of range rejected rather
   than clamped. An override forfeits the rate-monotonic bound, so the loader warns naming the
   task. The derivation runs once at start-up, never per tick. On an OS port different IEC
-  priorities map losslessly (D146): one distinct OS priority per task, port-declared usable and
-  reserved levels, loader rejects an unrepresentable image. Equal IEC priorities are peers and
-  rotate in cyclic task-table order at slice ends (D147), on bare metal and OS ports alike.
+  priorities map losslessly (D146): one distinct OS priority per different IEC priority,
+  port-declared usable and reserved levels, loader rejects an unrepresentable image. Equal IEC
+  priorities are peers: on OS ports they share one OS priority level and rotate by OS time slicing
+  with OS-defined order (D172); on bare metal they rotate in cyclic task-table order at slice ends
+  (D147).
 - **Release against a busy task** (D84): skipped, never queued, never abandoned; counted, first
   pass exempt.
 - **An event carries no data** (D112): it is a trigger and only makes its task ready. The task reads

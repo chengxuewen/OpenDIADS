@@ -19,6 +19,9 @@
 > Revised 2026-12-15 for D171: authority-chain repair order - one minimal settled-ABI
 > alignment before any D143-D170 implementation slice, then per-ruling header/bindings/
 > contract/layout-evidence sync; unsettled v2 fields are not guessed.
+> Revised 2026-12-15 for D172: OS-port equal-IEC-priority peers share one OS priority level and
+> rotate by OS time slicing (OS-defined order); different IEC priorities stay lossless;
+> cyclic task-table order remains bare-metal-only.
 
 ## Overview
 
@@ -547,7 +550,7 @@ OpenPLC) and amends the rows marked D135 below.
 |---|---|---|
 | execution | one OS thread per IEC task, own ctx and register block | one context, task.c pointer swap |
 | preemption point | an OS scheduling point (between any two instructions) | a step boundary |
-| priority | IEC 0 highest mapped to the OS priorities; different IEC priorities strict lossless order, loader rejects an unrepresentable image (D146); equal IEC priorities are peers and rotate in cyclic task-table order at slice boundaries (D147) | priority 0 highest; equal priorities rotate in cyclic task-table order at slice boundaries (D115, D147) |
+| priority | IEC 0 highest mapped to the OS priorities; different IEC priorities strict lossless order, loader rejects an unrepresentable image (D146); equal IEC priorities are peers and share one OS priority level, rotated by OS time slicing / round-robin with OS-defined order (D172) | priority 0 highest; equal priorities rotate in cyclic task-table order at slice boundaries (D115, D147) |
 | release | per-task OS timer or dispatcher thread | host-paced tick (D83, D109) |
 | input snapshot | one read-only snapshot per task, copied at its release (D117 amended); event tasks use the next input-image boundary snapshot after the change that raised the event (D150); per-task I/O semantics, no default controller-wide frame (D152) | one snapshot per tick shared by all tasks; event tasks use the next boundary snapshot (D150) |
 | quantum N | not used; OS preemption replaces it (D121, D132 amended) | quantum of N steps |
@@ -556,14 +559,17 @@ OpenPLC) and amends the rows marked D135 below.
 | native block | the OS may preempt it; the block is safe to preempt, or the port raises the thread's priority around the call (D114 amended); a hung block triggers the join-deadline outer-watchdog handoff, not thread kill (D148) | never interrupted by the runtime |
 | cores | host pins task threads to one core (D82 stands) | one core |
 
-Priority mapping on an OS port is lossless for different IEC priorities (D146): each task gets a
-distinct OS priority in strict IEC priority then task-table order, with no collapse between
-different priorities. Tasks of the same IEC priority are peers and rotate in cyclic task-table
-order at slice boundaries (D147): the port may use one OS level with time slicing or cycle the OS
-priority inside the peer group, while different IEC priorities never share a level. Each port
-declares its usable levels after reserved system/idle/timer slots and its mapping rule; the loader
-rejects an image the port cannot represent exactly. Bare metal rotates equal-priority peers the
-same way at its slice ends.
+Priority mapping on an OS port is lossless for different IEC priorities (D146): every distinct
+IEC priority maps to a distinct OS priority level in strict IEC priority order, with no collapse
+between different priorities. Tasks of the same IEC priority are peers and share one OS priority
+level; the OS's own time slicing / round-robin gives each a turn (D172, amending D146 item 1 and
+D147 item 3 for OS ports). OS-port peer order is OS-defined rather than cyclic task-table order;
+each port declares its OS time-slicing configuration (turn quantum) and peer support, and a port
+that cannot provide shared-level time slicing supplies a declared equivalent turn mechanism or
+rejects an image with equal-priority peers with a dedicated load error -- never silent starvation.
+Each port declares its usable levels after reserved system/idle/timer slots and its mapping rule;
+the loader rejects an image the port cannot represent exactly. Bare metal remains unchanged:
+equal-priority ready peers rotate in cyclic task-table order at slice ends (D115, D147).
 
 
 Task counters are core-owned (D149): the core task layer keeps every per-task counter (releases,
@@ -667,11 +673,11 @@ Nothing in this section is code yet.
 | **ORDER** | |
 | Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected rather than clamped (D92). An override forfeits the rate-monotonic bound, and the loader warns. On an OS port the port maps 0 to the OS's highest thread priority with lossless levels (D146) |
 | Priority of an event task | stated, never derived (D113). An event-triggered task has no period to derive from, so an empty priority field is a load error that names the task. The editor may suggest a value, but it is written into the task table; the runtime holds no default |
-| Equal priorities | task-table order decides initial and cyclic order (D115 item 5); at a slice end they rotate in cyclic task-table order, so peers cannot starve each other (D147). The loader must not reorder the table. On an OS port peers get the same rotation (D147) |
+| Equal priorities | task-table order decides initial and cyclic order (D115 item 5); at a slice end they rotate in cyclic task-table order, so peers cannot starve each other (D147). The loader must not reorder the table. On an OS port peers share one OS priority level and use OS time slicing / round-robin with OS-defined order; cyclic task-table order is a bare-metal guarantee (D172) |
 | Cores | one CPU core implemented; every task's CPU core number is 0 and the loader rejects any other (D82). One scheduler per CPU core with no shared state is the model (D77), unbuilt. On a multi-core host the host pins every task thread to one core (D135) |
 | Multi-core reservation | v2 task table keeps a core-id field (one task bound to one core at configuration; one scheduler per core; no runtime migration) (D77, D79, D166); today the implementation/loader accepts core 0 only and rejects non-zero with a load error (D82, D166); future multi-core shape reserved in docs (per-core task table/counters/clock/tick, per-core or serialized ring, cross-core signal writes default forbidden/port protection, start/stop/fault coordination and pinning by port/OS, partitioning owned by OS) (D78, D102, D135, D143, D144, D148, D149, D151, D166); enabling >0 requires a real target/port and uses D164 extension if extra descriptors are needed |
 | **RUNNING** | |
-| Preemption | at a **step boundary** (D93). Each task keeps ONE instruction count, per pass (D108 item 1); the steps since it was last dispatched are that count minus a mark written at dispatch (D121 item 2). When that difference reaches the quantum N the scheduler switches to a ready higher-priority task, or to the next ready equal-priority task in cyclic task-table order (D147). Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch. N is a field of the task table (D121 item 4), a number of steps, and its value is not measured. Bare-metal shape; on an OS port the OS scheduler preempts at its own point and the quantum is not used (D135) |
+| Preemption | at a **step boundary** (D93). Each task keeps ONE instruction count, per pass (D108 item 1); the steps since it was last dispatched are that count minus a mark written at dispatch (D121 item 2). When that difference reaches the quantum N the scheduler switches to a ready higher-priority task, or to the next ready equal-priority task in cyclic task-table order (D147; bare metal; OS ports use D172). Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch. N is a field of the task table (D121 item 4), a number of steps, and its value is not measured. Bare-metal shape; on an OS port the OS scheduler preempts at its own point and the quantum is not used (D135) |
 | The switch | the PORT's (D103). On bare metal and in a single-threaded host it is a pointer swap; an OS port runs one OS thread per IEC task and the OS scheduler switches (D135). Bare metal switches only at the step boundary |
 | What a running task reads | the host copies the 256-slot signal array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array (D93; OS ports: one snapshot per task at its release, D135, per-task I/O semantics with no default controller-wide frame, D152; the host publishes the input-image boundary after bus copy, D150). So a pass never sees a half-written input. Its outputs reach the other tasks at the next tick, never during a concurrent pass The promise is per TICK, not per pass: a pass that spans ticks reads each tick's snapshot, so a program that needs one input twice reads it once into a variable (D117) The contract's signal-concurrency paragraph says the same (D124) |
 | What a running task writes | the live array, one signal at a time. Outputs are NOT made consistent by the snapshot: a task stopped between two output writes leaves a **partial frame** that other tasks read at the next tick (D100) Bus inputs: the host finishes copying the bus image before the snapshot; the latest value wins for every signal; the core defines no maximum input age (D139) A protocol persona reads this live array: one slot is single-store atomic, a multi-slot frame is not; a coherent frame is the program's handshake flag; a host output image is owed with the first bus persona that needs one (D140) |
@@ -870,6 +876,12 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **OS-port peer slicing (D172, 2026-12-15).** OS ports share one OS priority level per equal
+  IEC priority and use OS time slicing / round-robin with OS-defined order; different IEC
+  priorities stay lossless (D146); bare metal keeps cyclic task-table order (D147). Ports
+  declare their time-slicing configuration/peer support, and a port without shared-level time
+  slicing supplies a declared equivalent turn mechanism or rejects equal-priority-peers images
+  with a load error; OS-fixture fairness/no-false-stuck tests are owed.
 - **Authority-chain alignment (D171, 2026-12-15).** Before any D143-D170 implementation slice
   lands, one minimal alignment updates the settled ABI pieces (leading `struct_size`/`abi_version`,
   48/64-byte `ctx` layout, existing error codes/zones, 32/64-bit layout assertions, regenerated
