@@ -61,6 +61,9 @@
 > Revised 2026-12-15 for D186: ring v2 records are fixed 32-byte self-describing records with
 > exact field layout, per-record version/size, ring descriptor version, and explicit
 > overwrite/truncation/per-reader-gap loss accounting.
+> Revised 2026-12-15 for D187: error codes stay one byte in D158 zones; 0x8A is
+> ODI_BC_ERR_LOAD_SIZE; 0xA2 canonical name is ODI_BC_ERR_INSN_BOUND with legacy WATCHDOG alias;
+> every ruled v2/port rule gets a unique identifier/value before implementation.
 
 ## Overview
 
@@ -987,6 +990,12 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Complete error-code identifiers (D187, 2026-12-15).** One-byte D158 zones stay; 0x8A is
+  `ODI_BC_ERR_LOAD_SIZE` (D159 cap/header-length overflow); 0xA2 canonical name is
+  `ODI_BC_ERR_INSN_BOUND` with `#define ODI_BC_ERR_WATCHDOG` alias (same value); all ruled
+  v2/task/variable/bus/API/constant/extension/port rules get unique identifiers/values in
+  their zones (0x90-0x9F, 0xB0-0xBF, 0xC0-0xCF, 0xD0-0xEF, 0xF0-0xFF) before implementation, one
+  per rule/no shared generic code; contract/header/bindings/negative tests owed.
 - **Ring v2 self-describing record and loss accounting (D186, 2026-12-15).** Fixed 32-byte v2
   record layout with version=2/record_size=32 inside each record and format_version/record_size
   in the ring descriptor; explicit `written`/`overwritten`, window oldest/newest seq, snapshot

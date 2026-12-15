@@ -306,6 +306,11 @@ ports only report releases (D149). The independent re-review's later rulings add
   window chronological with oldest/newest_seq/truncated/overwritten; per-reader loss = seq gap;
   v1 16-byte adapter, unknown version rejection, append-only kind tables; FFI/log/MCAP/tests
   owed.
+- D187 one-byte error codes stay in D158 zones: 0x8A `ODI_BC_ERR_LOAD_SIZE` (D159 cap/overflow;
+  0x8B-0x8F reserved), 0xA2 canonical `ODI_BC_ERR_INSN_BOUND` with legacy
+  `ODI_BC_ERR_WATCHDOG` alias; all ruled v2/task/variable/bus/API/constant/extension/port rules
+  get unique identifiers/values in zones before implementation, no shared generic codes;
+  contract/header/bindings/negative tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
