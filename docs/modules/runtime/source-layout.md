@@ -391,6 +391,18 @@ ports only report releases (D149). The independent re-review's later rulings add
   run-stop-reload-D179 timeout-teardown; core no alloc/free/copy; bindings encode ownership;
   no opaque handle in v2, same-process malicious writes remain D100/D191 trust domain; tests/
   const APIs/error IDs owed.
+- D199 host/L4a whole-controller warm update prepare/commit/abort, no mixed old/new versions:
+  prepare validates new image (D167/D184/D188/D192/D193/D187), layout compatibility and
+  preserve declarations while old runs; failure rejects old untouched. Commit at one tick/input
+  boundary pauses releases, quiesces/joins tasks safe step/pass boundaries (D148 deadline), bus/
+  egress quiesced, swaps image/tables/preserve state/version epoch in one short seam section;
+  no task pass at boundary (brief pause not cycle-preserving), new starts next tick, old kept
+  for explicit rollback. Preserve signals, same-power-cycle force (D130/D168/D197), applicable
+  control fields, declared retained signal slots (versioned D176 struct/extension, new-table
+  slot/type/width/LTIME match, invalid rejected); reset all task/program internals (D111/D194),
+  no mid-pass migration; force/readback new manifest (D178/D189); pre-commit fail aborts old;
+  join timeout D148/D179 stop-safe no mixed state; post-commit fault D94 stop no auto-rollback;
+  explicit rollback D191 auth/audit; hooks/declaration/checker/version/tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
