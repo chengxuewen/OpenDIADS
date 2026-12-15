@@ -2103,6 +2103,8 @@ lives is not fixed by this entry: `project.yaml` has exactly five fields by D31,
 the plant section is the next adjudication. The published crates are unaffected until the next
 version. Rollback: remove the three models and the reader.
 
+**Correction note (2026-12-15, appended by the fourth panel's adjudication 6, option A; the text above is unchanged)**: item 3's sentence "no ruling puts floating point into v2 -- v2 is typed arithmetic, timers and counters" is wrong: D19 item 5, two days earlier, put REAL into v2 ("REAL via banked registers, no runtime type checking"). D19's six-item manifest stands frozen and REAL stays in v2; this note corrects the factual claim only, and the FMI reasoning of item 3 is unaffected. Evidence: the ledger's own D19 ruling text; `grep -i float` over `3rdparty/OpenDIADS-RTE/include/` and `src/` returns zero, so the half of the sentence about v1 (no floating point today) holds.
+
 
 ## D66: The plant configuration lives in its own file, `sim.yaml`; project.yaml keeps its five fields (2026-12-11)
 **Status**: accepted (user-adjudicated one by one, adjudication 3 of 6: A).
