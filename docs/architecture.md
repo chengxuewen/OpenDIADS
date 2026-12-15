@@ -572,7 +572,7 @@ Nothing in this section is code yet.
 | Load | zeroes every signal through `odi_hal_signal_init`, so one image starts identically everywhere (D87) |
 | First pass | no mechanism; a program marks its own first pass with a signal that starts at 0 (D88). The first pass is exempt from the overrun count (D84) and from the stuck count (D108) |
 | **PAUSE AND DEBUG** | |
-| Breakpoint | pauses the task that hit it; every other task and the tick continue (D89). Its skipped releases go to a **separate** counter, never the overrun count, and only a resume clears `pause` (D95) |
+| Breakpoint | pauses the task that hit it; every other task and the tick continue (D89). Its skipped releases go to a **separate** counter, never the overrun count, and only a resume clears `pause` (D95) After a hit and a resume the first step executes without a breakpoint check; the same address fires again only when pc leaves and returns (a pass start hits once per pass) (D142) |
 | A paused task | is out of the schedule until resumed (D111). It does not run, cannot preempt, and is not preempted. Its period releases and its events are counted and gone; none is kept until resume |
 | Resume | continues from the step where the task stopped, at its own priority, and finishes the pass it was in (D111). What it missed is not made up |
 | Reload | clears every breakpoint, the pause flag and every per-task counter (D111 item 5). A reload is a new run, and breakpoints set against the previous run are not carried over. The reload does NOT clear the diagnostic ring, and the host must not clear it when it reloads after a stop (D120 item 3) The force marks are NOT cleared: a forced signal stays forced across a reload until the host releases it (D126) |

@@ -21,7 +21,7 @@ RTE Phase 1: **P0 vertical slice COMPLETE (2026-12-10)** — T3-T13 done; submod
 pinned at 65246d5; sub-repo check ok=14 fail=0 (leg 4 needs cxx).
 P1: **all gateable batches landed** (D54): P1-0 · scaffold · P1-1..P1-7 · P1-8a · P1-9a. Only two manual legs remain (P1-8b deploy, P1-9b Modbus), human-in-the-loop — clang+libclang in `ffi-spike` (LIBCLANG_PATH by activation). Ten gate legs registered in `scripts/gate-p1-batches.sh` (wired into `check.sh`), named sabotages each. Three DAG nodes were added: C89 compile+link (P1-2), the D35 ring (P1-6), `opendiads run` (P1-7).
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
-RTE task scheduling: **ruled, not built** (D76-D141). `src/task.c` counts ticks, never a clock
+RTE task scheduling: **ruled, not built** (D76-D142). `src/task.c` counts ticks, never a clock
 (D83). Tasks preempt at a step boundary (D93); priority from the period (D92); one core (D82); a
 late release is skipped (D84); a fault stops the controller (D94). D102: partitioning is the OS's;
 D103: `task.c` decides who runs, a port supplies the switch; D104: interpretation; D105: align with
@@ -33,7 +33,7 @@ a stop, the stop's record outlives a reload; D121: one instruction count per tas
 quantum are task-table fields; D122: a task calls several programs in order; D123: globals live in a
 variable table in the image; D124: the contract's prose follows the rulings; D125: host duties
 listed; D126: a reload keeps the force marks; D127: the bare-metal clock counts interrupts; D128:
-the perf measurement waits for task.c; D129: a paused task is never stuck; D130: a force outranks the stop; D131: the host reads task data through core accessors; D132: the bound is checked every step; D133: a timer's time is ticks; D134: the shim clock's unit is the platform tick; D135: OS ports run one OS thread per task, bare metal keeps D93; D136: ctx layout frozen per pointer width; D137: v2 has five scalar types; D138: host loads the boot image at power-up; D139: latest value wins, no max input age; D140: one output slot atomic, a frame is not; D141: bus fault policy is the protocol's, ring kind 0x04. Three defects stay open: the D80 bound is
+the perf measurement waits for task.c; D129: a paused task is never stuck; D130: force outranks stop; D131: host reads task data via core accessors; D132: bound checked every step; D133: timer time is ticks; D134: shim clock unit is the platform tick; D135: OS ports run one OS thread per task, bare metal keeps D93; D136: ctx layout frozen per pointer width; D137: v2 has five scalar types; D138: host loads the boot image at power-up; D139: latest value wins, no max input age; D140: one output slot atomic, a frame is not; D141: bus fault policy is the protocol's, ring kind 0x04; D142: resume steps past a breakpoint. Three defects stay open: the D80 bound is
 unbuilt, `sched.c:23` clears `pause` every pass, the register block is not zeroed at load (D127
 closed the vector table and the clock). Ports follow D75. Unbuilt or unmeasured (D128): the quantum, stuck threshold, task recovery, fitness on a
 target, the I/O image, an outer watchdog, event bindings, the native block interface, a stop
@@ -46,7 +46,7 @@ through the Renode run; implements D64-D71.
 Product plan: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
-Decisions D1-D141 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to
+Decisions D1-D142 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to
 2026-12-14; the dated batches and every supersession are listed at the head of each entry, not here.
 
 ## Modules

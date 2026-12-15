@@ -287,6 +287,9 @@ a core edit (the QP/C lesson).
   execution moves to it belongs to the port, because a pointer swap on bare metal and an OS thread
   per task on an OS-backed port are different pieces of code (D135). Bare metal switches only at
   the step boundary above. The `sylixos` port is defined by this seam and is not written.
+- **Breakpoint resume** (D142): after a hit and a resume the first `odi_vm_step` runs without
+  a breakpoint check; the same address fires again only when pc leaves it and returns.
+  Needs one debug flag in the ctx, owed with `task.c`.
 - **Bus faults** (D141): the protocol layer declares what a faulty bus writes into its
   slots and keeps a status/heartbeat slot; `ODI_RING_BUS` (0x04) is an append-only ring kind
   written by the host; lands with the first real bus persona.
