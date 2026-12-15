@@ -35,6 +35,8 @@
 > Revised 2026-12-15 for D177: task/controller control state uses packed atomic control/stop
 > words for per-step fast checks plus short critical sections for multi-field transitions;
 > no per-step lock; critical sections never span a VM step or pass.
+> Revised 2026-12-15 for D178: core SIG-write path tests the atomic force-mask word, drops and
+> counts forced writes; host maintains forced values at input boundary, egress and stop.
 
 ## Overview
 
@@ -629,6 +631,17 @@ with a release barrier and read after the bit with an acquire barrier. The per-t
 is a new exact ABI layout pair (D176); existing v1 pairs stay unchanged. Per-step atomic-read
 overhead is included in D170 measurement.
 
+Force filter (D118, D178): the D145 control block holds a 256-bit force-mark bitmap (eight
+32-bit atomic words), forced values and the dropped-write count. Before a `SIG dir=1` write,
+the VM/task write path atomically loads the signal's mask word through `opendiads_sync.h`; if
+the bit is set it discards the write and increments the dropped-write count (atomic or short
+section), otherwise it writes the live array slot through the atomic word. The host writes the
+forced value and a release barrier before setting the mark bit; it applies forced values to all
+forced slots (inputs and outputs) before the snapshot and before egress/final stop write. Every
+attempted write to a marked signal increments the count. New control-block fields ride the
+D176 ABI table and D173 field table; per-SIG-write atomic-mask-read overhead is included in
+D170 measurement.
+
 One shared diagnostic ring (D144): the scheduler, the host bus-fault writer (D141) and task
 threads may all write it; every write and every snapshot copy takes the short critical section, so
 readers see one consistent global order. The critical section covers only the ring operation, not
@@ -643,9 +656,11 @@ toggle/ack handshake is an explicit per-bus mode, not the default; the host outp
 D140 owed item with the first multi-slot bus persona.
 
 Host I/O ordering (D153, cycle boundary D174): each cycle the host runs (a) bus/protocol input
-image copy into the signal array, (b) force overlay over forced input slots (force wins,
-D37/D118), (c) snapshot and input-boundary publish (D150), (d) tasks run and write live outputs,
-(e) bus egress per D140/D152. On an OS port the cycle boundary is the controller tick (D151) and
+image copy into the signal array, (b) force overlay over all forced slots -- inputs and outputs
+(force wins, D37/D118/D178), (c) snapshot and input-boundary publish (D150), (d) tasks run and
+write live outputs, (e) host re-checks forced values before bus egress per D140/D152 (the core
+drops every program write to a marked slot, so forced slots hold their forced value). On an OS
+port the cycle boundary is the controller tick (D151) and
 there is no task barrier: the host performs (a)-(c) at the tick boundary, tasks run
 asynchronously during the tick under OS scheduling, and (e) egresses the live outputs at tick
 end; a pass may still be in progress, so a multi-slot output can be partial (D100) and coherent
@@ -758,7 +773,7 @@ Nothing in this section is code yet.
 | Format extension mechanism | v2 reserves forward-compatible extension space: type-code partitions (0x00-0x7F scalars, 0x80-0xEF future structured types, 0xF0-0xFF vendor), an image-header extension-area descriptor (tag/offset/length or reserved field→table), tagged/length-delimited extension records validated by loader (D158 zone; unknown tag/type rejected, never ignored/reinterpreted), stable base variable rows that may reference extension type descriptors, and reserved D30 opcode family IDs for future typed/structured ops; no extension is required now (D164) |
 | Boot integrity / secure boot | Real hardware boots only a signed boot container (image + version/anti-rollback counter + signature) verified by the port/bootloader with a hardware root of trust (OTP/secure element/TPM public-key hash); updates authenticate/verify before applying, write inactive slot and switch after success with A/B last-good fallback; verification/load failure stays STOPPED in port safe state, no auto-retry, failure recorded, explicit recovery only; FNV remains accidental-corruption only, core does no crypto/OS; explicit unsigned non-production simulation mode (D100, D138, D167) |
 | Online change / warm update | Not a v2 core guarantee: full "without losing a cycle" online change is a host/toolchain feature for L4a; v2 reserves only minimal hooks: switch to a new image/program at a declared safe boundary, preserve explicitly declared state only (signals/force marks/declared retained vars; internals reset by default), reject incompatible task/variable/type layout (D158 error) and fall back to stop+full reload; hooks reserved via D164 extension/D145 control block; no diff/symbol migration in core (D17, D165) |
-| A forced signal | holds the value the host forced, until the host releases it. The host owns one force mark per signal; a program's write to a marked signal is dropped and counted, never a fault, and the core only reads the marks (D118). The audit of who forced what is still unbuilt (D100 item 5). A reload does not release a force (D126), and neither does a controller stop: the stop zeroes every signal without a mark and leaves a forced one at its forced value (D130) |
+| A forced signal | holds the value the host forced, until the host releases it. The host owns one force mark per signal and its forced value; a program's write to a marked signal is dropped and counted by the core SIG-write filter (256-bit atomic force-mask word in the D145 control block; D118, D178), never a fault; host applies forced values at input snapshot, before egress and at stop (D153, D174, D178). Audit of who forced what is still unbuilt (D100 item 5). A reload does not release a force (D126), and neither does a controller stop: the stop zeroes every signal without a mark and leaves a forced one at its forced value (D130) |
 | Force persistence | Power cycle/power loss clears all force marks and forced values; a reload within the same power cycle keeps them (D126) and a stop holds forced outputs (D130); after power-up no force is restored (signals follow D87/D138/D167); host/tool clears stale force state and requires explicit reapply; no persistent force storage in v2 (future fixed fallback values are retained/fallback config, own ruling) (D168) |
 | Per-signal safe value / readback | v2 manifest may declare an optional 4-byte safe value per signal (default 0, interpreted by type, loader-validated) and an optional output-readback slot/reference (central slot allocation, loader checks conflict/range/direction); host applies safe values at stop/boot-failure per D153 order (unforced write declared safe value else 0; forced hold D130), port writes/holds final state and collects readback into input/status slot/ring; program reads readback as normal input; core safety-agnostic; mechanism not safety certification (D100, D114, D130, D153, D169) |
 | Fitness evidence (D104/D170) | D104's target-fitness condition is judged by on-target worst-case measurement (DWT/port cycle counter, reproducible `tests/perf/` output) covering DIV, breakpoint paths, per-step bound/quantum/stop checks, dispatch/switch, interrupt entry/exit and soft-float, with declared worst-case cases and a documented safety margin; the Linux host run is throughput/relative reference only; result is a measured upper bound + margin, not a formal WCET; formal static WCET is deferred to a certification phase (D104, D128 amended, D170) |
@@ -923,6 +938,12 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Core-side force filter and host forced-value overlay (D178, 2026-12-15).** D145 control block
+  carries the 256-bit atomic force-mask bitmap, forced values and dropped-write count; every
+  `SIG dir=1` write atomically tests its mask bit and drops/counts if marked, otherwise writes
+  the live slot; host applies forced values to all forced slots before snapshot and before
+  egress/stop, writing value + barrier before setting the mark bit; fields ride D176/D173 tables
+  and per-write atomic read is measured in D170.
 - **Control-state atomic words and fast-path step checks (D177, 2026-12-15).** Per-task packed
   atomic control/status word plus controller atomic stop word in the D145 control block; per-step
   atomic loads with no lock, short critical section only for multi-field transitions/fault

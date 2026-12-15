@@ -255,6 +255,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   accessors, counters, ring); detail writes precede status bit with release/acquire ordering; the
   per-task control word is a new exact ABI layout pair (D176); field table/tests/overhead
   measurement are owed.
+- D178 core `SIG dir=1` write filters through the D145 control block's 256-bit atomic force-mask
+  bitmap: marked bit discards the write and increments dropped-write count (atomic/short
+  section), unmarked writes the live slot atomically; host writes forced value + release barrier
+  before setting mark bit, applies forced values to all forced slots before snapshot and before
+  egress/stop, clears mark on release; new control-block fields ride D176/D173 tables; per-write
+  atomic-read overhead measured in D170.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
