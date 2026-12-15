@@ -114,6 +114,9 @@
 > Revised 2026-12-15 for D203: D196 acceptance keeps on-target per-task worst-case measurement
 > as input and adds mandatory system-level fixed-priority response-time analysis with
 > interference/peer-turn/critical-section/native-block budgets and `R_i*1.20<=T_i` per task.
+> Revised 2026-12-15 for D204: v2 deployment manifest (safe values/readback/bus slot table)
+> is a separate signed artifact bound to image hash/version and verified through the D167
+> trust chain before use; unsigned/unverified only in explicit non-production simulation mode.
 
 ## Overview
 
@@ -1087,6 +1090,23 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Signed deployment manifest and configuration integrity (D204, 2026-12-15).** The v2
+  deployment manifest (safe values, readback declarations, bus/device slot/direction and
+  deployment-level declarations) remains outside the image (D193) but becomes a signed
+  artifact with versioned schema, signer/key identity/roles and cryptographic binding to
+  the exact image identity (image hash/`image_sum`, image version/epoch, D167
+  anti-rollback/version fields coordinated with rollback ruling). Production boot/load
+  verifies D167 image container and manifest signature/binding/schema/semantics/freshness
+  through the hardware-root-anchored chain before applying any manifest declaration;
+  port/bootloader verifies on real hardware, host/deployment tools verify before deploy;
+  D191 gateway auth/audit governs who deploys but never replaces manifest integrity; core
+  stays crypto-free. Missing/bad signature/key, image mismatch, schema/semantic/freshness
+  failure rejects the manifest with none of its declarations applied; pre-manifest failure
+  stays stopped with port/hardware default safe state (D189), failure recorded/audited
+  (D191/D202). Production Linux/edge without hardware/platform trust anchor must declare
+  trust configuration or run only explicit non-production/local-trust mode; unsigned only
+  under explicit non-production simulation flag. Keys/lifecycle belong to host tooling and
+  device provisioning (D167/N22); schema/canonicalization/verifiers/failure tests owed.
 - **System-level response-time acceptance (D203, 2026-12-15).** D196's on-target per-task
   worst-case measurements (`C_i`, >=100 reps, overhead calibrated, declared profile/case
   matrix) remain the input; acceptance adds mandatory fixed-priority response-time analysis

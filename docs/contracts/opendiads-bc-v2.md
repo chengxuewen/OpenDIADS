@@ -61,4 +61,30 @@
 >   parameters, C_i, interference/blocking breakdown, R_i, period/deadline, utilization,
 >   margin and pass/fail; reproducible commit/profile. Linux host throughput-only, Renode no
 >   timing; 20% margin is engineering evidence not formal WCET/safety certification.
-
+>
+> ## Signed deployment manifest (D204, normative direction; schema/verifier/keys owed)
+>
+> - The v2 deployment manifest (safe values, readback declarations, bus/device slot/direction
+>   and deployment-level declarations) stays outside the image (D193) but is a signed
+>   artifact: versioned schema, canonical signed bytes/signature with signer/key identity,
+>   optional separate firmware vs deployment/integrator signing roles, and cryptographic
+>   binding to the exact image identity (image hash/`image_sum`, image version/epoch, and
+>   the D167 anti-rollback/version fields coordinated with the rollback ruling).
+> - Production boot/load verifies the D167 signed boot container and then the manifest's
+>   signature, image binding, schema/semantic validity and freshness/anti-rollback status
+>   through the hardware-root-anchored trust chain before any manifest declaration is
+>   applied. Port/bootloader verifies on real hardware; host/deployment tools verify before
+>   deploy; D191 gateway auth/audit controls who deploys but never replaces manifest
+>   integrity. The core stays crypto-free; verification/keys are port/bootloader/host-tool
+>   owned. Production Linux/edge without a hardware/platform trust anchor must declare its
+>   trust configuration or run only in an explicit non-production/local-trust mode;
+>   unsigned/unverified manifests only under an explicit non-production simulation flag.
+> - Missing manifest, bad signature/key, image hash/version mismatch, unsupported schema,
+>   semantic/range failure, expired/rollback-rejected version or unverifiable path rejects
+>   the manifest and applies none of its declarations; pre-manifest boot/load failure stays
+>   stopped with port/hardware default safe state (D189), normal stop uses only previously
+>   verified state, failure is recorded/audited (D191/D202). No fallback to unverified
+>   safe values. Audit logs manifest deploy/change/verification result (version/hash/key id,
+>   bound image identity, result/reason, no secrets); key lifecycle belongs to host tooling
+>   and device provisioning (D167/N22); tests cover tamper/wrong key/wrong image/replay/
+>   unsigned simulation flag/failure safe state.

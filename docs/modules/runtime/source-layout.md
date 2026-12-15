@@ -226,6 +226,13 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D204 signed deployment manifest: manifest outside image (D193) but signed with versioned
+  schema/signer roles and bound to image hash/version (D167 anti-rollback fields);
+  port/bootloader verifies on hardware, host/deploy tool verifies before deploy; D191
+  gateway auth/audit never replaces manifest integrity; failure rejects manifest/all its
+  declarations, pre-manifest failure stays stopped hardware safe state (D189); production
+  Linux/edge needs declared trust anchor or explicit non-production mode; unsigned only
+  explicit simulation flag; schema/keys/verifier/tests owed; core crypto-free.
 - D203 system-level acceptance: D196 on-target per-task worst-case measurements (`C_i`,
   >=100 reps) remain input; add mandatory fixed-priority response-time analysis per core with
   higher-priority interference, OS peer turn quantum, declared interrupt/short-section/
