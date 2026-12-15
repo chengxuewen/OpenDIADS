@@ -22,6 +22,8 @@
 > Revised 2026-12-15 for D172: OS-port equal-IEC-priority peers share one OS priority level and
 > rotate by OS time slicing (OS-defined order); different IEC priorities stay lossless;
 > cyclic task-table order remains bare-metal-only.
+> Revised 2026-12-15 for D173: the core-port synchronization seam is the dedicated header
+> `opendiads_sync.h` (the single D24 exception); a normative field-access table precedes use.
 
 ## Overview
 
@@ -93,6 +95,7 @@ shim    ports/<plat>/plat.c          compile-time-selected; D24 requires four fu
                                      sylixos is defined (D103), not yet written
 header  include/opendiads_plat.h      what a platform supplies
         include/opendiads_host.h      what a host supplies (bare-metal main, Linux main)
+        include/opendiads_sync.h      core-port sync seam (D143, D173): single D24 exception
 persona = a host program linking the core:
         desktop simulator (Rust host, FFI; N virtual PLCs via D23) | Windows / macOS / Linux
         edge management plane (Rust L5 extensions)                  | Linux
@@ -580,7 +583,7 @@ schedule/late-tick counters (D109).
 
 The port is an include shim, never a core fork (the QP/C lesson, qpc.md section 4).
 
-### Shared-state synchronization (D143)
+### Shared-state synchronization (D143, seam shape D173)
 
 The OS-port shape needs a cross-thread rule: C89 has no threads and no memory model, so a plain
 read or write of a shared field is undefined behavior. The port seam therefore supplies two
@@ -589,9 +592,16 @@ plus entry and exit of a short critical section. Control state (pause, the contr
 flag, the error/halted latch, host accessors, task accounting) and ring writes take the short
 critical section; a single 32-bit signal slot uses the atomic word primitive (D140). The core
 stays freestanding C89 and never calls an OS; a critical section never spans a pass or a VM step.
-Bare metal maps the seam to volatile/compiler barriers and an interrupt mask; an OS port maps it
-to its native critical section/atomic API. The field table, the seam header and the port mappings
-are owed with `src/task.c`.
+D173 fixes the seam shape: the core-port header is `opendiads_sync.h`, supplied by the port and
+included/called only by the core; it exposes a 32-bit atomic load/store (plus any needed atomic
+read-modify-write), a memory barrier, and short critical-section enter/exit. This is the single
+exception to D24's core-calls-nothing rule: the core still never includes `opendiads_plat.h` and
+never calls an OS. Before any code uses the seam, the contract/header publishes the field-access
+table naming every shared field as task-private, atomic word, or short critical section; a
+critical section never spans a pass or a VM step (D143 stands). Bare metal maps the seam to
+volatile/compiler barriers and an interrupt mask; an OS port maps it to its native critical
+section/atomic API. The seam header, field table, port mappings and fake-seam test double are
+owed with `src/task.c`.
 
 One shared diagnostic ring (D144): the scheduler, the host bus-fault writer (D141) and task
 threads may all write it; every write and every snapshot copy takes the short critical section, so
@@ -876,6 +886,13 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Core-port sync seam (D143, D173, 2026-12-15).** The seam is the dedicated header
+  `opendiads_sync.h` (atomic 32-bit load/store/RMW, barrier, short critical-section enter/exit),
+  the single exception to D24's core-calls-nothing rule; the core still never includes
+  `opendiads_plat.h` or calls an OS. A normative field-access table (task-private / atomic word /
+  short critical section, with owners and call sites) lands in contract/header before any core
+  use, including `vm.c` signal-slot accesses; bare-metal/Linux mappings and a fake-seam test
+  double are owed.
 - **OS-port peer slicing (D172, 2026-12-15).** OS ports share one OS priority level per equal
   IEC priority and use OS time slicing / round-robin with OS-defined order; different IEC
   priorities stay lossless (D146); bare metal keeps cyclic task-table order (D147). Ports

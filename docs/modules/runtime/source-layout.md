@@ -230,6 +230,11 @@ ports only report releases (D149). The independent re-review's later rulings add
   (OS-defined order); different IEC priorities stay lossless (D146); cyclic task-table order
   remains bare-metal-only (D147); ports declare time-slice/peer support and loader rejection for
   unsupported equal-priority peers.
+- D173 the core-port synchronization seam is the dedicated header `opendiads_sync.h` (atomic
+  32-bit load/store/RMW, barrier, short critical-section enter/exit), the single D24 exception:
+  the core still never includes `opendiads_plat.h` or calls an OS; a normative field-access table
+  (task-private / atomic word / short critical section with owners and call sites) is owed before
+  core use; bare-metal/Linux mappings and a fake-seam test double are owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit

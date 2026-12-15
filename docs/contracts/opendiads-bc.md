@@ -74,7 +74,7 @@ offset  size  field
 | Pause flag | ctx flag; a paused VM stops at the next step boundary, not the pass boundary (D96, withdrawing D36's sentence) |
 | Context layout | every exported ABI struct begins `u32 struct_size`@0 + `u32 abi_version`@4; caller initializes, every entry API validates; known older-size prefix compatible (optional absent fields default, required missing/unknown/too-small/too-large rejected with ABI error); frozen per pointer width: 32-bit 48 bytes (signal@36, code@40, code_len@44), 64-bit 64 bytes (signal@40, code@48, code_len@56); cross-width FFI out of scope (D38, D136, D157) |
 | Wide constants (v2) | Image v2 carries a read-only 32-bit constant table (length/offset/alignment/entry count, loader-validated); `LOADK r, idx16` loads a 32-bit pattern (DINT/TIME/future REAL bits) into a register, plus register-operand compare path; instructions stay 4 bytes, pc/jump targets 16-bit, D159 cap unchanged; v1 stays i16-limited (D160) |
-| Thread synchronization | OS ports use the port seam: atomic word/barrier primitives plus a short critical section; control state and ring writes take the short critical section, one 32-bit signal slot takes the atomic word; the core calls no OS (D143) |
+| Thread synchronization | Core-port seam is the dedicated header `opendiads_sync.h`: port-supplied 32-bit atomic load/store (plus needed RMW), memory barrier, and short critical-section enter/exit; control state/ring/control block/accessors take the short critical section, one 32-bit signal slot takes the atomic word; the core calls no OS and never includes `opendiads_plat.h`; `opendiads_sync.h` is the single D24 exception; a normative field-access table (task-private/atomic/short-section, owners, call sites) is owed before core use (D143, D173) |
 | Diagnostic ring | One shared ring; every write and snapshot copy takes the port's short critical section (D143); the scheduler, host bus-fault writer and task threads may write; one global order (D144) |
 | Control block | One host-owned control block holds controller-wide force marks, force dropped-write count and stop request/flag/cause; each program context appends one pointer to it; host accessors remain core functions (D145) |
 | Stop join deadline | Normal zero fill runs only after every task thread has joined; a join-deadline timeout leaves the controller stopped and hands off to the port outer watchdog/safe state, records the timeout, never kills a thread mid-code (D148) |
@@ -118,7 +118,7 @@ handshake flag (D140).
 Tasks may preempt each other at a step boundary (D93) on bare metal; on an OS port each IEC task is
 an OS thread and the OS preempts (D135). That is why the
 consistency lives in the snapshot and not in the pass. The core carries no OS call and no lock
-**on this path** beyond the port's single-word atomic primitive (D99, D143); control state and
+**on this path** beyond the port's single-word atomic primitive accessed through `opendiads_sync.h` (D99, D143, D173); control state and
 ring writes use the port's short critical section (D143). The observability ring is one shared
 ring: the scheduler, the host's bus-fault writer and task threads may write; every write and every
 snapshot takes the short critical section and shares one global order (D144, amending D35's
