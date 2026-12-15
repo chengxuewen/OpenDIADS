@@ -77,7 +77,7 @@ Decisions D1-D142 are in `.agents/memorys/decisions.md` (D101 was never minted).
 
 | agent-lint | `python3 scripts/agents/agent-lint.py` | 9 roles, teams ok, 0 finding (2026-12-08) |
 | MCP full-rewrite negative | ghost server inject -> check red -> sync -> green | pass (2026-12-08) |
-| full local gate | `bash scripts/check.sh` | pass ok=36 skip=1 fail=0 (37 legs, 2026-12-14); the skip is commit-shape, which the git hook runs |
+| full local gate | `bash scripts/check.sh` | pass ok=36 skip=1 fail=0 (37 legs, 2026-12-14); skip = commit-shape |
 
 ## Open items
 
