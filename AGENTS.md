@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D139: latest value wins for every signal; the host finishes the bus image copy before the snapshot; no max input age in the core (2026-12-15)
 - D138: at power-up the host loads the boot image (last image loaded successfully) and starts it; the storage is the port's (2026-12-15)
 - D137: v2 supports five scalar types (BOOL, INT, DINT, REAL, TIME), one type-code byte, one 4-byte slot each; the rest is v3 (2026-12-15)
 - D136: the frozen ctx layout is frozen per pointer width, two tables chosen by target_pointer_width; cross-width FFI out of scope (2026-12-15)

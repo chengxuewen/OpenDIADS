@@ -1,1 +1,100 @@
+# Runtime — L3/L4
+
+> Status: reference ported + our design docs. The runtime executes L2 bytecode; the C89 core
+> lives in the separate `OpenDIADS-RTE` repo, wired as a pinned submodule (S-1 resolved
+> 2026-12-10).
+
+## Our design docs (L3)
+
+| File | What it covers |
+|---|---|
+| [`design-rationale.md`](design-rationale.md) | Why the runtime is split from the toolchain; the T-2 invariant |
+| [`machine-model.md`](machine-model.md) | Registers, `odi_vm_ctx`, address space, `odi_vm_step` |
+| [`source-layout.md`](source-layout.md) | The T3–T8 files the RTE repo will own |
+
+## Ported reference docs (8)
+
+| File | Lines | What it covers |
+|---|---|---|
+| [`alarm-management-design.md`](alarm-management-design.md) | 47 | ISA-18.2 alarm lifecycle, priorities |
+| [`audit-logging-design.md`](audit-logging-design.md) | 521 | JSONL -> SQLite WAL, SHA-256 hash chain |
+| [`hardware-requirements.md`](hardware-requirements.md) | 402 | 3-tier hardware, PREEMPT_RT, isolcpus |
+| [`ipc-security-design.md`](ipc-security-design.md) | 495 | UDS SO_PEERCRED, HMAC token, mTLS, RBAC |
+| [`observability-design.md`](observability-design.md) | 567 | Health endpoints, Prometheus, structured logs |
+| [`panel-architecture-design.md`](panel-architecture-design.md) | 856 | Panel 5-layer, SignalBridge |
+| [`recipe-management-design.md`](recipe-management-design.md) | 40 | TOML recipe, signal mapping |
+| [`upgrade-strategy.md`](upgrade-strategy.md) | 282 | SemVer, hot-swap, brownout, rollback |
+
+All eight are full translations (brand normalised to OpenDIADS).
+
+**Reference placement (D24/M4)**: the panel and observability docs are reference
+input for the simulator persona's P2 observation UI (never a separate engine — the
+simulator runs the same C89 core, D24). The audit/ipc/hardware/upgrade/alarm/recipe docs
+describe the reference design's Linux edge-management persona, not this repo's runtime core.
+
+## Machine model (summary)
+
+| Item | Value |
+|---|---|
+| Registers | 16, `r0`..`r15`, each `i32` |
+| Register file | lives in `odi_vm_ctx`, never in file-scope mutable state |
+| Signals | host-owned in-process array; 8-bit index |
+| Program counter | instruction index, not byte offset |
+| Iteration | `odi_vm_step` executes one instruction; no recursion |
+| Startup | single-threaded first (D3); thread pool deferred to L4/L5. OS ports run one OS thread per IEC task and the OS preempts (D135) |
+
+## Rulings
+
+| Question | Ruling | Decision |
+|---|---|---|
+| Startup thread model | Single-threaded first; OS ports: one OS thread per IEC task (D135) | D3, D135 |
+| `odi_vm_ctx` register layout | Pointer to a caller-provided array | D4, superseded by D23 |
+| Capability table | Static declaration | D5 |
+| Execution semantics | Single-pass VM; cyclicality is outside the VM. The core interprets bytecode and never generates native code; the bound on a faulty program covers interpreted code only | D24 (M3), D104, D106 |
+| 61499 ECC | Compiled into the instruction stream; host routes events | D25 |
+| Task scheduler location | The decision (`src/task.c`) is core, beside `sched.c`, never a port; how a task is switched to is the port's | D76, amended by D103 |
+| Task to core | One core per task at configuration time; one scheduler per core | D77, narrowed by D82 |
+| Shared signal writes | One writing core by default, rejected at load; protection from the port only | D78 |
+| Task table | Part of the image, validated with the code; in-memory table first | D79 |
+| Global variables | Declared in a variable table in the image (format v2): name, type, signal index per row; the v2 types are BOOL, INT, DINT, REAL, TIME (D137). The loader checks it, the debugger reads names from it, and the core never reads it. The signal array itself stays host-owned (D33) | D123 |
 | The host's duties | Eight duties the rulings give a host, listed once in the host header `opendiads_host.h` as a comment: a zeroed load, one snapshot and the tick schedule per tick, the force marks applied, no write to a task's EXECUTION STATE mid-pass (pause and the breakpoint table are the host's own control face and are written by design), every output without a force mark held at zero after a stop (a forced signal keeps its value, D130), a reload only on request, and at power-up loading the boot image and starting it (D138). The host gets the task data these duties need from accessor functions the core supplies, never by parsing the image (D131). The core does none of them, and no gate catches a host that skips one until `tests/test_task_release.c` exists | D125, D130, D131 |
+| What a task is | A list of one or more programs and a schedule; the task runs them in task-table order and one run through all of them is its pass. Each program has its own VM context. Every scheduling rule is about the task | D122 (amends D76 item 4) |
+| Runaway pass | An instruction count, not a time budget; per task, not reset by preemption. The bound and the quantum are task-table fields, and the loader rejects a bound not larger than the quantum (D121). The bound is checked at every step boundary; the quantum decides at the slice end (D132). OS ports: the quantum is not used, the bound is still checked every step (D135). Ten releases without a finished pass and without a pause is stuck (a paused task is never stuck, D129); the host counts | D80 (amends D27), D108 |
+| Preemption | At a step boundary: ONE count per task per pass, and the steps since dispatch are that count minus a mark (D121); the switch at the quantum is performed by the port (D103 item 2) and may happen only there (item 6). OS ports: one OS thread per IEC task, the OS scheduler preempts at its own point (D135); bare metal keeps this step-boundary shape | D93 (supersedes D91 item 1), D103, D135 |
+| Bus inputs | The host finishes copying the bus image into the signal array before the snapshot (at tick start or at each task's release); the latest value wins for every signal; the core defines no maximum input age, the protocol layer declares its refresh period | D139 |
+| Input consistency | The host copies the signal array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array. OS ports: one snapshot per task at its release (D135) | D93, D135 |
+| Scope of input consistency | Within a tick, not within a pass: a pass that spans ticks reads each tick's snapshot. A program reads an input once into a variable if it needs it twice. OS ports: per-task snapshot at release (D135) | D117 (narrows D93 item 3), D135 |
+| Time/space partitioning | Not this runtime's: an operating-system property (Matrix653, VxWorks 653). The runtime owes a partitioning OS a time bound, not measured yet | D102 (supersedes D93 item 8, D98 items 1-2) |
+| Cores implemented | One; every task's core number is 0, the loader rejects others | D82 |
+| How the scheduler tells time | Counts ticks, never reads a clock; a period is whole ticks; a timer's time is the same tick count, never a wall-clock timestamp (D133) | D83, D133 |
+| Late ticks | The host counts them: a scheduled start advanced one tick at a time; after a stall the start jumps to the next boundary at or after now, one tick is emitted and the skipped count is recorded | D109 (re-owns D84 item 3) |
+| Where priority comes from | Period-derived by default, overridable; 0 is highest, 0-48, out of range rejected | D92 |
+| Equal priorities | Run in task-table order; the loader must not reorder the table. A period release and an event release are both a release | D115 item 5 |
+| Priority of an event task | Stated, never derived: an event-triggered task has no period, so an empty priority field is a load error. The editor may suggest a value, but it is written into the task table | D113 |
+| Release against a busy task | Skipped, not queued, not abandoned; counted | D84 |
+| Event-triggered tasks | A task type beside the cyclic task: an event makes a task ready, priority alone orders ready tasks, and an event against a ready, running or paused task is counted and discarded (D107; a paused task, D111) | D107 |
+| Event data | None. An event is a trigger only; the task reads what happened from the signal array, so an intermediate value inside one tick is invisible | D112 |
+| IEC 61131-3 alignment | Where the user sees it: languages, the configuration hierarchy, cyclic and event tasks, monitor and force. Not the execution model (D104), scheduling (D103) or partitioning (D102). No conformance claim | D105 |
+| Forcing | A forced signal holds its value until the host releases it. The host owns one force mark per signal; a program's write to a marked signal is dropped and counted, and the core only reads the marks | D118 (completes D37 item 2) |
+| A reload and a force | A reload clears breakpoints, pause and counters (D111 item 5) and keeps the force marks: a forced signal stays forced until the host releases it (D126) | D126 |
+| The bare-metal clock | A SysTick interrupt every millisecond; the handler counts, `plat_now_us` adds the counter's fraction. It does not depend on how often it is read, and a firmware proof (`run_clock.sh`, sub-repo gate leg 6) checks 1500 ms without a read. The shim clock's unit is the platform tick with a declared length, not microseconds; the host converts (D134) | D127, D134 |
+| Native code | Only as a function block linked at build time, used like a timer; one block may have an interpreted and a native implementation. A native block is trusted code | D106 |
+| Time bound on a native block | None, by decision: the runtime neither measures nor interrupts one. A block is admitted by code review; an outer watchdog is owed | D114 |
+| One task faults | The controller stops, the faulted task and its code are recorded, all signals zero | D94 (supersedes D85 1-3) |
+| The stop itself, for every cause | Nothing else runs: the tick ends at the step where the cause is observed, every signal without a force mark and the input snapshot go to zero (a forced signal keeps its value, D130), the cause is recorded first, and no tidy-up pass exists | D110, D119 |
+| What stops the controller | A task fault, an exceeded instruction bound, a stuck task, or a stop the host requests. One stop path for all four | D119 |
+| A stop the host requests | Asked between ticks; it takes effect at the first step of the next tick, with no grace period. The hold time after the zero is decided when a port writes real outputs | D119, D86 item 4 |
+| Stop outputs | Controller stop zeroes every signal without a force mark; a forced signal keeps its value; zero is defined, not proven safe | D86, D100, D130 |
+| Paused task's outputs | May be a **partial frame** if the pause lands between two writes | D100 |
+| Signal values at load | Zeroed through `odi_hal_signal_init` | D87 |
+| First pass | No mechanism; a program marks its own first pass | D88 |
+| Breakpoint scope | Pauses its own task only; the tick and other tasks continue | D89 |
+| Resume and reload | On resume a task continues from the step where it stopped, at its own priority, and takes no part in the schedule while paused; a reload clears every breakpoint, the pause flag and the counters | D111 |
+| Restart after a stop | The runtime never restarts itself. The controller stays stopped until the host reloads at an explicit request, from a person or from the host's own policy. The diagnostic ring is not cleared by a reload, and the host must not clear it when it reloads after a stop | D120 |
+| Paused-task accounting | Its skipped releases count separately from overruns; only a resume clears pause | D95 |
+
+| Retained variables | Not built; the reference's three-call shape is recorded | D90 |
+
+## Dependencies
+
+`bc` (the contract), and nothing else.
