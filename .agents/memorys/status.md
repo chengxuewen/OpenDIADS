@@ -20,7 +20,7 @@ Agent-governance port: **P1 skeleton + P2 core landed**.
 RTE Phase 1: **P0 COMPLETE (2026-12-10)** — T3-T13 done; submodule pinned 65246d5; sub-repo check ok=14 (leg 4 cxx).
 P1: **gateable batches landed** (D54): P1-0..P1-7, P1-8a, P1-9a. Two manual legs remain (P1-8b deploy, P1-9b Modbus): clang+libclang in `ffi-spike` (LIBCLANG_PATH). Ten gate legs in `scripts/gate-p1-batches.sh` (in `check.sh`), named sabotage each. DAG nodes: C89 compile+link, D35 ring, `opendiads run`.
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
-RTE task scheduling: **ruled, not built** (D76-D158). `src/task.c` counts ticks, never a clock
+RTE task scheduling: **ruled, not built** (D76-D159). `src/task.c` counts ticks, never a clock
 (D83). Tasks preempt at a step boundary (D93); priority from the period (D92); one core (D82); a
 late release is skipped (D84); a fault stops the controller (D94). D102: partitioning is the OS's;
 D103: `task.c` decides who runs, a port supplies the switch; D104: interpretation; D105: align with
@@ -32,7 +32,7 @@ a stop, the stop's record outlives a reload; D121: one instruction count per tas
 quantum are task-table fields; D122: a task calls several programs in order; D123: globals live in a
 variable table in the image; D124: the contract's prose follows the rulings; D125: host duties
 listed; D126: a reload keeps the force marks; D127: the bare-metal clock counts interrupts; D128:
-the perf measurement waits for task.c; D129 paused not stuck; D130 force beats stop; D131 host accessors; D132 bound every step; D133 timer=ticks; D134 shim clock tick unit; D135 OS one thread/task; D136 ctx layout by width; D137 v2 five scalars; D138 boot image at power-up; D139 latest value wins; D140 slot atomic; D141 bus fault/ring 0x04; D142 resume steps past breakpoint; D143 OS sync seam; D144 shared ring; D145 control block; D146 lossless OS priority; D147 equal-prio rotation; D148 stop-join deadline; D149 core task counters; D150 event boundary snapshot; D151 one controller tick count; D152 OS per-task I/O semantics; D153 fixed bus/force/snapshot/stop order; D154 seqlock handshake; D155 persona status layout; D156 ring v2 fixed 32B record; D157 ABI struct header, ctx 48/64; D158 categorized v2 error-code zones. Three defects stay open: the D80 bound is
+the perf measurement waits for task.c; D129 paused not stuck; D130 force beats stop; D131 host accessors; D132 bound every step; D133 timer=ticks; D134 shim clock tick unit; D135 OS one thread/task; D136 ctx layout by width; D137 v2 five scalars; D138 boot image at power-up; D139 latest value wins; D140 slot atomic; D141 bus fault/ring 0x04; D142 resume steps past breakpoint; D143 OS sync seam; D144 shared ring; D145 control block; D146 lossless OS priority; D147 equal-prio rotation; D148 stop-join deadline; D149 core task counters; D150 event boundary snapshot; D151 one controller tick count; D152 OS per-task I/O semantics; D153 fixed bus/force/snapshot/stop order; D154 seqlock handshake; D155 persona status layout; D156 ring v2 fixed 32B record; D157 ABI struct header, ctx 48/64; D158 categorized v2 error zones; D159 code segment cap 65535 instructions. Three defects stay open: the D80 bound is
 unbuilt, `sched.c:23` clears `pause` every pass, the register block is not zeroed at load (D127 closed clock/vector). Ports follow D75. Unbuilt/unmeasured (D128): quantum, stuck threshold, task recovery, target fitness, I/O image,
 outer watchdog, event bindings, native block interface, stop record kind, power-loss stop record,
 value passed between two programs of one task.
@@ -43,7 +43,7 @@ through the Renode run; implements D64-D71.
 Product plan: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
-Decisions D1-D158 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-15; batches/supersessions at each entry's head.
+Decisions D1-D159 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-15; batches/supersessions at each entry's head.
 
 ## Modules
 

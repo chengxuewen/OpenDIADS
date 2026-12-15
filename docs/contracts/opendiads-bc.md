@@ -40,7 +40,10 @@ offset  size  field
 ```
 
 - `code_len` MUST be a non-zero multiple of 4. The loader rejects anything else
-  (no partial instruction, no trailing garbage).
+  (no partial instruction, no trailing garbage), caps the segment at **65535 instructions
+  (262140 code bytes)** and rejects overflowing header/length arithmetic with a v1 load error
+  from the D158 spare zone 0x8A-0x8F (D159). `pc` and jump targets stay 16-bit; an image
+  needing more needs a new instruction/pointer version.
 - `code_sum` is FNV-1a 32-bit: offset basis `2166136261`, prime `16777619`, applied to every
   code byte in order. It detects truncation and accidental edits, not adversaries.
 - Version discipline: a loader MUST refuse a version it does not implement. Version 1 is the
