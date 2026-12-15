@@ -331,6 +331,13 @@ ports only report releases (D149). The independent re-review's later rulings add
   self-synchronized via D143/D173 seam); host owns/initializes/attaches per controller, block
   lives through run/stop/reload/timeout; NULL only legacy v1 mode, invalid pair rejected;
   field/API/bindings/RAM budget/tests owed.
+- D191 high-privilege operations (force/clear, variable write, pause/resume/step/breakpoint,
+  stop/restart, reload, warm update, boot update/switch trigger, security config) sit behind a
+  host/transport security gateway: remote faces token/mTLS auth, least-privilege roles, secure
+  channel, replay/freshness/session controls, default-deny; local-trust/simulation profiles
+  explicit/declared; append-only audit record for every allowed/denied op, remote fail-closed
+  if audit fails, no secrets logged; core security-agnostic; D167 crypto stays port/bootloader;
+  gateway/roles/audit/integrations/tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit

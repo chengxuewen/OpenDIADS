@@ -73,6 +73,9 @@
 > Revised 2026-12-15 for D190: the control block has a public fixed layout under D176 with a
 > core accessor/mutator API in opendiads_bc.h; host initializes/owns it, shared access goes
 > through functions under the seam, and NULL/invalid headers are rejected.
+> Revised 2026-12-15 for D191: high-privilege operations sit behind a host/transport security
+> gateway with authentication, least-privilege roles, replay/freshness protection and
+> fail-closed audit; the core remains security-agnostic.
 
 ## Overview
 
@@ -490,9 +493,9 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 | sylixos               DEFINED, NOT               |  | force a variable      RULED   D37                |
 |                        WRITTEN    D103           |  |   it holds until released; a                     |
 | switch on bare metal: a pointer swap             |  |   program write is dropped    D118               |
-| OS port: one OS thread per task   D135           |  | debug adapter         BUILT, no transport        |
-+==================================================+  | authentication        NONE, same domain          |
-                                                      |                       until a transport  D100    |
+| OS port: one OS thread per task   D135           |  | debug adapter         BUILT; gateway D191        |
++==================================================+  | authentication        HOST GATEWAY D191          |
+                                                      |                       local-trust mode   D191    |
                                                       | resume: continue from the stopped                |
                                                       |   step, at its own priority   D111               |
                                                       | a reload clears breakpoints,                     |
@@ -951,10 +954,21 @@ Ruled but unbuilt, with the gap named:
   core is owed. Unlock: the first port that drives real hardware. D148 requires it before an OS port
   drives real outputs and hands a stop/join timeout to it instead of zero-filling while a thread is
   unjoined.
-- **Two trust boundaries are declared, not enforced.** The debug face is same-trust-domain until a
-  transport exists (D100 item 4), and D37's promise that force and write operations are
-  audit-logged has no implementation. A native function block is trusted code outside the D104
-  bound (D106 item 6).
+- **Security gateway boundary and audit (D191, 2026-12-15).** The core remains security-agnostic
+  (no crypto/OS/accounts); all high-privilege operations (force/clear, variable write,
+  pause/resume/step/breakpoints, stop/restart, reload, D165 warm update, D167 boot update/switch)
+  are classified and reach the core only through a host/transport security gateway: remote
+  entries (DAP over TCP/WebSocket, AMW/zenoh, L4a, deployment/update tools) require authenticated
+  identity (token/mTLS, no plaintext/hardcoded secrets), least-privilege roles (viewer/operator/
+  engineer/admin matrix in deployment config), secure channel/integrity, replay/freshness/session
+  controls, default-deny exposure; local same-process/stdio may use an explicit declared
+  local-trust profile; unsigned/unauthenticated simulation mode is an explicit non-production
+  flag. Every privileged operation (allowed or denied) produces an append-only host audit record
+  (principal/role/session/source, action, target/before/after, time/tick, result/reason) separate
+  from/correlated with diagnostics; remote privileged writes fail closed when audit cannot be
+  written; no secrets logged; D167 signature verification stays port/bootloader-owned. Gateway
+  interface/config schema, role matrix, DAP/zenoh/L4a integrations, audit implementation and
+  tests are owed. A native function block is trusted code outside the D104 bound (D106 item 6).
 - **Six gaps the third panel found that need work, not a ruling (2026-12-14).** Each is a fact about the
   present state, and each has a home where it is fixed. (1) `odi_vm_ctx` has no instruction-count field, so
   D80, D108 and D121 cannot be built without appending one to the frozen layout, which means a
@@ -999,6 +1013,13 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Security gateway and audit boundary (D191, 2026-12-15).** Core security-agnostic; privileged
+  operation list + host/transport security gateway: remote faces require token/mTLS
+  authentication, least-privilege roles, secure channel, replay/freshness/session controls,
+  default-deny; local-trust/simulation profiles explicit and declared in deployment/platform;
+  append-only audit records for every allowed/denied privileged op, remote fail-closed on audit
+  failure, no secrets in logs; D167 crypto stays port/bootloader; gateway/roles/audit schema,
+  integrations and tests owed.
 - **Control-block layout and accessor API (D190, 2026-12-15).** Public fixed control-block struct
   under D176 (header + u64 tick + stop/request word/cause/status + dropped count + 8-word
   force-mask + 256 forced values, static assertions) with core accessor/mutator functions in
