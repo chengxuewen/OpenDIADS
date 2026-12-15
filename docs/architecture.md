@@ -556,6 +556,14 @@ threads may all write it; every write and every snapshot copy takes the short cr
 readers see one consistent global order. The critical section covers only the ring operation, not
 a pass or a VM step.
 
+Multi-slot frames use the standard sequence handshake (D154): a 32-bit sequence slot beside the
+payload, odd while a writer updates payload and even when stable, ordered by the D143 port seam;
+the writer is unique per frame (multiple producers serialize in the short critical section) and
+does not wait for readers; a reader takes an even sequence, copies payload, re-reads the same even
+sequence, and retries on mismatch up to its declared budget (u32 wrap bound documented). Strict
+toggle/ack handshake is an explicit per-bus mode, not the default; the host output image stays the
+D140 owed item with the first multi-slot bus persona.
+
 Host I/O ordering (D153): each cycle the host runs (a) bus/protocol input image copy into the
 signal array, (b) force overlay over forced input slots (force wins, D37/D118), (c) snapshot and
 input-boundary publish (D150), (d) tasks run and write live outputs, (e) bus egress per D140/D152.
@@ -799,5 +807,6 @@ Ruled but unbuilt, with the gap named:
   deadline and outer-watchdog handoff (D148); the core-owned task counters and D131 accessors
   (D149); the event input-image boundary snapshot (D150); the controller-wide tick count in the
   control block (D151); per-task OS-port I/O semantics and the documented no-global-frame rule
-  (D152); host I/O ordering and stop bus quiescence (D153). Each has a row in the phase-1 plan.
+  (D152); host I/O ordering and stop bus quiescence (D153); the odd/even sequence handshake for
+  multi-slot frames (D154). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

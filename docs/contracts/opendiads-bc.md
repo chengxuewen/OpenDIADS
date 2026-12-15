@@ -72,6 +72,7 @@ offset  size  field
 | Tick count | One controller-wide tick count in the host-owned control block; a single host/port tick authority advances it (per-task OS timers only release tasks); every task/program reads the same value through the D143 seam; no tick field in `odi_vm_ctx` (D133 amended, D151) |
 | OS-port I/O frame scope | Each task snapshots inputs at its release and writes live outputs (per-task I/O semantics); no default controller-wide input/output frame or global tick barrier; coherent cross-task/bus frames use the D140 program handshake or an explicit sync signal; bare metal keeps one tick snapshot (D152) |
 | Host I/O and stop order | Per cycle: bus input copy -> force overlay (force wins D37/D118) -> snapshot/boundary -> tasks -> bus egress per D140/D152. At stop: quiesce bus input copy and output egress -> stop/join (D148) -> zero unforced/hold forced (D130) and port writes/holds final state once -> only status/fault records after; protocol persona exposes quiesce hooks (D153) |
+| Multi-slot frame handshake | One 32-bit odd/even sequence slot beside payload (seqlock); writer increments odd before payload and even after through the D143 seam; single writer per frame (multiple producers serialize in short critical section); reader requires even, copies payload, re-reads same even else retries within budget; 32-bit wrap/ABA bound documented (optional 64-bit via two slots); toggle/ack is explicit per-bus only; host output image remains D140 owed (D154) |
 | OS priority mapping | Different IEC priorities: lossless strict order, no collapse, loader rejects unrepresentable image (D146). Equal IEC priorities: peers rotate in cyclic task-table order at slice boundaries (D147) |
 | Variable types (v2 image) | five scalar types: BOOL, INT, DINT, REAL, TIME; one 1-byte type code, one 4-byte slot each (D137) |
 
@@ -115,6 +116,10 @@ The host I/O order is fixed (D153): bus input copy, force overlay, snapshot/boun
 egress; a stop first quiesces bus input copy and egress, then joins tasks, then zeroes unforced /
 holds forced signals with one final port write, and forbids normal bus egress or input writes
 afterward.
+A coherent multi-slot frame uses the D154 sequence handshake: one 32-bit sequence slot odd while
+payload is updated and even when stable, ordered by the D143 port seam; one writer per frame,
+readers double-check an even equal sequence and retry within their budget (32-bit wrap bound
+documented).
 
 **Pass boundary (D32)**: at the start of every pass the host resets `pc=0`, `Z=0`,
 `halted=0`. Registers and the signal array persist across passes — re-initialisation is
