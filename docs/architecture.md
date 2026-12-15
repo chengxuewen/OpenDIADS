@@ -798,7 +798,7 @@ Ruled but unbuilt, with the gap named:
   that port until a zeroing loop is written. (5) The simulator and the C core share no scheduling code and
   no test compares them on scheduling; owed with `task.c`. (6) Every multi-core ruling (D77, D78, D82,
   D99) is untestable until a multi-core target exists; registered, not actionable.
-- **Owed from the 2026-12-15 rulings (D129-D151).** Host accessors (D131); the shim clock unit
+- **Owed from the 2026-12-15 rulings (D129-D158).** Host accessors (D131); the shim clock unit
   change (D134); the two execution shapes in `src/task.c` (D135); the 32-bit `abi_frozen` table
   (D136); the v2 type list (D137); the boot image storage (D138); the host's bus-copy order
   (D139); an output image when a bus needs one (D140); `ODI_RING_BUS` (D141); the breakpoint
@@ -813,5 +813,6 @@ Ruled but unbuilt, with the gap named:
   multi-slot frames (D154); the declared bus status slot layout, central slot manifest and
   refresh/stale rule (D155); the fixed-length versioned ring record v2 and overwrite-oldest
   newest-window retention (D156); the struct_size/abi_version header and bumped 48/64-byte context
-  layout (D157). Each has a row in the phase-1 plan.
+  layout (D157); the categorized v2 load/API error-code zones (D158). Each has a row in the
+  phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

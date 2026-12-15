@@ -34,9 +34,9 @@ include exactly this). Contents:
 - The struct declarations (D38; D157 adds a leading `u32 struct_size`@0 + `u32 abi_version`@4 header checked at every entry API; frozen per pointer width after the header: 48 bytes on 32-bit, 64 bytes on 64-bit): `odi_vm_ctx` (frozen-layout ABI, append-only field
   evolution; D145 appends one pointer to the host-owned controller control block), `odi_ts`, `odi_signal`, and the minimal fixed-width set with width
   assertions (the former types.h content folded in).
-- Error codes (R5, re-zoned after D30): a separate number space from opcodes —
-  `0x81-0x8F` load errors (loader rejects, ctx never enters run state; one per
-  contract §6 rule 1-6, incl. the checksum mismatch) and `0xA1-0xAF` runtime faults (`ODI_BC_ERR_DIV_ZERO` D26,
+- Error codes (R5, re-zoned after D30; D158 adds categorized zones): a separate number space from opcodes —
+  `0x81-0x8F` v1 load errors (loader rejects, ctx never enters run state; one per
+  contract §6 rule 1-6, incl. the checksum mismatch), `0x90-0x9F` v2 task-table load, `0xB0-0xBF` variable/bus-manifest load, `0xC0-0xCF` ABI/API header, `0xD0-0xEF`/`0xF0-0xFF` reserved, and `0xA1-0xAF` runtime faults (`ODI_BC_ERR_DIV_ZERO` D26,
   `ODI_BC_ERR_WATCHDOG` D27, unknown-opcode hit). The gap keeps error and opcode
   literals never confusable (opcode space per D30 owns 0x00-0xFF in its own map;
   error codes live in their own enum). Single-value `odi_err` in ctx: first fault

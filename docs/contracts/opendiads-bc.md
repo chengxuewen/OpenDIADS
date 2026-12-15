@@ -255,6 +255,11 @@ Error codes (D47; the normative table — previously a design-doc copy):
 | 0x85 | `ODI_BC_ERR_LOAD_OP` | load rule 5: reserved/unknown opcode, ARI selector out of range, or non-zero padding |
 | 0x86 | `ODI_BC_ERR_LOAD_SUM` | load rule 6: FNV-1a checksum mismatch (D33) |
 | 0x87-0x89 | `ODI_BC_ERR_LOAD_MAGIC` / `_VER` / `_RES` | header guards: magic != "OD", version not implemented, reserved byte non-zero |
+| 0x90-0x9F | `ODI_BC_ERR_LOAD_TASK_*` | v2 task-table load zone: one code per task-table rule (segment/core/cross-core write/event priority/bound-quantum/OS priority capacity D146; spare) |
+| 0xB0-0xBF | `ODI_BC_ERR_LOAD_VAR_*` / `_BUS_*` | v2 variable-table and bus-manifest load zone: name/index/type rules D137, status-slot duplicate/overlap/range/direction D155; spare |
+| 0xC0-0xCF | `ODI_BC_ERR_API_*` | exported-ABI/host-API header and misuse errors (struct_size/abi_version D157; spare) |
+| 0xD0-0xEF | reserved | future load/configuration categories |
+| 0xF0-0xFF | reserved | future system/port errors |
 | 0xA1 | `ODI_BC_ERR_DIV_ZERO` | runtime fault: division by zero (D26) |
 | 0xA2 | `ODI_BC_ERR_WATCHDOG` | runtime fault: single-pass watchdog timeout (D27) |
 | 0xA3 | `ODI_BC_ERR_OP_UNKNOWN` | runtime fault: unknown opcode at execution |
@@ -265,6 +270,8 @@ separation is C-type-level (distinct enums, distinct operand shapes), not numeri
 Acceptance criterion (LANDED with the T3 header, P0-1 `2ee52c3`): these are the exact
 values in `OpenDIADS-RTE/include/opendiads_bc.h`, and the bad-checksum negative golden
 (T10b, `tests/golden/gneg_checksum.hex`) is asserted by ctest to reject with `0x86`.
+**Error-code zones (D158, 2026-12-15)**: existing 0x80-0x89 v1 load and 0xA1-0xAF runtime codes never change; v2 task-table rules use 0x90-0x9F, variable/bus-manifest rules 0xB0-0xBF, ABI/host-API header errors 0xC0-0xCF, 0xD0-0xEF and 0xF0-0xFF reserved. Each rule gets its own explicit identifier; no shared generic v2 load code replaces per-rule codes; error codes remain one byte for now.
+
 Load rules owed with image format v2 (not yet normative; no code is assigned). Each becomes a load
 rule with its own error code when the format that carries it lands:
 
