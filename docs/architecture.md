@@ -530,6 +530,12 @@ rejects an image the port cannot represent exactly. Bare metal rotates equal-pri
 same way at its slice ends.
 
 
+Task counters are core-owned (D149): the core task layer keeps every per-task counter (releases,
+busy skips, pause skips, stuck/no-progress, overrun/starvation, per-pass instruction count and
+dispatch mark); bare-metal hosts and OS port timers/dispatchers only report releases to the core;
+the host reads counts through D131 core accessors under the D143 seam and keeps its own tick
+schedule/late-tick counters (D109).
+
 The port is an include shim, never a core fork (the QP/C lesson, qpc.md section 4).
 
 ### Shared-state synchronization (D143)
@@ -628,6 +634,7 @@ Nothing in this section is code yet.
 | **RULES THAT HOLD EVERYWHERE** | |
 | Where the scheduler lives | `src/task.c`, in the core, beside `sched.c`; never in a port (D76). It makes no OS call. On an OS port the OS scheduler chooses the preemption order while the task table supplies periods, priorities and the instruction bound (D135). The HOST reads what it needs for its duties through accessor functions the core supplies: the task count, each task's period, priority, instruction count and pause state, and the releases of a tick; a host never parses the image's task table and the core never calls back into a host (D131). |
 | Context layout | frozen per pointer width: 32-bit (40 bytes) and 64-bit (56 bytes) tables chosen by `target_pointer_width`; cross-width FFI is out of scope (D136) |
+| Task counters | The core task layer owns all per-task counters (releases, busy skips, pause skips, stuck/no-progress, overrun/starvation, per-pass instruction count/dispatch mark); ports/hosts report releases and query through D131 core accessors; the host keeps tick scheduling and late-tick/skipped-tick counts (D149) |
 | Control block | Controller-wide control state (host-owned force marks, force dropped-write count, controller-wide stop request/flag and cause) lives in one host-owned control block; each `odi_vm_ctx` appends one pointer to it; host accessors stay core functions (D131, D145) |
 | Shared signal | one writing CPU core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair. The runtime core itself holds no lock (D78, D99) |
 | Global variables | declared in a VARIABLE TABLE that is part of the image (format v2, with the task table). One row per global: name, type, signal index (the type code is one byte; the v2 list is BOOL, INT, DINT, REAL, TIME, one 4-byte slot each, D137). The loader checks it in one pass: a name once, an index to one variable, a supported type. So two programs that put different variables on one index are refused at load. The debugger reads names from it; the core never reads it and keeps addressing signals by index (D123). The SIGNAL array stays host-owned and outside the image (D33): the table names its slots The contract lists the variable-table load rules as owed with format v2 (D124) |
@@ -772,5 +779,6 @@ Ruled but unbuilt, with the gap named:
   serialization and concurrent test (D144); the control block, its pointer append and accessor
   functions (D145); the lossless OS priority mapping, port level declarations and load rule
   (D146); equal-priority rotation at slice ends and per-port peer turns (D147); the stop/join
-  deadline and outer-watchdog handoff (D148). Each has a row in the phase-1 plan.
+  deadline and outer-watchdog handoff (D148); the core-owned task counters and D131 accessors
+  (D149). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

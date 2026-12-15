@@ -208,7 +208,8 @@ a core edit (the QP/C lesson).
 `src/task.c` does not exist yet. What it owns is settled (shared-state synchronization on OS ports
 uses the port seam of D143: atomic word/barrier primitives plus a short critical section; a stop
 join has a bounded deadline and hands a non-stopping thread to the port outer watchdog/safe state
-per D148):
+per D148; the core task layer also owns every per-task counter and exposes them through the D131
+accessors while hosts/ports only report releases, D149):
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
