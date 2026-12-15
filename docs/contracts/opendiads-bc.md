@@ -80,7 +80,7 @@ offset  size  field
 | Bus status slots | Persona declares layout: mandatory per-bus status/heartbeat word(s) (u32 heartbeat per successful refresh + bus state) plus optional per-slave/group words; host/protocol writes, program reads; central bus/device manifest allocates indices and loader checks uniqueness/no-overlap/range/direction; persona declares refresh period, heartbeat coding, stale threshold and fault/substitute values; detailed per-slave faults in ODI_RING_BUS (D155) |
 | Diagnostic ring record v2 | Fixed-length versioned record (~32 bytes): 64-bit sequence, task id, tick index, kind, error-domain/status, two 32-bit kind-specific payload words; overwrite-oldest; snapshot returns newest window chronological with truncation + overwrite-loss counts; readers/FFI/logs migrate by version (D156) |
 | OS priority mapping | Different IEC priorities: lossless strict order, no collapse, loader rejects unrepresentable image (D146). Equal IEC priorities: peers rotate in cyclic task-table order at slice boundaries (D147) |
-| Variable types (v2 image) | five scalar types: BOOL, INT, DINT, REAL, TIME; one 1-byte type code, one 4-byte slot each (D137) |
+| Variable types (v2 image) | BOOL, INT, DINT, REAL, TIME (one 1-byte type code each, one 4-byte slot each) plus LTIME (signed 64-bit nanoseconds, two adjacent 4-byte slots / 8-byte typed variable); LTIME pair/range/alignment/overlap checked at load; rest v3 (D137, D161) |
 
 Register type is `i32` in Phase 1. `f32`/`f64` registers need a tagged or banked register
 file and are Phase 2.
@@ -157,10 +157,19 @@ single-pass watchdog halts with `ODI_BC_ERR_WATCHDOG` (error zone 0xA1+) on time
 millisecond-domain literals are compiler-converted (T#5s -> 5_000_000). Absolute
 uptime (u64@µs) and wall-clock time are host-persona concerns; the core never sees
 them.
-**Amendment (D133, D151, 2026-12-15)**: a timer's time is scheduler ticks, not the shim clock;
+**Amendment (D133, D151, D161, 2026-12-15)**: a timer's time is scheduler ticks, not the shim clock;
 there is one controller-wide tick count in the host-owned control block, advanced by the single
 host/port tick authority and read through the D143 seam by every task and program; no tick field
-is appended to `odi_vm_ctx`; TIME conversion is a v2 spec item.
+is appended to `odi_vm_ctx`. TIME is the IEC signed 32-bit **millisecond** value (±24.8 days;
+`T#5s = 5000`; the earlier `5_000_000` microsecond example is superseded); a literal outside the
+32-bit millisecond range is a compile error and TIME arithmetic wraps as signed 32-bit two's
+complement. LTIME is a signed 64-bit **nanosecond** type (±292 years) added to v2 as two adjacent
+4-byte slots / an 8-byte typed variable, with two adjacent 32-bit constant-table entries or a
+defined 64-bit entry; v2 spec fixes alignment/order and loader checks. Tick length stays a declared
+whole-microsecond platform tick; TIME timers compare `ms × 1000 µs` against `elapsed_ticks × tick_us`
+(overflow-safe, first tick where elapsed >= preset, never early; resolution at most one tick);
+LTIME uses `ticks × tick_us × 1000 ns` under the same not-early rule; elapsed ticks written back
+to TIME truncate to milliseconds; no wall clock enters the core.
 
 **Ruled amendment, not implemented (D80, 2026-12-11)**: the runaway guarantee is moving from
 this time budget to an **instruction count supplied by the caller**; exceeding it sets the same
@@ -284,7 +293,7 @@ rule with its own error code when the format that carries it lands:
 | Every program reference of every task names a code segment that exists; every task's CPU core is one the machine has; no signal is written from two CPU cores | D79 item 3 | the task table |
 | An event-triggered task carries a priority; an empty one is refused | D113 item 2 | the task table |
 | An instruction bound that is not larger than the quantum is refused | D108 item 7, D121 item 5 | the task table |
-| A global variable's name is declared once; one signal index belongs to one variable; its type is supported (the v2 list: BOOL, INT, DINT, REAL, TIME — D137); its index is below the signal count | D123 item 3 | the variable table |
+| A global variable's name is declared once; one signal index belongs to one variable; its type is supported (the v2 list: BOOL, INT, DINT, REAL, TIME, LTIME — D137 amended by D161); its index is below the signal count | D123 item 3 | the variable table |
 
 
 ## 7. Golden frame format

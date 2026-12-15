@@ -205,7 +205,7 @@ a core edit (the QP/C lesson).
 
 ## 9. The task scheduler (D76-D142, D101 never minted) — ruled, not written
 
-Multi-slot frames use the D154 odd/even sequence handshake (seqlock) ordered by the D143 seam; single writer per frame, reader double-checks and retries. Each bus persona declares its status/heartbeat layout and a central manifest allocates status slots with load-time checks (D155). Host I/O order (D153): bus input copy -> force overlay -> snapshot -> tasks -> egress; stop quiesces bus input/egress before join, zero/hold and final write. OS ports use per-task I/O semantics (D152): each task snapshots inputs at release and writes live outputs, with no default controller-wide frame; coherent frames use the D140 handshake. Image v2 adds a read-only 32-bit constant table with a load-constant-by-index instruction for wide DINT/TIME literals (D160). The loader caps a code segment at 65535 instructions (262140 bytes) and rejects overflowing header/length arithmetic (D159); pc/jump targets stay 16-bit. `src/task.c` does not exist yet. What it owns is settled (shared-state synchronization on OS ports
+Multi-slot frames use the D154 odd/even sequence handshake (seqlock) ordered by the D143 seam; single writer per frame, reader double-checks and retries. Each bus persona declares its status/heartbeat layout and a central manifest allocates status slots with load-time checks (D155). Host I/O order (D153): bus input copy -> force overlay -> snapshot -> tasks -> egress; stop quiesces bus input/egress before join, zero/hold and final write. OS ports use per-task I/O semantics (D152): each task snapshots inputs at release and writes live outputs, with no default controller-wide frame; coherent frames use the D140 handshake. TIME is signed 32-bit milliseconds and LTIME signed 64-bit nanoseconds (v2 two-slot/8-byte type) per D161; tick length remains microsecond-declared. Image v2 adds a read-only 32-bit constant table with a load-constant-by-index instruction for wide DINT/TIME literals (D160). The loader caps a code segment at 65535 instructions (262140 bytes) and rejects overflowing header/length arithmetic (D159); pc/jump targets stay 16-bit. `src/task.c` does not exist yet. What it owns is settled (shared-state synchronization on OS ports
 uses the port seam of D143: atomic word/barrier primitives plus a short critical section; a stop
 join has a bounded deadline and hands a non-stopping thread to the port outer watchdog/safe state
 per D148; the core task layer also owns every per-task counter and exposes them through the D131
@@ -236,7 +236,7 @@ accessors while hosts/ports only report releases, D149):
   signal and the input snapshot then go to zero, so nothing can write a pre-stop value back, and the
   cause is recorded before the zero.
 - **Global variables are declared in the image** (D123): a variable table, added with the task table in image
-  (its type column holds the v2 list of D137: BOOL, INT, DINT, REAL, TIME)
+  (its type column holds the v2 list of D137 amended by D161: BOOL, INT, DINT, REAL, TIME one 4-byte slot each plus LTIME two adjacent 4-byte slots/8-byte type)
   format v2, has one row per global variable with its name, its type and the signal index it occupies. The
   loader checks it in one pass: a name once, an index to one variable, a supported type. The debugger reads
   names from it. The core never reads it and keeps addressing the signal array by index, so the table costs
