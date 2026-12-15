@@ -536,6 +536,11 @@ Bare metal maps the seam to volatile/compiler barriers and an interrupt mask; an
 to its native critical section/atomic API. The field table, the seam header and the port mappings
 are owed with `src/task.c`.
 
+One shared diagnostic ring (D144): the scheduler, the host bus-fault writer (D141) and task
+threads may all write it; every write and every snapshot copy takes the short critical section, so
+readers see one consistent global order. The critical section covers only the ring operation, not
+a pass or a VM step.
+
 ## 61499 execution model (D25)
 
 ECC is a compile target, not a core mechanism. The compiler lowers each FB's ECC into the
@@ -695,9 +700,10 @@ Ruled but unbuilt, with the gap named:
   fire there, but it is the wrong bound (D80 item 2). (2) `src/sched.c:23` clears `pause` at every
   pass boundary, against D89 item 1 (D95 item 2 names it). (3) The caller-provided register block is
   never zeroed at load (D99 item 4).
-- **The ring's threading rule is unstated** (D99): one ring per controller written between steps is
-  safe only while D82 builds one core. A multi-core target must make it per-core or give it a
-  port-supplied lock.
+- **The ring's threading rule is settled, not built** (D144): one shared ring per controller;
+  scheduler, host (bus fault records D141) and task threads may write; every write and snapshot
+  takes the port's short critical section (D143). The seam calls and a concurrent multi-writer
+  reader test are owed with `src/task.c`; a future multi-core target may split per-source rings.
 - **The ring record carries no task id.** D94 makes it the first thing an operator needs: a fault
   stops the whole controller, and the FAULT record names neither the task nor the tick.
 - **Not measured.** Four numbers wait on one measurement run: the quantum N (how many steps before a
@@ -746,6 +752,6 @@ Ruled but unbuilt, with the gap named:
   change (D134); the two execution shapes in `src/task.c` (D135); the 32-bit `abi_frozen` table
   (D136); the v2 type list (D137); the boot image storage (D138); the host's bus-copy order
   (D139); an output image when a bus needs one (D140); `ODI_RING_BUS` (D141); the breakpoint
-  resume flag (D142); the port synchronization seam and field table (D143). Each has a row in the
-  phase-1 plan.
+  resume flag (D142); the port synchronization seam and field table (D143); the shared-ring
+  serialization and concurrent test (D144). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.
