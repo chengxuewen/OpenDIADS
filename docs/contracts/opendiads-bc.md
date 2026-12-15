@@ -68,6 +68,7 @@ offset  size  field
 | Control block | One host-owned control block holds controller-wide force marks, force dropped-write count and stop request/flag/cause; each program context appends one pointer to it; host accessors remain core functions (D145) |
 | Stop join deadline | Normal zero fill runs only after every task thread has joined; a join-deadline timeout leaves the controller stopped and hands off to the port outer watchdog/safe state, records the timeout, never kills a thread mid-code (D148) |
 | Task counters | Core task layer owns all per-task counters (releases, busy/pause skips, stuck, overrun/starvation, instruction count); hosts/ports report releases and query through D131 core accessors under the port seam; host keeps tick schedule/late-tick counts (D149) |
+| Event input boundary | Input-image boundary snapshot: the host finishes the input/bus update, takes the snapshot and publishes the boundary; an event raised between boundaries is latched to the next boundary after its change; an event task reads that boundary's snapshot (D150) |
 | OS priority mapping | Different IEC priorities: lossless strict order, no collapse, loader rejects unrepresentable image (D146). Equal IEC priorities: peers rotate in cyclic task-table order at slice boundaries (D147) |
 | Variable types (v2 image) | five scalar types: BOOL, INT, DINT, REAL, TIME; one 1-byte type code, one 4-byte slot each (D137) |
 
@@ -99,6 +100,10 @@ single-writer sentence).
 Controller-wide control state (force marks, dropped-write count, stop request/flag/cause) lives
 in one host-owned control block referenced by one appended pointer in each program context; the
 host accessors of D131 stay core functions (D145).
+The input-image boundary (D150) is published after the host finishes input/bus updates and takes
+the snapshot; an event raised between boundaries latches to the next boundary snapshot, so the
+triggering change is seen neither by the already-published snapshot nor as an arbitrary live copy
+at OS-port wake.
 
 **Pass boundary (D32)**: at the start of every pass the host resets `pc=0`, `Z=0`,
 `halted=0`. Registers and the signal array persist across passes — re-initialisation is

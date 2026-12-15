@@ -280,6 +280,8 @@ accessors while hosts/ports only report releases, D149):
   pass exempt.
 - **An event carries no data** (D112): it is a trigger and only makes its task ready. The task reads
   what happened from the signal array, from the tick's input snapshot, so a change that raised an
+  event latches to the next input-image boundary snapshot (D150; same rule on OS ports and bare
+  metal), so a change that raised an
   event is visible no earlier than the next tick, and a signal that changes twice inside one tick
   shows only its last value. A message or an interrupt that has no signal slot must be put into
   one by the host that raises the event.

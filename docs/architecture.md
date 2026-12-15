@@ -513,7 +513,7 @@ OpenPLC) and amends the rows marked D135 below.
 | preemption point | an OS scheduling point (between any two instructions) | a step boundary |
 | priority | IEC 0 highest mapped to the OS priorities; different IEC priorities strict lossless order, loader rejects an unrepresentable image (D146); equal IEC priorities are peers and rotate in cyclic task-table order at slice boundaries (D147) | priority 0 highest; equal priorities rotate in cyclic task-table order at slice boundaries (D115, D147) |
 | release | per-task OS timer or dispatcher thread | host-paced tick (D83, D109) |
-| input snapshot | one read-only snapshot per task, copied at its release (D117 amended) | one snapshot per tick shared by all tasks |
+| input snapshot | one read-only snapshot per task, copied at its release (D117 amended); event tasks use the next input-image boundary snapshot after the change that raised the event (D150) | one snapshot per tick shared by all tasks; event tasks use the next boundary snapshot (D150) |
 | quantum N | not used; OS preemption replaces it (D121, D132 amended) | quantum of N steps |
 | instruction bound | unchanged: checked every step in the task's own thread | unchanged |
 | fault and stop | stop flag; each thread stops at its next step; host joins all threads then runs the zero fill only after every join; a join deadline timeout hands off to the port outer watchdog/safe state (D94, D110, D148) | stop at the step of the cause |
@@ -601,7 +601,7 @@ Nothing in this section is code yet.
 | **READY** | |
 | What a task is | a list of one or more programs and a schedule (D122). The task runs its programs in task-table order, and one run through all of them is its pass. Every rule in this table is about the task as a whole: period, priority, preemption, the instruction bound and the stuck count. Each program keeps its own `odi_vm_ctx`. Within one pass a program does not see what the previous program of the same task wrote, because it reads the per-tick snapshot (D117); a value passed between two programs of one task inside one pass is owed (D122 item 8) |
 | How a task becomes ready | two ways, and both are a RELEASE (D115): a period release, when its period has elapsed (D83), or an event release, when an event bound to it was raised (D107). Either way the task is then an ordinary ready task |
-| What an event carries | nothing (D112). An event is a trigger only. The task reads what happened from the signal array, so a change that raised an event is visible no earlier than the next tick's snapshot, and a signal that changes twice inside one tick shows only its last value |
+| What an event carries | nothing (D112). An event is a trigger only. The task reads what happened from the signal array, so a change that raised an event is visible no earlier than the next input-image boundary snapshot (D150; the next tick on bare metal), and a signal that changes twice inside one tick shows only its last value |
 | An event while its task is ready, running or paused | counted and discarded, never queued and never kept until resume (D107; for a paused task, D111 item 3) |
 | **ORDER** | |
 | Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected rather than clamped (D92). An override forfeits the rate-monotonic bound, and the loader warns. On an OS port the port maps 0 to the OS's highest thread priority with lossless levels (D146) |
@@ -780,5 +780,5 @@ Ruled but unbuilt, with the gap named:
   functions (D145); the lossless OS priority mapping, port level declarations and load rule
   (D146); equal-priority rotation at slice ends and per-port peer turns (D147); the stop/join
   deadline and outer-watchdog handoff (D148); the core-owned task counters and D131 accessors
-  (D149). Each has a row in the phase-1 plan.
+  (D149); the event input-image boundary snapshot (D150). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.
