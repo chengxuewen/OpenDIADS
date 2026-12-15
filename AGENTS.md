@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D175: 64-bit values are pure C89 two-word types (two u32 fields, low word first, 4-byte alignment) with core helpers; no long long/stdint extension in header/core (2026-12-15)
 - D174: the host I/O cycle is the controller tick boundary with no task barrier; each tick publishes one input boundary, OS tasks snapshot the latest published boundary at release, host egress reads live outputs at tick end (2026-12-15)
 - D173: the core-port sync seam is the dedicated header `opendiads_sync.h`; core may call only this seam (single D24 exception); a normative field-access table precedes its use (2026-12-15)
 - D172: OS-port equal IEC-priority peers share one OS priority level and rotate by OS time slicing (OS-defined order); different IEC priorities stay lossless; cyclic task-table order remains bare-metal-only (2026-12-15)
@@ -247,7 +248,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
-- 2026-12-15: D129-D174 — fourth panel + D143-D170 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME/REAL/capacities/extensions/warm-update/multi-core/boot/force/safe values/WCET evidence; D171 authority-chain alignment; D172 OS-peer time slicing; D173 sync seam header; D174 tick-boundary host I/O cycle; three code defects open
+- 2026-12-15: D129-D175 — fourth panel + D143-D170 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME/REAL/capacities/extensions/warm-update/multi-core/boot/force/safe values/WCET evidence; D171 authority-chain alignment; D172 OS-peer time slicing; D173 sync seam header; D174 tick-boundary host I/O cycle; D175 C89 two-word 64-bit types; three code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->

@@ -240,6 +240,10 @@ ports only report releases (D149). The independent re-review's later rulings add
   publishes one tick-indexed input boundary and egresses live outputs at tick end (partial frame
   possible, D100; coherent frames D140/D154); OS tasks snapshot the latest published boundary at
   release; bare-metal within-tick order and D153 stop order stand.
+- D175 64-bit values are pure C89 two-word types (`odi_i64`/`odi_u64`: two u32 fields `lo` then
+  `hi`, 8 bytes, 4-byte alignment, low word first) with core helper operations; no long long,
+  stdint or compiler extension in header/core; serialized values store low then high word;
+  strict C89 gate unchanged; type/helper/bindings/layout tests are owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
