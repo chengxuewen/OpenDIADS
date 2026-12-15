@@ -332,6 +332,10 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 +================================================================================================+
 ```
 
+The tick diagram and the table below draw the bare-metal shape (D93). An OS-backed port runs each
+IEC task in its own OS thread and the OS preempts; the differences are listed under
+[OS-backed ports](#os-backed-ports-one-os-thread-per-task-d135).
+
 ### Tailoring: what a build links
 
 ```
@@ -480,6 +484,27 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 
 ```
 
+### OS-backed ports: one OS thread per task (D135)
+
+Ruled 2026-12-15: an OS-backed port runs each IEC task in its own OS thread and the OS scheduler
+preempts; bare metal keeps the step-boundary pointer switch of D93. Both shapes preempt; the
+preemption point differs. The choice follows the mainstream PLC runtimes (CODESYS, TwinCAT,
+OpenPLC) and amends the rows marked D135 below.
+
+| Question | OS-backed port (D135) | Bare metal (D93, unchanged) |
+|---|---|---|
+| execution | one OS thread per IEC task, own ctx and register block | one context, task.c pointer swap |
+| preemption point | an OS scheduling point (between any two instructions) | a step boundary |
+| priority | IEC 0 highest mapped to the OS priorities; equal priority = distinct OS priorities ordered by task table (D115) | priority 0 highest, task-table order |
+| release | per-task OS timer or dispatcher thread | host-paced tick (D83, D109) |
+| input snapshot | one read-only snapshot per task, copied at its release (D117 amended) | one snapshot per tick shared by all tasks |
+| quantum N | not used; OS preemption replaces it (D121, D132 amended) | quantum of N steps |
+| instruction bound | unchanged: checked every step in the task's own thread | unchanged |
+| fault and stop | stop flag; each thread stops at its next step, host joins, then the zero fill (D94, D110 amended) | stop at the step of the cause |
+| native block | the OS may preempt it; the block is safe to preempt, or the port raises the thread's priority around the call (D114 amended) | never interrupted by the runtime |
+| cores | host pins task threads to one core (D82 stands) | one core |
+
+
 The port is an include shim, never a core fork (the QP/C lesson, qpc.md section 4).
 
 ## 61499 execution model (D25)
@@ -499,13 +524,13 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 Words in this section have one meaning each: tick, core, release and insertion order (D115).
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D128, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D135, with D101 never
 minted; C, `src/task.c`) decides which program runs next inside one controller; the **host** event
 tier (D22, L5) decides which controller-level event runs next. The core scheduler is itself split
 (D103): `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one
 task to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D128)
+### Core task scheduler (D76-D135)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` still runs one program's pass
 from start to end; D93 item 5 ruled that it gains a step-limited loop, which `task.c` drives.
@@ -514,10 +539,10 @@ Nothing in this section is code yet.
 | Question | Ruling |
 |---|---|
 | **TIME** | |
-| What the scheduler counts | ticks, never a clock (D83). One call is one tick; a period is a whole number of ticks. A microsecond clock reading is a different thing and has its own name (D115) |
-| Who paces the ticks | the HOST (D109). It keeps a scheduled start and advances it by one tick length per tick, never from "now". After a stall it emits ONE tick, jumps the schedule forward and records how many were skipped; it never replays ticks. Bare metal polls the clock, FreeRTOS uses one high-priority host task, an OS host sleeps; the algorithm is the same. Each port owes `ports/<plat>/test_late_tick.c` The host header lists every duty the rulings give a host, in one comment (D125) |
+| What the scheduler counts | ticks, never a clock (D83). One call is one tick; a period is a whole number of ticks. A microsecond clock reading is a different thing and has its own name (D115). Bare-metal shape; on an OS port the task's period is timed by the OS (D135) |
+| Who paces the ticks | the HOST (D109; bare-metal shape, OS ports use per-task OS timers, D135). It keeps a scheduled start and advances it by one tick length per tick, never from "now". After a stall it emits ONE tick, jumps the schedule forward and records how many were skipped; it never replays ticks. Bare metal polls the clock, FreeRTOS uses one high-priority host task, an OS host sleeps; the algorithm is the same. Each port owes `ports/<plat>/test_late_tick.c` The host header lists every duty the rulings give a host, in one comment (D125) |
 | What a bare-metal clock is | a SysTick interrupt every millisecond and a handler's count; the shim clock adds the counter's fraction. It does not depend on how often it is read (D127), which withdraws D83 item 4's 233 ms limit for that port. The shim clock's unit is the platform tick, not microseconds: the shim declares the length of one count, and a microsecond port declares a length of 1 (D134) |
-| What a timer's time is | TICKS, never a wall-clock timestamp (D133). The scheduler keeps one tick count, incremented on each tick and appended to `odi_vm_ctx` under D38; TIMER (TON/TOF) and any program-visible elapsed time convert it with the tick length (a v2 spec item). The host supplies no timestamp and no port needs a microsecond clock for a timer. D18's `ctx->now` sentence is replaced |
+| What a timer's time is | TICKS, never a wall-clock timestamp (D133). The scheduler keeps one tick count, incremented on each tick and appended to `odi_vm_ctx` under D38 (OS ports: the thread's tick count from the OS tick, D135); TIMER (TON/TOF) and any program-visible elapsed time convert it with the tick length (a v2 spec item). The host supplies no timestamp and no port needs a microsecond clock for a timer. D18's `ctx->now` sentence is replaced |
 | Two different counts | a late TICK is a host-level event, counted by the host (D109). A late RELEASE is a task-level event, skipped and counted per task (D84). Neither is replayed |
 | **READY** | |
 | What a task is | a list of one or more programs and a schedule (D122). The task runs its programs in task-table order, and one run through all of them is its pass. Every rule in this table is about the task as a whole: period, priority, preemption, the instruction bound and the stuck count. Each program keeps its own `odi_vm_ctx`. Within one pass a program does not see what the previous program of the same task wrote, because it reads the per-tick snapshot (D117); a value passed between two programs of one task inside one pass is owed (D122 item 8) |
@@ -525,23 +550,23 @@ Nothing in this section is code yet.
 | What an event carries | nothing (D112). An event is a trigger only. The task reads what happened from the signal array, so a change that raised an event is visible no earlier than the next tick's snapshot, and a signal that changes twice inside one tick shows only its last value |
 | An event while its task is ready, running or paused | counted and discarded, never queued and never kept until resume (D107; for a paused task, D111 item 3) |
 | **ORDER** | |
-| Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected rather than clamped (D92). An override forfeits the rate-monotonic bound, and the loader warns |
+| Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected rather than clamped (D92). An override forfeits the rate-monotonic bound, and the loader warns. On an OS port the port maps 0 to the OS's highest thread priority and documents any level collapse (D135) |
 | Priority of an event task | stated, never derived (D113). An event-triggered task has no period to derive from, so an empty priority field is a load error that names the task. The editor may suggest a value, but it is written into the task table; the runtime holds no default |
-| Equal priorities | task-table order (D115 item 5). The task that comes first in the table runs first, however each became ready, so the loader must not reorder the table |
-| Cores | one CPU core implemented; every task's CPU core number is 0 and the loader rejects any other (D82). One scheduler per CPU core with no shared state is the model (D77), unbuilt |
+| Equal priorities | task-table order (D115 item 5). The task that comes first in the table runs first, however each became ready, so the loader must not reorder the table. On an OS port equal priorities become distinct OS priorities ordered by table index (D135) |
+| Cores | one CPU core implemented; every task's CPU core number is 0 and the loader rejects any other (D82). One scheduler per CPU core with no shared state is the model (D77), unbuilt. On a multi-core host the host pins every task thread to one core (D135) |
 | **RUNNING** | |
-| Preemption | at a **step boundary** (D93). Each task keeps ONE instruction count, per pass (D108 item 1); the steps since it was last dispatched are that count minus a mark written at dispatch (D121 item 2). When that difference reaches the quantum N the scheduler switches to a higher-priority task that is ready. Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch. N is a field of the task table (D121 item 4), a number of steps, and its value is not measured |
-| The switch | the PORT's (D103). On bare metal and in a single-threaded host it is a pointer swap; a port that runs tasks on OS threads supplies the OS call. A port may switch only at the step boundary |
-| What a running task reads | the host copies the 256-slot signal array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array (D93). So a pass never sees a half-written input. Its outputs reach the other tasks at the next tick, never during a concurrent pass The promise is per TICK, not per pass: a pass that spans ticks reads each tick's snapshot, so a program that needs one input twice reads it once into a variable (D117) The contract's signal-concurrency paragraph says the same (D124) |
+| Preemption | at a **step boundary** (D93). Each task keeps ONE instruction count, per pass (D108 item 1); the steps since it was last dispatched are that count minus a mark written at dispatch (D121 item 2). When that difference reaches the quantum N the scheduler switches to a higher-priority task that is ready. Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch. N is a field of the task table (D121 item 4), a number of steps, and its value is not measured. Bare-metal shape; on an OS port the OS scheduler preempts at its own point and the quantum is not used (D135) |
+| The switch | the PORT's (D103). On bare metal and in a single-threaded host it is a pointer swap; an OS port runs one OS thread per IEC task and the OS scheduler switches (D135). Bare metal switches only at the step boundary |
+| What a running task reads | the host copies the 256-slot signal array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array (D93; OS ports: one snapshot per task at its release, D135). So a pass never sees a half-written input. Its outputs reach the other tasks at the next tick, never during a concurrent pass The promise is per TICK, not per pass: a pass that spans ticks reads each tick's snapshot, so a program that needs one input twice reads it once into a variable (D117) The contract's signal-concurrency paragraph says the same (D124) |
 | What a running task writes | the live array, one signal at a time. Outputs are NOT made consistent by the snapshot: a task stopped between two output writes leaves a **partial frame** that other tasks read at the next tick (D100) |
 | Event order on one step | fault, then breakpoint or pause, then preemption (D93 addendum 2): a pause is observable by a person, a preemption is not, so the visible stop wins and the preemption waits one quantum |
-| Instruction bound | per task, per pass, and NOT reset by preemption (D108 item 1). Exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget). It covers the whole pass, across all of a task's programs (D122 item 4), and is a last line against a task that never ends; the bound and the quantum are fields of the task table, and the loader rejects a bound that is not larger than the quantum N (D108 item 7, made checkable by D121 items 4-5). The bound is compared at EVERY step boundary, so the overshoot is zero; the quantum decides at the slice end (D132) |
+| Instruction bound | per task, per pass, and NOT reset by preemption (D108 item 1). Exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget). It covers the whole pass, across all of a task's programs (D122 item 4), and is a last line against a task that never ends; the bound and the quantum are fields of the task table, and the loader rejects a bound that is not larger than the quantum N (D108 item 7, made checkable by D121 items 4-5). The bound is compared at EVERY step boundary, so the overshoot is zero; the quantum decides at the slice end (D132). On an OS port the quantum is not used and the bound is still checked at every step in the task's own thread (D135) |
 | Release while still in pass | skipped, never queued and never abandoned; counted, with the first pass exempt (D84). The task finishes its current pass and waits for its next release |
 | Stuck and starved | STUCK: across ten consecutive period releases of its own that do not find it paused, a task executed no instruction (D116, amended by D129). The HOST counts the releases and reads the task's per-pass instruction count at each one; if it has not grown, the task made no progress. At ten the controller stops through the fault path and names the task. A release that finds the task PAUSED is not counted and reads nothing; a RESUME restarts the count at zero; a task that is paused and never resumed is never stuck (D129). STARVED: a task released ten times or more without finishing its pass while it IS still executing. That is a fault of the schedule, not of the task: it is recorded in the skipped-release count (D84) and the controller keeps running. The first pass of a task is exempt from both. Ten is the reference runtime's number, not measured here, and becomes one task-table field |
 | **STOP AND FAULT** | |
 | What stops the controller | four causes: a task fault (D94), an exceeded instruction bound (D80), a stuck task (D108), and a stop the host requests (D119). The stop itself is one, and every cause takes the same path (D110, D119) |
-| One task faults | the controller stops on that tick, the task and its error code are recorded, and every signal goes to zero (D94, superseding D85 items 1-3). A fault is never isolated to one task |
-| The stop itself, for every cause | nothing else runs (D110, D119). The tick ENDS at the step where the cause is observed: no other task is dispatched and a preempted task is not resumed. Then every signal AND the input snapshot go to zero, so nothing can write a pre-stop value back, and the cause is recorded before the zero. No tidy-up pass exists, and that is recorded as not ruled out |
+| One task faults | the controller stops on that tick, the task and its error code are recorded, and every signal goes to zero (D94, superseding D85 items 1-3). A fault is never isolated to one task. On an OS port a controller-wide stop flag is set; each thread stops at its next step; the host joins every thread, then zeroes (D135) |
+| The stop itself, for every cause | nothing else runs (D110, D119). The tick ENDS at the step where the cause is observed: no other task is dispatched and a preempted task is not resumed. OS ports: another thread may execute further steps before it sees the stop flag; the end state is the same stopped state (D135). Then every signal AND the input snapshot go to zero, so nothing can write a pre-stop value back, and the cause is recorded before the zero. No tidy-up pass exists, and that is recorded as not ruled out |
 | A stop the host requests | the host asks between ticks; it takes effect at the first step of the next tick and no task runs in that tick. There is no grace period: a running pass is interrupted, because the core reads no clock (D83) and cannot wait. The hold time after the zero is decided when a port writes real outputs (D86 item 4, D119) |
 | What zero means | a controller stop zeroes every signal WITHOUT a force mark through the existing fill function (D86, amended by D130); a forced signal keeps its forced value through the stop and the reload (D130). Zero is a **defined** value, not a proven safe one: whether it is safe belongs to the machine, and a per-signal safe value has no declaration site yet (D100) |
 | Load | zeroes every signal through `odi_hal_signal_init`, so one image starts identically everywhere (D87) |
@@ -553,11 +578,11 @@ Nothing in this section is code yet.
 | Reload | clears every breakpoint, the pause flag and every per-task counter (D111 item 5). A reload is a new run, and breakpoints set against the previous run are not carried over. The reload does NOT clear the diagnostic ring, and the host must not clear it when it reloads after a stop (D120 item 3) The force marks are NOT cleared: a forced signal stays forced across a reload until the host releases it (D126) |
 | Restart after a stop | the runtime never restarts itself. The controller stays stopped until the HOST reloads an image at an explicit request, which may come from a person or from the host's own policy; the runtime does not tell them apart. So whether a machine restarts by itself is a property of its host. A record that survives a power loss is owed with the first hardware port | D120 |
 | **RULES THAT HOLD EVERYWHERE** | |
-| Where the scheduler lives | `src/task.c`, in the core, beside `sched.c`; never in a port (D76). It makes no OS call. The HOST reads what it needs for its duties through accessor functions the core supplies: the task count, each task's period, priority, instruction count and pause state, and the releases of a tick; a host never parses the image's task table and the core never calls back into a host (D131). |
+| Where the scheduler lives | `src/task.c`, in the core, beside `sched.c`; never in a port (D76). It makes no OS call. On an OS port the OS scheduler chooses the preemption order while the task table supplies periods, priorities and the instruction bound (D135). The HOST reads what it needs for its duties through accessor functions the core supplies: the task count, each task's period, priority, instruction count and pause state, and the releases of a tick; a host never parses the image's task table and the core never calls back into a host (D131). |
 | Shared signal | one writing CPU core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair. The runtime core itself holds no lock (D78, D99) |
 | Global variables | declared in a VARIABLE TABLE that is part of the image (format v2, with the task table). One row per global: name, type, signal index. The loader checks it in one pass: a name once, an index to one variable, a supported type. So two programs that put different variables on one index are refused at load. The debugger reads names from it; the core never reads it and keeps addressing signals by index (D123). The SIGNAL array stays host-owned and outside the image (D33): the table names its slots The contract lists the variable-table load rules as owed with format v2 (D124) |
 | A forced signal | holds the value the host forced, until the host releases it. The host owns one force mark per signal; a program's write to a marked signal is dropped and counted, never a fault, and the core only reads the marks (D118). The audit of who forced what is still unbuilt (D100 item 5). A reload does not release a force (D126), and neither does a controller stop: the stop zeroes every signal without a mark and leaves a forced one at its forced value (D130) |
-| A native function block | has NO time bound (D114). The runtime neither measures nor interrupts one, so a block is admitted to a build by code review, and an outer watchdog is owed |
+| A native function block | has NO time bound (D114). The runtime neither measures nor interrupts one, so a block is admitted to a build by code review, and an outer watchdog is owed. On an OS port the OS may preempt a native block; the block is written to be safe when preempted, or the port raises the thread's priority around the call (D135) |
 Not measured, therefore not drawn: the quantum N (how many steps a task runs before a switch is
 allowed), the stuck threshold (ten is the reference runtime's default, D108 item 6), the late-tick
 tolerance (D109 item 3), and the instruction bound's value. All four come from the same measurement
@@ -622,7 +647,7 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D128 (above).
+is D76-D135 (above).
 
 Ruled but unbuilt, with the gap named:
 

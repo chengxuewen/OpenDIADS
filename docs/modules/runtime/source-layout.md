@@ -195,9 +195,9 @@ pair that no port supplies yet (D78). A shim supplies no scheduling POLICY: whic
 is decided in core code (`src/sched.c` for one pass, `src/task.c` for many tasks). A port MAY
 supply the task SWITCH -- how execution moves from one task to another -- because that differs by
 platform (D103). That is still why the bare-metal second level is `none` and not a kernel name.
-The `sylixos` port is defined by the same seam (D103): four shim functions plus the switch. Which
-switch shape it uses, one OS thread for the whole runtime or one per task, is decided by
-measurement when a SylixOS target exists.
+The `sylixos` port is defined by the same seam (D103): four shim functions plus the switch.
+D135 resolves the switch shape: an OS port runs one OS thread per IEC task and the OS preempts;
+bare metal keeps the step-boundary pointer switch of D93.
 
 The build selects the shim at compile time; the core sources never see a platform branch and
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
@@ -236,14 +236,16 @@ a core edit (the QP/C lesson).
   loader checks it in one pass: a name once, an index to one variable, a supported type. The debugger reads
   names from it. The core never reads it and keeps addressing the signal array by index, so the table costs
   image space and no run-time RAM. The signal array itself stays host-owned and outside the image (D33).
-- **Preemption at a step boundary** (D93, superseding D91 item 1): a task keeps ONE instruction
+- **Preemption at a step boundary** (D93, superseding D91 item 1; bare-metal shape, OS ports
+  run one OS thread per IEC task and the OS preempts, D135): a task keeps ONE instruction
   count, per pass (D108 item 1). At each dispatch the scheduler writes down the count's value; the
   steps the task has run since then are the count minus that mark (D121 item 2). When that
   difference reaches the quantum N the scheduler switches which `odi_vm_ctx` the next
   `odi_vm_step` gets. No assembly and no stack switch, because the VM keeps all its state in the
   ctx (`vm.c` has no file-scope variables). Preemption, a fault, a breakpoint and a pause all land
   on that one boundary. There is no second counter.
-- **Input snapshot** (D93 item 3, narrowed by D117): the host copies the signal array into one read-only snapshot
+- **Input snapshot** (D93 item 3, narrowed by D117; OS ports copy one snapshot per task at its
+  release, D135): the host copies the signal array into one read-only snapshot
   at tick start; `SIG dir=0` reads the snapshot, `SIG dir=1` writes the live array. The snapshot is consistent
   within a TICK: every task running in a tick reads the same inputs. It is NOT consistent within a pass. A
   preempted pass finishes later (D84) and may span ticks; in each tick it reads that tick's snapshot. A
@@ -280,10 +282,10 @@ a core edit (the QP/C lesson).
 - **An event against a ready or running task** (D107): counted and discarded, never queued, which
   is D84's rule applied to events. An event never starts a new input snapshot, so its effect on
   inputs is seen at the next tick.
-- **The switch is not `task.c`'s** (D103): `task.c` decides which task runs; how execution moves
-  to it belongs to the port, because a pointer swap on bare metal and an OS call on an OS-backed
-  port are different pieces of code. A port may switch only at the step boundary above. The
-  `sylixos` port is defined by this seam and is not written.
+- **The switch is not `task.c`'s** (D103): `task.c` decides which task runs on bare metal; how
+  execution moves to it belongs to the port, because a pointer swap on bare metal and an OS thread
+  per task on an OS-backed port are different pieces of code (D135). Bare metal switches only at
+  the step boundary above. The `sylixos` port is defined by this seam and is not written.
 - **Fault scope** (D94, superseding D85 items 1-3): a faulted context latches (`sched.c:17-19`) and
   the CONTROLLER STOPS on that tick, naming the task and its code, with every signal zeroed (D86).
   There is no fault counter and no threshold -- the disposal is binary, as the reference runtime's

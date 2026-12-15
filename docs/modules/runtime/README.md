@@ -41,13 +41,13 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Signals | host-owned in-process array; 8-bit index |
 | Program counter | instruction index, not byte offset |
 | Iteration | `odi_vm_step` executes one instruction; no recursion |
-| Startup | single-threaded first (D3); thread pool deferred to L4/L5 |
+| Startup | single-threaded first (D3); thread pool deferred to L4/L5. OS ports run one OS thread per IEC task and the OS preempts (D135) |
 
 ## Rulings
 
 | Question | Ruling | Decision |
 |---|---|---|
-| Startup thread model | Single-threaded first | D3 |
+| Startup thread model | Single-threaded first; OS ports: one OS thread per IEC task (D135) | D3, D135 |
 | `odi_vm_ctx` register layout | Pointer to a caller-provided array | D4, superseded by D23 |
 | Capability table | Static declaration | D5 |
 | Execution semantics | Single-pass VM; cyclicality is outside the VM. The core interprets bytecode and never generates native code; the bound on a faulty program covers interpreted code only | D24 (M3), D104, D106 |
@@ -59,10 +59,10 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | Global variables | Declared in a variable table in the image (format v2): name, type, signal index per row. The loader checks it, the debugger reads names from it, and the core never reads it. The signal array itself stays host-owned (D33) | D123 |
 | The host's duties | Seven duties the rulings give a host, listed once in the host header `opendiads_host.h` as a comment: a zeroed load, one snapshot and the tick schedule per tick, the force marks applied, no write to a task's EXECUTION STATE mid-pass (pause and the breakpoint table are the host's own control face and are written by design), every output without a force mark held at zero after a stop (a forced signal keeps its value, D130), and a reload only on request. The host gets the task data these duties need from accessor functions the core supplies, never by parsing the image (D131). The core does none of them, and no gate catches a host that skips one until `tests/test_task_release.c` exists | D125, D130, D131 |
 | What a task is | A list of one or more programs and a schedule; the task runs them in task-table order and one run through all of them is its pass. Each program has its own VM context. Every scheduling rule is about the task | D122 (amends D76 item 4) |
-| Runaway pass | An instruction count, not a time budget; per task, not reset by preemption. The bound and the quantum are task-table fields, and the loader rejects a bound not larger than the quantum (D121). The bound is checked at every step boundary; the quantum decides at the slice end (D132). Ten releases without a finished pass and without a pause is stuck (a paused task is never stuck, D129); the host counts | D80 (amends D27), D108 |
-| Preemption | At a step boundary: ONE count per task per pass, and the steps since dispatch are that count minus a mark (D121); the switch at the quantum is performed by the port (D103 item 2) and may happen only there (item 6) | D93 (supersedes D91 item 1), D103 |
-| Input consistency | The host copies the signal array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array | D93 |
-| Scope of input consistency | Within a tick, not within a pass: a pass that spans ticks reads each tick's snapshot. A program reads an input once into a variable if it needs it twice | D117 (narrows D93 item 3) |
+| Runaway pass | An instruction count, not a time budget; per task, not reset by preemption. The bound and the quantum are task-table fields, and the loader rejects a bound not larger than the quantum (D121). The bound is checked at every step boundary; the quantum decides at the slice end (D132). OS ports: the quantum is not used, the bound is still checked every step (D135). Ten releases without a finished pass and without a pause is stuck (a paused task is never stuck, D129); the host counts | D80 (amends D27), D108 |
+| Preemption | At a step boundary: ONE count per task per pass, and the steps since dispatch are that count minus a mark (D121); the switch at the quantum is performed by the port (D103 item 2) and may happen only there (item 6). OS ports: one OS thread per IEC task, the OS scheduler preempts at its own point (D135); bare metal keeps this step-boundary shape | D93 (supersedes D91 item 1), D103, D135 |
+| Input consistency | The host copies the signal array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array. OS ports: one snapshot per task at its release (D135) | D93, D135 |
+| Scope of input consistency | Within a tick, not within a pass: a pass that spans ticks reads each tick's snapshot. A program reads an input once into a variable if it needs it twice. OS ports: per-task snapshot at release (D135) | D117 (narrows D93 item 3), D135 |
 | Time/space partitioning | Not this runtime's: an operating-system property (Matrix653, VxWorks 653). The runtime owes a partitioning OS a time bound, not measured yet | D102 (supersedes D93 item 8, D98 items 1-2) |
 | Cores implemented | One; every task's core number is 0, the loader rejects others | D82 |
 | How the scheduler tells time | Counts ticks, never reads a clock; a period is whole ticks; a timer's time is the same tick count, never a wall-clock timestamp (D133) | D83, D133 |
