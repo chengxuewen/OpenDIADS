@@ -633,6 +633,7 @@ Nothing in this section is code yet.
 | Priority of an event task | stated, never derived (D113). An event-triggered task has no period to derive from, so an empty priority field is a load error that names the task. The editor may suggest a value, but it is written into the task table; the runtime holds no default |
 | Equal priorities | task-table order decides initial and cyclic order (D115 item 5); at a slice end they rotate in cyclic task-table order, so peers cannot starve each other (D147). The loader must not reorder the table. On an OS port peers get the same rotation (D147) |
 | Cores | one CPU core implemented; every task's CPU core number is 0 and the loader rejects any other (D82). One scheduler per CPU core with no shared state is the model (D77), unbuilt. On a multi-core host the host pins every task thread to one core (D135) |
+| Multi-core reservation | v2 task table keeps a core-id field (one task bound to one core at configuration; one scheduler per core; no runtime migration) (D77, D79, D166); today the implementation/loader accepts core 0 only and rejects non-zero with a load error (D82, D166); future multi-core shape reserved in docs (per-core task table/counters/clock/tick, per-core or serialized ring, cross-core signal writes default forbidden/port protection, start/stop/fault coordination and pinning by port/OS, partitioning owned by OS) (D78, D102, D135, D143, D144, D148, D149, D151, D166); enabling >0 requires a real target/port and uses D164 extension if extra descriptors are needed |
 | **RUNNING** | |
 | Preemption | at a **step boundary** (D93). Each task keeps ONE instruction count, per pass (D108 item 1); the steps since it was last dispatched are that count minus a mark written at dispatch (D121 item 2). When that difference reaches the quantum N the scheduler switches to a ready higher-priority task, or to the next ready equal-priority task in cyclic task-table order (D147). Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch. N is a field of the task table (D121 item 4), a number of steps, and its value is not measured. Bare-metal shape; on an OS port the OS scheduler preempts at its own point and the quantum is not used (D135) |
 | The switch | the PORT's (D103). On bare metal and in a single-threaded host it is a pointer swap; an OS port runs one OS thread per IEC task and the OS scheduler switches (D135). Bare metal switches only at the step boundary |
@@ -823,5 +824,6 @@ Ruled but unbuilt, with the gap named:
   (D162); per-port capacity declarations, structural count widths and published RAM budget table
   (D163); the v2 extension mechanism, partitioned type codes, extension-area descriptor and
   reserved opcode families (D164); the minimal host-orchestrated warm-update hooks, with full
-  online change deferred to L4a (D165). Each has a row in the phase-1 plan.
+  online change deferred to L4a (D165); the v2 core-id field and reserved multi-core contract
+  with core-0-only validation (D166). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.
