@@ -361,6 +361,13 @@ ports only report releases (D149). The independent re-review's later rulings add
   count + clear; same-boundary period+event -> one ready); pre-boundary changes latch to that
   boundary, post-boundary raises next; reload clears pending/counters, pause no retain, stopped
   raises rejected/ignored, power cycle clears; no queue/payload; API/tests owed.
+- D195 core per-task counters u32 saturating (no wrap) in D176/D177/D190 fields read via D190
+  accessors; release-report API under seam increments releases/applies busy/pause/stuck/
+  starved/overrun and ready/pending in dispatch order, same-boundary priority/table order,
+  stopped rejected; local per-pass instruction count/mark published by task thread at slice/
+  pass/fault/pause/tick boundary or publish-request bit, accessor snapshot granularity bounded
+  by native-block window D114; reload resets via core reset, stop preserves, power cycle clears;
+  host tick/late counts host-owned; API/layout/tests/overhead owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
