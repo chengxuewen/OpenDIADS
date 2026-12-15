@@ -287,6 +287,9 @@ a core edit (the QP/C lesson).
   execution moves to it belongs to the port, because a pointer swap on bare metal and an OS thread
   per task on an OS-backed port are different pieces of code (D135). Bare metal switches only at
   the step boundary above. The `sylixos` port is defined by this seam and is not written.
+- **Output frame consistency** (D140): outputs are written live, one slot at a time; a slot is
+  atomic, a multi-slot frame is not; the program handshakes with a flag slot. An output image
+  with a commit boundary is owed with the first bus persona that needs a multi-slot frame.
 - **Power-up is the host's** (D138): the host loads the boot image (the last image loaded
   successfully) and starts it; storage is the port's, owed with the first real hardware port.
 - **Fault scope** (D94, superseding D85 items 1-3): a faulted context latches (`sched.c:17-19`) and
