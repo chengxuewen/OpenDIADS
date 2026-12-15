@@ -70,6 +70,7 @@ offset  size  field
 | Task counters | Core task layer owns all per-task counters (releases, busy/pause skips, stuck, overrun/starvation, instruction count); hosts/ports report releases and query through D131 core accessors under the port seam; host keeps tick schedule/late-tick counts (D149) |
 | Event input boundary | Input-image boundary snapshot: the host finishes the input/bus update, takes the snapshot and publishes the boundary; an event raised between boundaries is latched to the next boundary after its change; an event task reads that boundary's snapshot (D150) |
 | Tick count | One controller-wide tick count in the host-owned control block; a single host/port tick authority advances it (per-task OS timers only release tasks); every task/program reads the same value through the D143 seam; no tick field in `odi_vm_ctx` (D133 amended, D151) |
+| OS-port I/O frame scope | Each task snapshots inputs at its release and writes live outputs (per-task I/O semantics); no default controller-wide input/output frame or global tick barrier; coherent cross-task/bus frames use the D140 program handshake or an explicit sync signal; bare metal keeps one tick snapshot (D152) |
 | OS priority mapping | Different IEC priorities: lossless strict order, no collapse, loader rejects unrepresentable image (D146). Equal IEC priorities: peers rotate in cyclic task-table order at slice boundaries (D147) |
 | Variable types (v2 image) | five scalar types: BOOL, INT, DINT, REAL, TIME; one 1-byte type code, one 4-byte slot each (D137) |
 
@@ -105,6 +106,10 @@ The input-image boundary (D150) is published after the host finishes input/bus u
 the snapshot; an event raised between boundaries latches to the next boundary snapshot, so the
 triggering change is seen neither by the already-published snapshot nor as an arbitrary live copy
 at OS-port wake.
+On an OS port the tasks use per-task I/O semantics (D152): each task's release snapshot contains
+the inputs current then, and outputs are written live per task; there is no default
+controller-wide input/output frame. A coherent frame across tasks or to a bus uses the D140
+handshake or an explicit synchronization signal.
 
 **Pass boundary (D32)**: at the start of every pass the host resets `pc=0`, `Z=0`,
 `halted=0`. Registers and the signal array persist across passes — re-initialisation is

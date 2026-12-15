@@ -513,7 +513,7 @@ OpenPLC) and amends the rows marked D135 below.
 | preemption point | an OS scheduling point (between any two instructions) | a step boundary |
 | priority | IEC 0 highest mapped to the OS priorities; different IEC priorities strict lossless order, loader rejects an unrepresentable image (D146); equal IEC priorities are peers and rotate in cyclic task-table order at slice boundaries (D147) | priority 0 highest; equal priorities rotate in cyclic task-table order at slice boundaries (D115, D147) |
 | release | per-task OS timer or dispatcher thread | host-paced tick (D83, D109) |
-| input snapshot | one read-only snapshot per task, copied at its release (D117 amended); event tasks use the next input-image boundary snapshot after the change that raised the event (D150) | one snapshot per tick shared by all tasks; event tasks use the next boundary snapshot (D150) |
+| input snapshot | one read-only snapshot per task, copied at its release (D117 amended); event tasks use the next input-image boundary snapshot after the change that raised the event (D150); per-task I/O semantics, no default controller-wide frame (D152) | one snapshot per tick shared by all tasks; event tasks use the next boundary snapshot (D150) |
 | quantum N | not used; OS preemption replaces it (D121, D132 amended) | quantum of N steps |
 | instruction bound | unchanged: checked every step in the task's own thread | unchanged |
 | fault and stop | stop flag; each thread stops at its next step; host joins all threads then runs the zero fill only after every join; a join deadline timeout hands off to the port outer watchdog/safe state (D94, D110, D148) | stop at the step of the cause |
@@ -555,6 +555,13 @@ One shared diagnostic ring (D144): the scheduler, the host bus-fault writer (D14
 threads may all write it; every write and every snapshot copy takes the short critical section, so
 readers see one consistent global order. The critical section covers only the ring operation, not
 a pass or a VM step.
+
+OS ports use per-task I/O semantics (D152): each task snapshots inputs current at its release
+(after the host's bus copy, D139) and writes live outputs; there is no default controller-wide
+input or output frame and no global tick barrier. Cross-task/bus coherent frames use the
+application handshake of D140 (payload slots then a stable/sequence flag) or an explicit sync
+signal; bare metal keeps the shared tick snapshot (D93/D117). The difference is documented so an
+OS-port program that needs all tasks on one tick adds an explicit handshake.
 
 Controller-wide control state lives in one host-owned control block (D145): force-mark storage,
 the dropped-write count, the controller-wide stop request/flag and stop cause, and the single
@@ -782,5 +789,6 @@ Ruled but unbuilt, with the gap named:
   (D146); equal-priority rotation at slice ends and per-port peer turns (D147); the stop/join
   deadline and outer-watchdog handoff (D148); the core-owned task counters and D131 accessors
   (D149); the event input-image boundary snapshot (D150); the controller-wide tick count in the
-  control block (D151). Each has a row in the phase-1 plan.
+  control block (D151); per-task OS-port I/O semantics and the documented no-global-frame rule
+  (D152). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

@@ -205,7 +205,7 @@ a core edit (the QP/C lesson).
 
 ## 9. The task scheduler (D76-D142, D101 never minted) — ruled, not written
 
-`src/task.c` does not exist yet. What it owns is settled (shared-state synchronization on OS ports
+OS ports use per-task I/O semantics (D152): each task snapshots inputs at release and writes live outputs, with no default controller-wide frame; coherent frames use the D140 handshake. `src/task.c` does not exist yet. What it owns is settled (shared-state synchronization on OS ports
 uses the port seam of D143: atomic word/barrier primitives plus a short critical section; a stop
 join has a bounded deadline and hands a non-stopping thread to the port outer watchdog/safe state
 per D148; the core task layer also owns every per-task counter and exposes them through the D131
