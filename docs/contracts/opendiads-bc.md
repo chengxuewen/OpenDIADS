@@ -61,6 +61,20 @@ offset  size  field
 - Version discipline: a loader MUST refuse a version it does not implement. Version 1 is the
   only version this spec defines.
 
+**v2 image layout additions (D160/D184, 2026-12-15)**: v2 adds whole-image checksum `image_sum`
+(u32 FNV-1a 32; exact header offset fixed in the v2 header spec) computed over all v2 image
+bytes from header through image end -- header fields, code, constant table, variable/task tables
+and extension records -- with the `image_sum` field itself excluded/placeholder; the loader verifies
+it before decoding any section (mismatch uses a dedicated D158 load error); v1 keeps `code_sum`
+over the code segment only. The v2 header also carries `const_off u32`, `const_len u32`,
+`const_count u32` (LE) describing a read-only 32-bit constant table (alignment 4;
+`const_len == const_count*4` overflow-safe; in-bounds/non-overlapping with other sections;
+`const_count <= 65536`; port declared capacity may be lower and over-capacity is rejected).
+Entries are raw 32-bit LE bit patterns (DINT/TIME/REAL bits; LTIME uses two adjacent entries lo
+then hi); `LOADK` is 4 bytes: opcode byte + destination register byte + `idx16` LE, with the
+opcode ID in D30 0xC0-0xDF assigned in the v2 opcode spec; loader checks destination <16 and
+index < const_count (both words for LTIME pair); constants stay immutable at runtime.
+
 ## 4. Machine model
 
 | Item | Value |
@@ -78,7 +92,7 @@ offset  size  field
 | Breakpoint table | 8-slot u16 pc table in ctx, host-written (D36); after a hit, a resume or single step executes one step before the same breakpoint can fire again (D142) |
 | Pause flag | ctx flag; a paused VM stops at the next step boundary, not the pass boundary (D96, withdrawing D36's sentence) |
 | Context layout | D157 header (`u32 struct_size`@0 + `u32 abi_version`@4) applies only to pointer-passed public ABI structs (ctx, control block, future public option/request structs); each struct publishes an exact `(abi_version, struct_size)` compatibility table: newer library accepts listed old pairs (prefix read, optional absent fields default, missing required rejected), any unlisted/unknown/newer/larger/misaligned pair rejected with ABI error (D176); serialized/storage/embedded structures (`odi_ring_record`, `odi_ring`, `odi_u64`/`odi_i64`) are excluded and keep their own format/value rules (D156, D175); caller initializes both header fields, validation precedes field reads, rejection leaves state unmodified; frozen per pointer width: 32-bit 48 bytes (signal@36, code@40, code_len@44), 64-bit 64 bytes (signal@40, code@48, code_len@56); cross-width FFI out of scope (D38, D136, D157, D176) |
-| Wide constants (v2) | Image v2 carries a read-only 32-bit constant table (length/offset/alignment/entry count, loader-validated); `LOADK r, idx16` loads a 32-bit pattern (DINT/TIME/future REAL bits) into a register, plus register-operand compare path; instructions stay 4 bytes, pc/jump targets 16-bit, D159 cap unchanged; v1 stays i16-limited (D160) |
+| Wide constants (v2) | Image v2 carries a read-only 32-bit little-endian constant table with header descriptor `const_off/const_len/const_count` (alignment 4, len==count*4 overflow-safe, in-bounds/no-overlap, count<=65536, port capacity checked); entries hold raw bit patterns (DINT/TIME/REAL; LTIME uses two adjacent entries lo/hi); `LOADK` is 4 bytes: opcode + rd + idx16 LE (opcode ID in D30 0xC0-0xDF v2 opcode spec), loader checks reg<16 and index<const_count (both words for LTIME pair), plus register-operand compare path; instructions stay 4 bytes, pc/jump 16-bit, D159 cap unchanged; whole-image `image_sum` (D184) covers header/code/constants/variable/task/extensions and is verified before parsing; v1 stays i16-limited with code_sum (D160, D184) |
 | Thread synchronization | Core-port seam is the dedicated header `opendiads_sync.h`: port-supplied 32-bit atomic load/store (plus needed RMW), memory barrier, and short critical-section enter/exit; D177 control-state protocol: each task has a packed 32-bit atomic control/status word and the control block has an atomic controller stop/request word; each step does atomic loads with no lock, while multi-field transitions (fault latch, stop cause, breakpoint table), host accessors, task accounting and ring writes take the short critical section (release detail writes before setting status bit; acquire after seeing it), one 32-bit signal slot takes the atomic word; the core calls no OS and never includes `opendiads_plat.h`; `opendiads_sync.h` is the single D24 exception; a normative field-access table (task-private/atomic/short-section, owners, call sites, bit allocation) is owed before core use (D143, D173, D177) |
 | Diagnostic ring | One shared ring; every write and snapshot copy takes the port's short critical section (D143); the scheduler, host bus-fault writer and task threads may write; one global order (D144) |
 | Control block | One host-owned control block holds controller-wide force marks (256-bit atomic force-mask bitmap, D178), forced values, force dropped-write count, stop request/flag/cause, and the 64-bit `odi_u64` tick count (D180); each program context appends one pointer to it; host accessors remain core functions (D145, D178, D180) |

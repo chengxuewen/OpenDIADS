@@ -288,6 +288,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   NaN/out-of-range; explicit typed opcodes in D30 0xC0-0xDF; pure C89 soft-float reference
   normative; hardware FPU ports only if bit-identical, nearest-even/no FTZ/no FMA, per-task FPU
   context save/restore; host-float flags disable fast-math/contraction; opcodes/tests owed.
+- D184 v2 images use whole-image FNV-1a checksum `image_sum` covering header/code/constants/
+  variable/task/extensions (self field excluded), verified before parsing; v1 keeps `code_sum`;
+  constant descriptor const_off/len/count (alignment 4, len==count*4 overflow-safe,
+  in-bounds/no-overlap, count<=65536 and port capacity); entries raw 32-bit LE (LTIME pair
+  lo/hi); LOADK 4-byte opcode+rd+idx16 LE in D30 0xC0-0xDF with reg/index bounds checks; loader/
+  compiler/tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit

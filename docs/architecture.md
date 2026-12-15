@@ -52,6 +52,9 @@
 > Revised 2026-12-15 for D183: REAL uses fixed IEEE 754 binary32 semantics (round-to-nearest-even,
 > no traps, canonical qNaN, explicit typed opcodes) with a pure C89 soft-float reference; hardware
 > FPU ports must be bit-identical and save/restore context.
+> Revised 2026-12-15 for D184: v2 images use a whole-image FNV-1a checksum (image_sum) covering
+> header, code, constant table, variable/task tables and extension records; v1 keeps code_sum;
+> constant-table descriptor, LOADK shape and bounds are fixed.
 
 ## Overview
 
@@ -954,7 +957,8 @@ Ruled but unbuilt, with the gap named:
   newest-window retention (D156); the struct_size/abi_version header and bumped 48/64-byte context
   layout (D157); the categorized v2 load/API error-code zones (D158); the 65535-instruction
   code-segment cap and overflow checks (D159); the v2 constant table, LOADK and register
-  compare for wide DINT/TIME constants (D160); TIME as unsigned 32-bit milliseconds plus v2
+  compare for wide DINT/TIME constants (D160); whole-image v2 checksum and constant-table
+  descriptor/LOADK shape/bounds (D184); TIME as unsigned 32-bit milliseconds plus v2
   unsigned 64-bit LTIME nanoseconds (D161 amended by D181); IEEE 754 binary32 REAL semantics/conversions in existing slots
   (D162); per-port capacity declarations, structural count widths and published RAM budget table
   (D163); the v2 extension mechanism, partitioned type codes, extension-area descriptor and
@@ -966,6 +970,14 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Whole-image v2 checksum and constant-table layout (D184, 2026-12-15).** v2 header adds
+  `image_sum` FNV-1a 32 over all v2 image bytes (header/code/constants/variable/task/
+  extensions; self field excluded) verified before decoding (v1 keeps `code_sum`); constant
+  descriptor `const_off/const_len/const_count` validates alignment 4, length=count*4 overflow-
+  safe, in-bounds/non-overlap, count <=65536 and port capacity; entries are raw 32-bit LE words
+  (LTIME pair lo/hi); LOADK is 4 bytes opcode+rd+idx16 LE in D30 0xC0-0xDF segment with
+  register/index bounds checks; dedicated D158 load error identifiers; loader/compiler/tests
+  owed.
 - **Fixed REAL semantics and soft-float reference (D183, 2026-12-15).** REAL binary32 operations
   use fixed round-to-nearest-even, no traps/exception flags, subnormals and signed zeros per
   IEEE, canonical qNaN `0x7FC00000` for arithmetic NaN results, bit-preserving copies, IEEE
