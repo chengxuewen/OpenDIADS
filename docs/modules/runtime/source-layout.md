@@ -311,6 +311,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   `ODI_BC_ERR_WATCHDOG` alias; all ruled v2/task/variable/bus/API/constant/extension/port rules
   get unique identifiers/values in zones before implementation, no shared generic codes;
   contract/header/bindings/negative tests owed.
+- D188 v2 extension mechanism is a strict TLV section: type codes 0x01-0x06 fixed, header
+  ext_off/ext_len/ext_count validated under D184 image_sum; 4-byte aligned sorted unique-tag
+  records with 8-byte header (tag u16, flags/reserved zero, length u32 >=8 multiple of 4);
+  unknown tag/type/version and undeclared vendor extensions rejected (vendor only via declared
+  port/build registry+validator; no optional-skip); variable type references checked; parser/
+  registry/tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
