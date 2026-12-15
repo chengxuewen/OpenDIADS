@@ -300,6 +300,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   logical writer per frame (multi-producer serializes whole update under D143 short section/host
   lock), update short/non-blocking; per-frame ABA proof (<2^31 updates between reader loads) or
   optional 64-bit sequence/toggle-ack; declarations/tests/helper owed.
+- D186 ring v2 record is fixed 32-byte self-describing (seq/tick u64, task_id u16, kind/
+  error_domain/status/version u8, record_size u16=32, two u32 payloads LE/aligned 4); ring
+  descriptor format_version=2/record_size=32 + written/overwritten; snapshot returns newest
+  window chronological with oldest/newest_seq/truncated/overwritten; per-reader loss = seq gap;
+  v1 16-byte adapter, unknown version rejection, append-only kind tables; FFI/log/MCAP/tests
+  owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit

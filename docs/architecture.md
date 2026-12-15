@@ -58,6 +58,9 @@
 > Revised 2026-12-15 for D185: the 32-bit odd/even seqlock stays default and is completed with
 > initialization, barrier, single-logical-writer, retry-budget/failure and per-frame ABA-bound
 > rules; unprovable frames use the optional 64-bit sequence or toggle/ack.
+> Revised 2026-12-15 for D186: ring v2 records are fixed 32-byte self-describing records with
+> exact field layout, per-record version/size, ring descriptor version, and explicit
+> overwrite/truncation/per-reader-gap loss accounting.
 
 ## Overview
 
@@ -821,7 +824,7 @@ Nothing in this section is code yet.
 | Fitness evidence (D104/D170) | D104's target-fitness condition is judged by on-target worst-case measurement (DWT/port cycle counter, reproducible `tests/perf/` output) covering DIV, breakpoint paths, per-step bound/quantum/stop checks, dispatch/switch, interrupt entry/exit and soft-float, with declared worst-case cases and a documented safety margin; the Linux host run is throughput/relative reference only; result is a measured upper bound + margin, not a formal WCET; formal static WCET is deferred to a certification phase (D104, D128 amended, D170) |
 | A bus fault | the PROTOCOL LAYER declares what its input slots hold (hold, zero or a configured substitute) and keeps one status/heartbeat slot so a program can see the fault; a new append-only ring kind `ODI_RING_BUS` (0x04) records bus/slave id and error code, written by the HOST; the ring's single writer is per source (D141) |
 | Bus status slots | Each bus persona declares its status layout: at least one bus status/heartbeat word per bus (u32 heartbeat increment per successful refresh + bus state bits), optional per-slave/group status words (bitmap/enum/error); host/protocol writes, program reads only; one central bus/device manifest allocates slot indices and the loader checks uniqueness, no overlap, range and direction; persona README declares refresh period, heartbeat encoding, stale threshold and fault/substitute values (D139, D141, D155) |
-| Diagnostic ring record | Versioned fixed-length v2 record (~32 bytes): 64-bit sequence, task id, tick index, kind, error-domain/status byte, two 32-bit payload words; overwrite-oldest retains newest; snapshot returns newest window in chronological order with truncation count and overwrite-loss count; all readers/FFI/log exporters migrate by version (D156) |
+| Diagnostic ring record | Fixed 32-byte self-describing v2 record (little-endian, 4-byte alignment): seq u64@0, tick u64@8, task_id u16@16, kind u8@18, error_domain u8@19, status u8@20, version u8@21 (=2), record_size u16@22 (=32), payload_a u32@24, payload_b u32@28; ring descriptor carries format_version=2/record_size=32 plus written/overwritten; overwrite-oldest retains newest; snapshot under the D144 short section returns chronological newest window plus oldest/newest seq, truncated count and overwritten total; per-reader loss is the seq gap from its last_seq; v2/(v1 16-byte adapter) dispatch by version/size, unknown rejected; kinds append-only, per-kind payloads fixed in contract/header (D156, D186) |
 | A native function block | has NO time bound (D114). The runtime neither measures nor interrupts one, so a block is admitted to a build by code review, and an outer watchdog is owed. On an OS port the OS may preempt a native block; the block is written to be safe when preempted, or the port raises the thread's priority around the call (D135) |
 Not measured, therefore not drawn: the quantum N (how many steps a task runs before a switch is
 allowed; the bare-metal knob only, D135), the stuck threshold (ten is the reference runtime's
@@ -906,9 +909,12 @@ Ruled but unbuilt, with the gap named:
   scheduler, host (bus fault records D141) and task threads may write; every write and snapshot
   takes the port's short critical section (D143). The seam calls and a concurrent multi-writer
   reader test are owed with `src/task.c`; a future multi-core target may split per-source rings.
-- **The ring record v2 is ruled, not built** (D156): it adds the 64-bit sequence, task id, tick
-  index, error domain and kind-specific payload words, with overwrite-oldest and newest-window
-  snapshots. The old 16-byte record is what runs today.
+- **The ring record v2 is ruled, not built** (D156, layout/accounting D186): fixed 32-byte
+  self-describing record with seq/tick u64, task_id u16, kind/error_domain/status/version bytes,
+  record_size u16=32 and two u32 payloads; ring descriptor format_version=2/record_size=32;
+  overwrite-oldest and newest-window snapshots with written/overwritten/truncated/seq-gap loss
+  accounting; v1 16-byte adapter and unknown-version rejection. The old 16-byte record is what
+  runs today.
 - **Not measured.** The quantum N (bare-metal only, D135), the stuck threshold (ten is the
   reference default, D108 item 6), the late-tick tolerance (D109 item 3), and the instruction
   bound's value wait on a measurement run once `src/task.c` exists. D104's target-fitness question
@@ -981,6 +987,12 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Ring v2 self-describing record and loss accounting (D186, 2026-12-15).** Fixed 32-byte v2
+  record layout with version=2/record_size=32 inside each record and format_version/record_size
+  in the ring descriptor; explicit `written`/`overwritten`, window oldest/newest seq, snapshot
+  `truncated`, and per-reader seq-gap lost accounting (no single-consumer "unconsumed" count);
+  v1 16-byte adapter, unknown version rejection, append-only kind/domain/status tables, FFI/log/
+  MCAP migration and tests are owed; 64-byte? no, 32-byte fixed capacity/RAM (D163) stays.
 - **Seqlock protocol completion (D185, 2026-12-15).** 32-bit odd/even seqlock default: init
   payload->barrier->even seq->barrier; writer odd/acq, payload, barrier, even; reader even
   acquire, barrier, copy, barrier, re-read equal else retry finite budget returning explicit
