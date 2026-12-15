@@ -4165,6 +4165,16 @@ transport one carries an explicit revisit trigger. Rollback: restore the two wit
 **Community baseline (lens 1)**: QP/C states its caller-facing contract in one header (`docs/reference/qpc.md`, section 3, in-repo first-hand). No in-repo source documents a PLC runtime that lists its host's duties; this entry's shape follows the shim header's own existing list.
 **Long-term account (lens 2)**: eleven port directories exist and two are built; the list is written once and each new port reads it. Keeping it a comment keeps the rulings as the single source, so the list cannot drift into a second specification.
 **Impact**: sub-repo `014daa1` adds sixteen comment lines to `include/opendiads_host.h`; this repo bumps the pin to it (`2c532c2`). No code, no gate, no image format change. Rollback: revert the sub-repo commit and the pin bump; the rulings the list names are unaffected.
+    **Correction note (2026-12-15, appended by the fourth panel's adjudication 4, option B; the
+    text above is unchanged)**: duty 5 as first written, "never write ctx between a load and the
+    end of a pass (D93 addendum 1)", forbade what D36, D95 item 4 and D118 item 2 require (the
+    host writes pause and the breakpoint table while a pass is unfinished), and cited an addendum
+    about the YIELD opcode ceiling. The header now states the rule by nature: the host never
+    writes a task's EXECUTION STATE (pc, flags, reg, halted, err, the code and signal pointers)
+    between a load and the end of its pass; the host's own CONTROL FACE (pause, bp, bp_count) is
+    written by the host by design. Duty 6 gains D130's exception in the same edit. Evidence:
+    sub-repo commit after 9848710; `bash check.sh` in the sub-repo observed ok=14 fail=0 on
+    2026-12-15.
 
 ## D126: A reload keeps the force marks; a forced signal stays forced across a reload until the host releases it, and the audit of forced signals is owed (2026-12-14)
 **Status**: accepted (user-adjudicated one by one, adjudication 2 of 4 of the third panel: A).
