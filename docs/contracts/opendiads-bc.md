@@ -62,7 +62,7 @@ offset  size  field
 | `halted` | pass-boundary flag (D32) |
 | Breakpoint table | 8-slot u16 pc table in ctx, host-written (D36); after a hit, a resume or single step executes one step before the same breakpoint can fire again (D142) |
 | Pause flag | ctx flag; a paused VM stops at the next step boundary, not the pass boundary (D96, withdrawing D36's sentence) |
-| Context layout | frozen per pointer width: a 32-bit table (40 bytes) and a 64-bit table (56 bytes), chosen by `target_pointer_width`; cross-width FFI is out of scope (D38, D136) |
+| Context layout | every exported ABI struct begins `u32 struct_size`@0 + `u32 abi_version`@4; caller initializes, every entry API validates; known older-size prefix compatible (optional absent fields default, required missing/unknown/too-small/too-large rejected with ABI error); frozen per pointer width: 32-bit 48 bytes (signal@36, code@40, code_len@44), 64-bit 64 bytes (signal@40, code@48, code_len@56); cross-width FFI out of scope (D38, D136, D157) |
 | Thread synchronization | OS ports use the port seam: atomic word/barrier primitives plus a short critical section; control state and ring writes take the short critical section, one 32-bit signal slot takes the atomic word; the core calls no OS (D143) |
 | Diagnostic ring | One shared ring; every write and snapshot copy takes the port's short critical section (D143); the scheduler, host bus-fault writer and task threads may write; one global order (D144) |
 | Control block | One host-owned control block holds controller-wide force marks, force dropped-write count and stop request/flag/cause; each program context appends one pointer to it; host accessors remain core functions (D145) |

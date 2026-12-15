@@ -658,7 +658,7 @@ Nothing in this section is code yet.
 | Restart after a stop | the runtime never restarts itself. The controller stays stopped until the HOST reloads an image at an explicit request, which may come from a person or from the host's own policy; the runtime does not tell them apart. So whether a machine restarts by itself is a property of its host. A record that survives a power loss is owed with the first hardware port | D120 At power-up or reset the HOST loads the boot image (the last image loaded successfully) and starts it (D138); the storage is the port's, owed with the first real hardware port; D120 item 1 covers a stop within a power cycle |
 | **RULES THAT HOLD EVERYWHERE** | |
 | Where the scheduler lives | `src/task.c`, in the core, beside `sched.c`; never in a port (D76). It makes no OS call. On an OS port the OS scheduler chooses the preemption order while the task table supplies periods, priorities and the instruction bound (D135). The HOST reads what it needs for its duties through accessor functions the core supplies: the task count, each task's period, priority, instruction count and pause state, and the releases of a tick; a host never parses the image's task table and the core never calls back into a host (D131). |
-| Context layout | frozen per pointer width: 32-bit (40 bytes) and 64-bit (56 bytes) tables chosen by `target_pointer_width`; cross-width FFI is out of scope (D136) |
+| Context layout | every exported ABI struct starts with `u32 struct_size`@0 + `u32 abi_version`@4 (caller-initialized, checked at every entry; older known size keeps prefix compatibility, unknown/too-small/too-large rejected); frozen per pointer width: 32-bit 48 bytes (signal@36, code@40, code_len@44) and 64-bit 64 bytes (signal@40, code@48, code_len@56), chosen by `target_pointer_width`; cross-width FFI out of scope (D38, D136, D157) |
 | Task counters | The core task layer owns all per-task counters (releases, busy skips, pause skips, stuck/no-progress, overrun/starvation, per-pass instruction count/dispatch mark); ports/hosts report releases and query through D131 core accessors; the host keeps tick scheduling and late-tick/skipped-tick counts (D149) |
 | Control block | Controller-wide control state (host-owned force marks, force dropped-write count, controller-wide stop request/flag and cause) lives in one host-owned control block; each `odi_vm_ctx` appends one pointer to it; host accessors stay core functions (D131, D145) |
 | Shared signal | one writing CPU core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair. The runtime core itself holds no lock (D78, D99) |
@@ -812,5 +812,6 @@ Ruled but unbuilt, with the gap named:
   (D152); host I/O ordering and stop bus quiescence (D153); the odd/even sequence handshake for
   multi-slot frames (D154); the declared bus status slot layout, central slot manifest and
   refresh/stale rule (D155); the fixed-length versioned ring record v2 and overwrite-oldest
-  newest-window retention (D156). Each has a row in the phase-1 plan.
+  newest-window retention (D156); the struct_size/abi_version header and bumped 48/64-byte context
+  layout (D157). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

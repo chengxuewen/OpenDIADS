@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D157: every exported ABI struct starts with u32 struct_size + u32 abi_version; every entry API validates them and applies prefix compatibility; context layout bumped to 48/64 bytes (2026-12-15)
 - D156: ring record v2 is fixed-length versioned (~32 bytes) with 64-bit seq, task id, tick index, kind, error domain, two payload words; overwrite-oldest; newest-window snapshot with truncation/loss counts (2026-12-15)
 - D155: each bus persona declares its status/heartbeat slot layout; one central bus manifest allocates slots with load-time checks; persona declares refresh period/stale rule (2026-12-15)
 - D154: standard multi-slot frame handshake is an odd/even sequence slot (seqlock) ordered through the D143 port seam; single writer per frame, reader double-checks and retries (2026-12-15)
@@ -229,7 +230,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
-- 2026-12-15: D129-D156 — fourth panel + D143-D156 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring v2; three code defects open
+- 2026-12-15: D129-D157 — fourth panel + D143-D157 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI header; three code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->
