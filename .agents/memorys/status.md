@@ -11,7 +11,7 @@
 | Tagline | *One program. Simulator and steel.* |
 | This repo | Main repo: Rust toolchain + host extensions (five IEC 61131-3 compilers + G-code (six frontends), dap-adapter, agent, runtime-client, amw-zenoh, modbus, hart, diag) |
 | Sibling | `OpenDIADS-RTE` — independent C89 runtime core repo (GJB 5369 + MISRA C:2004) |
-| Stack | Rust core; pixi + cargo primary, native + npm fallback |
+| Stack | Rust; pixi + cargo primary, native + npm fallback |
 | Git | master; history via `git log` (volatile counts not recorded here) |
 
 ## Phase
@@ -43,7 +43,7 @@ Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
 Current execution plan: `docs/plans/sim-plant-steel/PLAN.md` — Track A landed, Track B landed
 through the Renode run; implements D64-D71.
-Product plan of record: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
+Product plan: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
 Decisions D1-D141 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to
