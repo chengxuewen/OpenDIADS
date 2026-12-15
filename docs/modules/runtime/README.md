@@ -76,8 +76,8 @@ describe the reference design's Linux edge-management persona, not this repo's r
 | How the scheduler tells time | Counts ticks, never reads a clock; a period is whole ticks; a timer's time is the same tick count, never a wall-clock timestamp (D133) | D83, D133 |
 | Late ticks | The host counts them: a scheduled start advanced one tick at a time; after a stall the start jumps to the next boundary at or after now, one tick is emitted and the skipped count is recorded | D109 (re-owns D84 item 3) |
 | Where priority comes from | Period-derived by default, overridable; 0 is highest, 0-48, out of range rejected | D92 |
-| Equal priorities | Run in task-table order; the loader must not reorder the table. A period release and an event release are both a release | D115 item 5 |
-| OS priority mapping | Lossless: every task gets a distinct OS priority in IEC priority then task-table order; the port declares usable and reserved levels; the loader rejects an image the port cannot represent exactly; no collapse or same-level dispatcher | D135, D146 |
+| Equal priorities | Task-table order sets initial and cyclic order; at a slice end ready peers rotate in cyclic task-table order (D147); the loader must not reorder the table. A period release and an event release are both a release | D115 item 5, D147 |
+| OS priority mapping | Different IEC priorities: lossless strict order, no collapse, loader rejects unrepresentable image; equal IEC priorities are peers and rotate in cyclic task-table order (port uses OS time slicing or cycles OS priority within the peer group) | D135, D146, D147 |
 | Priority of an event task | Stated, never derived: an event-triggered task has no period, so an empty priority field is a load error. The editor may suggest a value, but it is written into the task table | D113 |
 | Release against a busy task | Skipped, not queued, not abandoned; counted | D84 |
 | Event-triggered tasks | A task type beside the cyclic task: an event makes a task ready, priority alone orders ready tasks, and an event against a ready, running or paused task is counted and discarded (D107; a paused task, D111) | D107 |

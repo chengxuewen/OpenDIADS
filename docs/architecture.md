@@ -321,7 +321,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |     |                                              |   frame (D100)                             
 |     |   bound exceeded -> STOP (D80, D132)                                                     |
 |     | when its slice of N steps ends:              |                                            
-|     |   a higher-priority task ready -> preempt    |   (D93); the scheduler looks for           
+|     |   higher/equal-prio ready -> preempt         |   D93,D147; scheduler checks each slice end
 |     |                                              |   one ONLY at the end of a slice,          
 |     |                                              |   not at every step                        
 |     | pass finished -> wait for the next release |                                              
@@ -511,7 +511,7 @@ OpenPLC) and amends the rows marked D135 below.
 |---|---|---|
 | execution | one OS thread per IEC task, own ctx and register block | one context, task.c pointer swap |
 | preemption point | an OS scheduling point (between any two instructions) | a step boundary |
-| priority | IEC 0 highest mapped to the OS priorities; equal priority = distinct OS priorities ordered by task table (D115); lossless: one distinct OS priority per task, loader rejects an image the port cannot represent exactly (D146) | priority 0 highest, task-table order |
+| priority | IEC 0 highest mapped to the OS priorities; different IEC priorities strict lossless order, loader rejects an unrepresentable image (D146); equal IEC priorities are peers and rotate in cyclic task-table order at slice boundaries (D147) | priority 0 highest; equal priorities rotate in cyclic task-table order at slice boundaries (D115, D147) |
 | release | per-task OS timer or dispatcher thread | host-paced tick (D83, D109) |
 | input snapshot | one read-only snapshot per task, copied at its release (D117 amended) | one snapshot per tick shared by all tasks |
 | quantum N | not used; OS preemption replaces it (D121, D132 amended) | quantum of N steps |
@@ -520,11 +520,14 @@ OpenPLC) and amends the rows marked D135 below.
 | native block | the OS may preempt it; the block is safe to preempt, or the port raises the thread's priority around the call (D114 amended) | never interrupted by the runtime |
 | cores | host pins task threads to one core (D82 stands) | one core |
 
-Priority mapping on an OS port is lossless (D146): every task gets its own distinct OS priority in
-IEC priority then task-table order, with no shared level and no core-side tie-break dispatcher.
-Each port declares its usable levels after reserved system/idle/timer slots and its mapping rule;
-the loader rejects an image the port cannot represent exactly rather than clamping or collapsing
-priorities. Bare metal is unchanged.
+Priority mapping on an OS port is lossless for different IEC priorities (D146): each task gets a
+distinct OS priority in strict IEC priority then task-table order, with no collapse between
+different priorities. Tasks of the same IEC priority are peers and rotate in cyclic task-table
+order at slice boundaries (D147): the port may use one OS level with time slicing or cycle the OS
+priority inside the peer group, while different IEC priorities never share a level. Each port
+declares its usable levels after reserved system/idle/timer slots and its mapping rule; the loader
+rejects an image the port cannot represent exactly. Bare metal rotates equal-priority peers the
+same way at its slice ends.
 
 
 The port is an include shim, never a core fork (the QP/C lesson, qpc.md section 4).
@@ -595,12 +598,12 @@ Nothing in this section is code yet.
 | What an event carries | nothing (D112). An event is a trigger only. The task reads what happened from the signal array, so a change that raised an event is visible no earlier than the next tick's snapshot, and a signal that changes twice inside one tick shows only its last value |
 | An event while its task is ready, running or paused | counted and discarded, never queued and never kept until resume (D107; for a paused task, D111 item 3) |
 | **ORDER** | |
-| Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected rather than clamped (D92). An override forfeits the rate-monotonic bound, and the loader warns. On an OS port the port maps 0 to the OS's highest thread priority and documents any level collapse (D135) |
+| Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected rather than clamped (D92). An override forfeits the rate-monotonic bound, and the loader warns. On an OS port the port maps 0 to the OS's highest thread priority with lossless levels (D146) |
 | Priority of an event task | stated, never derived (D113). An event-triggered task has no period to derive from, so an empty priority field is a load error that names the task. The editor may suggest a value, but it is written into the task table; the runtime holds no default |
-| Equal priorities | task-table order (D115 item 5). The task that comes first in the table runs first, however each became ready, so the loader must not reorder the table. On an OS port equal priorities become distinct OS priorities ordered by table index (D135) |
+| Equal priorities | task-table order decides initial and cyclic order (D115 item 5); at a slice end they rotate in cyclic task-table order, so peers cannot starve each other (D147). The loader must not reorder the table. On an OS port peers get the same rotation (D147) |
 | Cores | one CPU core implemented; every task's CPU core number is 0 and the loader rejects any other (D82). One scheduler per CPU core with no shared state is the model (D77), unbuilt. On a multi-core host the host pins every task thread to one core (D135) |
 | **RUNNING** | |
-| Preemption | at a **step boundary** (D93). Each task keeps ONE instruction count, per pass (D108 item 1); the steps since it was last dispatched are that count minus a mark written at dispatch (D121 item 2). When that difference reaches the quantum N the scheduler switches to a higher-priority task that is ready. Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch. N is a field of the task table (D121 item 4), a number of steps, and its value is not measured. Bare-metal shape; on an OS port the OS scheduler preempts at its own point and the quantum is not used (D135) |
+| Preemption | at a **step boundary** (D93). Each task keeps ONE instruction count, per pass (D108 item 1); the steps since it was last dispatched are that count minus a mark written at dispatch (D121 item 2). When that difference reaches the quantum N the scheduler switches to a ready higher-priority task, or to the next ready equal-priority task in cyclic task-table order (D147). Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch. N is a field of the task table (D121 item 4), a number of steps, and its value is not measured. Bare-metal shape; on an OS port the OS scheduler preempts at its own point and the quantum is not used (D135) |
 | The switch | the PORT's (D103). On bare metal and in a single-threaded host it is a pointer swap; an OS port runs one OS thread per IEC task and the OS scheduler switches (D135). Bare metal switches only at the step boundary |
 | What a running task reads | the host copies the 256-slot signal array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array (D93; OS ports: one snapshot per task at its release, D135). So a pass never sees a half-written input. Its outputs reach the other tasks at the next tick, never during a concurrent pass The promise is per TICK, not per pass: a pass that spans ticks reads each tick's snapshot, so a program that needs one input twice reads it once into a variable (D117) The contract's signal-concurrency paragraph says the same (D124) |
 | What a running task writes | the live array, one signal at a time. Outputs are NOT made consistent by the snapshot: a task stopped between two output writes leaves a **partial frame** that other tasks read at the next tick (D100) Bus inputs: the host finishes copying the bus image before the snapshot; the latest value wins for every signal; the core defines no maximum input age (D139) A protocol persona reads this live array: one slot is single-store atomic, a multi-slot frame is not; a coherent frame is the program's handshake flag; a host output image is owed with the first bus persona that needs one (D140) |
@@ -766,5 +769,6 @@ Ruled but unbuilt, with the gap named:
   resume flag (D142); the port synchronization seam and field table (D143); the shared-ring
   serialization and concurrent test (D144); the control block, its pointer append and accessor
   functions (D145); the lossless OS priority mapping, port level declarations and load rule
-  (D146). Each has a row in the phase-1 plan.
+  (D146); equal-priority rotation at slice ends and per-port peer turns (D147). Each has a row in
+  the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

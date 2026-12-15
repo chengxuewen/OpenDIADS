@@ -243,7 +243,8 @@ uses the port seam of D143: atomic word/barrier primitives plus a short critical
   count, per pass (D108 item 1). At each dispatch the scheduler writes down the count's value; the
   steps the task has run since then are the count minus that mark (D121 item 2). When that
   difference reaches the quantum N the scheduler switches which `odi_vm_ctx` the next
-  `odi_vm_step` gets. No assembly and no stack switch, because the VM keeps all its state in the
+  `odi_vm_step` gets: a ready higher-priority task, or the next ready equal-priority task in
+  cyclic task-table order (D147). No assembly and no stack switch, because the VM keeps all its state in the
   ctx (`vm.c` has no file-scope variables). Preemption, a fault, a breakpoint and a pause all land
   on that one boundary. There is no second counter.
 - **Input snapshot** (D93 item 3, narrowed by D117; OS ports copy one snapshot per task at its
@@ -268,9 +269,10 @@ uses the port seam of D143: atomic word/barrier primitives plus a short critical
 - **Priority** (D92): derived from the period by default, so a shorter period outranks a longer
   one; a declared number overrides it. 0 is highest, range 0-48, out of range rejected rather
   than clamped. An override forfeits the rate-monotonic bound, so the loader warns naming the
-  task. The derivation runs once at start-up, never per tick. On an OS port the mapping is lossless (D146): one distinct OS
-  priority per task in IEC priority then task-table order; the port declares usable and reserved
-  levels and the loader rejects an image it cannot represent exactly.
+  task. The derivation runs once at start-up, never per tick. On an OS port different IEC
+  priorities map losslessly (D146): one distinct OS priority per task, port-declared usable and
+  reserved levels, loader rejects an unrepresentable image. Equal IEC priorities are peers and
+  rotate in cyclic task-table order at slice ends (D147), on bare metal and OS ports alike.
 - **Release against a busy task** (D84): skipped, never queued, never abandoned; counted, first
   pass exempt.
 - **An event carries no data** (D112): it is a trigger and only makes its task ready. The task reads
