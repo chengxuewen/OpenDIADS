@@ -123,6 +123,9 @@
 > Revised 2026-12-15 for D206: warm-update commit uses a short-lived single-use prepared
 > capability, commit-time revalidation/fencing, immutable or rehashed staging, serialized
 > gateway access and durable write-ahead audit intent/result with fail-closed handling.
+> Revised 2026-12-15 for D207: audit splits into a synchronous durable append-only
+> tamper-evident fail-closed privileged-audit channel and an asynchronous RT-safe droppable
+> diagnostic/telemetry channel that never serves as privileged-audit evidence.
 
 ## Overview
 
@@ -1096,6 +1099,23 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Two-channel audit: durable privileged audit vs async diagnostic telemetry (D207,
+  2026-12-15).** Every D191 privileged operation produces a synchronous durable append-only
+  audit record before effect/completion (D206 warm-update intent/result is the reference;
+  other operations declare their pre-effect/result ordering); durability failure rejects the
+  operation fail-closed with state unchanged (or applicable D148/D179/D167 safe stop).
+  Privileged audit records are never overwritten/dropped/truncated while unarchived,
+  tamper-evident (hash chain/Merkle/WORM or equivalent with verification/optional external
+  anchor/remote replication), read-only for authorized auditors, timestamped with host time
+  and controller tick (D180/D186), cover allowed and denied operations, and log no secrets;
+  disk-full/write/fsync/retention failure blocks new privileged operations and alarms.
+  Diagnostic/telemetry logs remain asynchronous RT-safe (ring/log/MCAP, drop-oldest with
+  explicit loss counters/alerts, batched fsync allowed) and are never privileged-audit
+  evidence. This supersedes the privileged-audit/async-fsync parts of
+  `audit-logging-design.md`; its generic diagnostic ideas stay reference input. Explicit
+  local-trust/unsigned non-production simulation mode may declare non-durable audit only
+  when visibly non-production. Core stays crypto-free; audit backend/storage/anchor/read-only
+  access/retention and schema/tests are owed.
 - **Warm-update commit capability, fencing and durable audit (D206, 2026-12-15).** Prepare
   returns a short-lived single-use prepared-update ID/capability bound to canonical image
   identity/hash/signature/version/epoch/security version/D204 manifest hash, old image/

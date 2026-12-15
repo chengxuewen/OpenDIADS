@@ -139,3 +139,26 @@
 >   best-effort async diagnostic logs for privileged ops (D191); other privileged ops use
 >   the same durable/fail-closed path. Schema/capability store/revocation/fencing/staging/
 >   audit backend/tests owed.
+>
+> ## Audit channels (D207, normative direction; schema/backend/hooks owed)
+>
+> - Privileged-audit channel: every D191 privileged operation (force/clear, variable write,
+>   pause/resume/step/breakpoints, stop/restart, reload, warm-update prepare/commit/abort/
+>   rollback, boot update/slot switch trigger, security/deployment config change) produces a
+>   synchronous durable append-only audit record before the operation takes effect/completes
+>   (D206 commit-intent/result ordering is the reference); durability failure rejects the
+>   operation fail-closed with state unchanged (or applicable D148/D179/D167 safe stop).
+>   Records are never overwritten/dropped/truncated while unarchived, tamper-evident
+>   (hash chain/Merkle/WORM or equivalent with verification/optional external anchor/remote
+>   replication), readable read-only by authorized auditors, timestamped with host time and
+>   controller tick (D180/D186), include principal/role/session/source/action/target/before/
+>   after/result/reason, cover denied operations, and contain no secrets; disk-full/write/
+>   fsync/retention failure blocks new privileged operations and alarms. Diagnostic/
+>   telemetry logs remain asynchronous RT-safe (ring/log/MCAP), may drop oldest with
+>   explicit loss counters/alerts and batched fsync, and never serve as privileged-audit
+>   evidence. An explicit local-trust/unsigned non-production simulation profile may declare
+>   a non-durable mode only when visibly non-production. Core stays crypto-free; audit
+>   storage/tamper-evidence/read-only/retention are host/gateway/deployment-owned (D191);
+>   failures map to D202 codes. This supersedes the privileged-audit/async-fsync parts of
+>   the ported audit-logging design while keeping its generic diagnostic-logging ideas as
+>   reference input; schema/backend/anchor/retention/tests owed.

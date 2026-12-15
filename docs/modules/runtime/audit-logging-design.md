@@ -2,6 +2,8 @@
 
 > Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
 
+> OpenDIADS ruling note (D191/D206/D207): the privileged-audit and async/fsync parts of this donor design are superseded for the OpenDIADS runtime by the two-channel rule: privileged audit is synchronous durable append-only tamper-evident fail-closed and never dropped; this file's generic diagnostic-logging ideas remain reference input only.
+
 
 > Generated: 2026-07-20
 > Design goal: build a persistent audit log system on top of the existing InMemoryAuditLog to meet IEC 62443 tamper-resistance requirements

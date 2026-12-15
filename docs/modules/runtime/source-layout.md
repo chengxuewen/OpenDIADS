@@ -226,6 +226,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D207 audit channels: privileged audit synchronous durable append-only tamper-evident
+  fail-closed before effect/completion (D206 ordering reference); never dropped/overwritten;
+  hash chain/WORM/external anchor/read-only auditor access; time+tick; allowed/denied/no
+  secrets; failure blocks new privileged ops; diagnostic/telemetry async RT-safe droppable
+  with loss counters and never privileged evidence; explicit non-production local-trust
+  mode; supersedes privileged-audit parts of audit-logging-design; backend/schema/tests owed.
 - D206 warm-update commit security: prepare issues short-lived single-use capability bound
   to image/manifest/epoch/boot token/session/preserve/expiry; commit revalidates session
   freshness/revocation/nonce/replay/single-use/expiry and old-image/epoch/token/manifest
