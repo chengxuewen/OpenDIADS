@@ -82,6 +82,7 @@ offset  size  field
 | OS priority mapping | Different IEC priorities: lossless strict order, no collapse, loader rejects unrepresentable image (D146). Equal IEC priorities: peers rotate in cyclic task-table order at slice boundaries (D147) |
 | Variable types (v2 image) | BOOL, INT, DINT, REAL, TIME (one 1-byte type code each, one 4-byte slot each) plus LTIME (signed 64-bit nanoseconds, two adjacent 4-byte slots / 8-byte typed variable); LTIME pair/range/alignment/overlap checked at load; rest v3 (D137, D161) |
 | REAL semantics (v2) | IEEE 754 binary32 bit pattern in one 4-byte slot/existing 32-bit register, no runtime tags/banks; typed opcodes explicit; +,-,*,/ round-to-nearest-even, NaN/Inf/div-zero per IEEE; comparisons IEEE ordered/unordered; INT/DINT/BOOL↔REAL explicit conversions, REAL→int nearest-even per IEC 60559, NaN/out-of-range raises ODI_BC_ERR_REAL_RANGE; C89 soft-float or port float path; REAL constants via D160 bits (D162) |
+| Capacity and RAM budget | v2 task/program/constant/variable count fields have defined widths (structural maxima); each port declares max tasks/programs/constants/ring capacity/signal limit and publishes a fixed+per-item RAM budget table (signals 1KB, control block, optional output image ~1KB, per-task ctx+stack+snapshot ~1KB, per-program ctx, ring capacity×32B); loader rejects over-port-capacity images with a D158 zone code; 256-signal cap stays v2 (D163) |
 
 Register type is `i32` in Phase 1. `f32`/`f64` registers need a tagged or banked register
 file and are Phase 2.
