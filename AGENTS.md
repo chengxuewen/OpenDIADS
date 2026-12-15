@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D165: online change is a host-orchestrated warm update; v2 core reserves only safe-boundary swap + declared-state-preserve hooks, rejects incompatible layout, falls back to full reload (2026-12-15)
 - D164: image format v2 reserves an extensible type/extension mechanism: partitioned type codes, extension-area header descriptor, variable-type references, reserved opcode families; unknown tags/types rejected (2026-12-15)
 - D163: v2 structural limits from field widths; each port declares capacity (tasks/programs/constants/ring) and a RAM budget table; loader rejects over-capacity images (2026-12-15)
 - D162: v2 REAL is IEEE 754 binary32 in the existing 4-byte slot/32-bit register with explicit typed opcodes; IEEE arithmetic/NaN/Inf/compare and IEC 60559 conversions (2026-12-15)
@@ -237,7 +238,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
-- 2026-12-15: D129-D164 — fourth panel + D143-D164 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME/REAL/capacities/extensions; three code defects open
+- 2026-12-15: D129-D165 — fourth panel + D143-D165 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME/REAL/capacities/extensions/warm update; three code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->
