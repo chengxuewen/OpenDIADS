@@ -317,6 +317,13 @@ ports only report releases (D149). The independent re-review's later rulings add
   unknown tag/type/version and undeclared vendor extensions rejected (vendor only via declared
   port/build registry+validator; no optional-skip); variable type references checked; parser/
   registry/tests owed.
+- D189 safe values/readback trusted-manifest-only (after D167 verify/load + manifest validation;
+  pre-manifest boot failure uses port/hardware default safe state; D179 timeout no host fill);
+  normal stop unforced safe/zero + forced hold under short section for LTIME pairs then one
+  final port write, multi-slot D154 coherence, no global instant-atomic claim; readback slots are
+  dedicated host/port-written program-read-only input status slots, excluded from force/safe
+  targets (loader rejects); sampled after egress/final write, visible next input boundary; stop
+  readback after final write before status-only records; manifest/loader/ports/tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit

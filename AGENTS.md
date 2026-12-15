@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D189: safe values/readback are trusted-manifest-only; pre-manifest boot failure uses port/hardware safe state; readback slots are dedicated write-protected input slots (not forceable) visible at next input boundary (2026-12-15)
 - D188: v2 extension mechanism is a strict TLV section; standard type codes 0x01-0x06 fixed; header descriptor validated under image_sum; fixed tag/length rules with unknown/undeclared-vendor rejected (2026-12-15)
 - D187: error codes stay one byte in D158 zones; 0x8A=ODI_BC_ERR_LOAD_SIZE; 0xA2 canonical ODI_BC_ERR_INSN_BOUND with legacy WATCHDOG alias; every ruled v2/port rule gets a unique identifier/value before implementation (2026-12-15)
 - D186: ring v2 records are fixed 32-byte self-describing records with exact layout, per-record version/size, ring descriptor version, and explicit overwrite/truncation/per-reader-gap loss accounting (2026-12-15)
@@ -261,7 +262,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
-- 2026-12-15: D129-D188 — fourth panel + D143-D170 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME/REAL/capacities/extensions/warm-update/multi-core/boot/force/safe values/WCET evidence; D171 authority-chain alignment; D172 OS-peer time slicing; D173 sync seam header; D174 tick-boundary host I/O cycle; D175 C89 two-word 64-bit types; D176 exact ABI size/version table; D177 atomic control words; D178 core force filter; D179 join-timeout watchdog handoff; D180 64-bit tick count; D181 unsigned TIME/LTIME; D182 LTIME pair access/safe pairs; D183 fixed REAL semantics/soft-float; D184 whole-image checksum/constant table; D185 seqlock completion; D186 ring v2 self-describing records; D187 complete error-code identifiers; D188 strict TLV extension section; three code defects open
+- 2026-12-15: D129-D189 — fourth panel + D143-D170 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME/REAL/capacities/extensions/warm-update/multi-core/boot/force/safe values/WCET evidence; D171 authority-chain alignment; D172 OS-peer time slicing; D173 sync seam header; D174 tick-boundary host I/O cycle; D175 C89 two-word 64-bit types; D176 exact ABI size/version table; D177 atomic control words; D178 core force filter; D179 join-timeout watchdog handoff; D180 64-bit tick count; D181 unsigned TIME/LTIME; D182 LTIME pair access/safe pairs; D183 fixed REAL semantics/soft-float; D184 whole-image checksum/constant table; D185 seqlock completion; D186 ring v2 self-describing records; D187 complete error-code identifiers; D188 strict TLV extension section; D189 trusted safe/readback timing; three code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->
