@@ -83,6 +83,9 @@
 > by a host validator emitting a compact slot/direction table passed to v2 load; heartbeat u32
 > wrap uses change/modulo-delta; stale thresholds use controller ticks; first refresh starts
 > stale.
+> Revised 2026-12-15 for D194: event-bound tasks use one pending latch plus arrival/coalesced/
+> discarded counters consumed atomically at the input-image boundary; same-boundary period+event
+> releases coalesce into one ready; reload/stop/power-cycle clear the latch.
 
 ## Overview
 
@@ -799,6 +802,7 @@ Nothing in this section is code yet.
 | How a task becomes ready | two ways, and both are a RELEASE (D115): a period release, when its period has elapsed (D83), or an event release, when an event bound to it was raised (D107). Either way the task is then an ordinary ready task |
 | What an event carries | nothing (D112). An event is a trigger only. The task reads what happened from the signal array, so a change that raised an event is visible no earlier than the next input-image boundary snapshot (D150; the next tick on bare metal), and a signal that changes twice inside one tick shows only its last value |
 | An event while its task is ready, running or paused | counted and discarded, never queued and never kept until resume (D107; for a paused task, D111 item 3) |
+| Event latch and counters | Each event-bound task has one `pending` bit (D177 control/status word or D176 event-state field) plus `events_raised`/`events_coalesced`/`events_discarded` counters (D149/D190 accessors); raise when not ready/running/paused sets pending (or coalesces if already set), raise while ready/running/paused only counts discard; no event payload (D112) and no per-task queue. At each input-image boundary the host publishes the snapshot then atomically consumes pending in task-table order: not-ready task clears pending and gets one event release; already ready/running/paused (including same-boundary period release) clears pending and counts discard; same-boundary period+event release yields one ready; events raised after boundary snapshot latch to next boundary; reload clears pending/counters, pause never retains, stopped raises rejected/ignored, power cycle clears (D194) |
 | **ORDER** | |
 | Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected rather than clamped (D92). An override forfeits the rate-monotonic bound, and the loader warns. On an OS port the port maps 0 to the OS's highest thread priority with lossless levels (D146) |
 | Priority of an event task | stated, never derived (D113). An event-triggered task has no period to derive from, so an empty priority field is a load error that names the task. The editor may suggest a value, but it is written into the task table; the runtime holds no default |
@@ -1020,6 +1024,14 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Event latch, coalescing and boundary consumption (D194, 2026-12-15).** One pending bit per
+  event task + events_raised/coalesced/discarded counters (D176/D177 field placement, D190
+  accessors); raise sets/coalesces or discards per ready/running/paused rule; at input boundary
+  after snapshot publish atomically consume pending in task-table order: not-ready -> one event
+  release, already-ready/running/paused/same-boundary period release -> discard count and clear;
+  same-boundary period+event yields one ready; pre-boundary change latched to that boundary
+  snapshot, post-boundary raises to next; reload clears pending/counters, pause no retain,
+  stopped raises rejected/ignored, power cycle clears; no queue/payload; API/tests owed.
 - **Bus/device manifest and slot/direction table (D193, 2026-12-15).** Versioned host/deployment
   manifest schema (not image) + host validator emits compact D176 slot/direction table passed to
   v2 load; host checks uniqueness/overlap/range/direction/image tags/caps/LTIME 2-slot/readback/

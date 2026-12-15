@@ -354,6 +354,13 @@ ports only report releases (D149). The independent re-review's later rulings add
   heartbeat u32 mod-wrap via change/modulo-delta, first refresh stale, stale threshold in
   controller ticks sets stale/fault/substitute + ring BUS; schema/validator/table/helper/tests
   owed.
+- D194 event tasks: one pending bit + events_raised/coalesced/discarded counters (D176/D177
+  field placement, D190 accessors); raise sets/coalesces if not ready/running/paused, discards
+  otherwise; at boundary after snapshot publish atomically consume pending per task-table order
+  (not-ready -> one event release; already ready/running/paused/same-boundary period -> discard
+  count + clear; same-boundary period+event -> one ready); pre-boundary changes latch to that
+  boundary, post-boundary raises next; reload clears pending/counters, pause no retain, stopped
+  raises rejected/ignored, power cycle clears; no queue/payload; API/tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
