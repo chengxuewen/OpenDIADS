@@ -88,3 +88,25 @@
 >   bound image identity, result/reason, no secrets); key lifecycle belongs to host tooling
 >   and device provisioning (D167/N22); tests cover tamper/wrong key/wrong image/replay/
 >   unsigned simulation flag/failure safe state.
+>
+> ## Anti-rollback trial window (D205, normative direction; trial/counter hooks owed)
+>
+> - Every production image carries an independent monotonic security version
+>   (anti-rollback counter). The device stores the current minimum allowed security version
+>   (floor) in port/hardware-protected monotonic storage; floor never decreases.
+> - Update/commit activates the new image in a declared trial window and does NOT advance
+>   the floor. Persisted trial state records candidate slot/image/security version, previous
+>   known-good image and confirmation policy/deadline. Before confirmation, explicit rollback
+>   to the previous known-good slot/image is allowed (D199 warm rollback or stop+full reload;
+>   D191 auth/audit; signed image and matching D204 manifest verified).
+> - Health confirmation uses a port/profile/host-declared criterion within the deadline;
+>   only after confirmation does the port/bootloader advance the floor to the new image's
+>   security version and record/audit it. Power loss/boot failure during trial uses D167
+>   dual-slot/known-good fallback or stopped port/hardware safe state with trial state
+>   preserved and no premature floor advance.
+> - After floor advance, lower-security-version images are rejected even if signed; old
+>   image is diagnostic/reclaim only unless the vendor re-signs the old code as a new image
+>   with security version >= floor. No signed override/maintenance path bypasses the floor.
+>   D199 explicit rollback/diagnosis is scoped to the trial window or a re-signed higher
+>   security-version image. D204 manifest must match the active/rolled-back image; failures
+>   use D202 error codes and D191 audit.

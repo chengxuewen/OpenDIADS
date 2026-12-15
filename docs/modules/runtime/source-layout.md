@@ -226,6 +226,11 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D205 anti-rollback trial window: independent monotonic security version/floor advanced
+  only after health confirmation; persisted trial state; pre-confirmation rollback to
+  previous known-good allowed (D199/D191/D204); post-confirm lower-security rejected unless
+  re-signed higher version; no override bypass; trial/failure shows D167 fallback/safe
+  state without premature advance; hooks/tests owed.
 - D204 signed deployment manifest: manifest outside image (D193) but signed with versioned
   schema/signer roles and bound to image hash/version (D167 anti-rollback fields);
   port/bootloader verifies on hardware, host/deploy tool verifies before deploy; D191
