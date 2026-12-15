@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D131: the host reads task data through accessors the core supplies; a host never parses the image and the core never calls back into a host (2026-12-15)
 - D130: at a controller stop a forced signal keeps its forced value and every other signal goes to zero; the force survives the reload (2026-12-15)
 - D129: a paused task is never stuck; the stuck count runs only while a task is not paused and restarts at a resume (2026-12-15)
 - D128: the performance measurement waits for `src/task.c`; Renode does not emulate a target's speed and cannot supply it (2026-12-14)
