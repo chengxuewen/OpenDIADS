@@ -277,6 +277,11 @@ ports only report releases (D149). The independent re-review's later rulings add
   wraps modulo 2^32/2^64; timer thresholds use odi_u64 ceil helpers with tick_us nonzero and
   fire first tick at/after preset never early; elapsed output low 32/64 bits; D161 signed
   wording superseded; compiler/opcode/helper/tests owed.
+- D182 shared LTIME signal access reads/writes both 32-bit words under the D143/D173 short
+  critical section via opendiads_sync.h (task-local LTIME lock-free; bus uses D154 handshake);
+  D169 safe value/readback for LTIME are mandatory 8-byte lo/hi pairs (default {0,0}), single
+  4-byte entries rejected by loader; slot layout stays two 4-byte slots (no guard slot);
+  manifest/loader/helper/tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
