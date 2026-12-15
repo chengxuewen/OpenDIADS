@@ -206,7 +206,9 @@ a core edit (the QP/C lesson).
 ## 9. The task scheduler (D76-D142, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled (shared-state synchronization on OS ports
-uses the port seam of D143: atomic word/barrier primitives plus a short critical section):
+uses the port seam of D143: atomic word/barrier primitives plus a short critical section; a stop
+join has a bounded deadline and hands a non-stopping thread to the port outer watchdog/safe state
+per D148):
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit

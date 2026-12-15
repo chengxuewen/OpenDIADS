@@ -20,7 +20,7 @@ Agent-governance port: **P1 skeleton + P2 core landed**.
 RTE Phase 1: **P0 COMPLETE (2026-12-10)** — T3-T13 done; submodule pinned 65246d5; sub-repo check ok=14 (leg 4 cxx).
 P1: **gateable batches landed** (D54): P1-0..P1-7, P1-8a, P1-9a. Two manual legs remain (P1-8b deploy, P1-9b Modbus): clang+libclang in `ffi-spike` (LIBCLANG_PATH). Ten gate legs in `scripts/gate-p1-batches.sh` (in `check.sh`), named sabotage each. DAG nodes: C89 compile+link, D35 ring, `opendiads run`.
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
-RTE task scheduling: **ruled, not built** (D76-D147). `src/task.c` counts ticks, never a clock
+RTE task scheduling: **ruled, not built** (D76-D148). `src/task.c` counts ticks, never a clock
 (D83). Tasks preempt at a step boundary (D93); priority from the period (D92); one core (D82); a
 late release is skipped (D84); a fault stops the controller (D94). D102: partitioning is the OS's;
 D103: `task.c` decides who runs, a port supplies the switch; D104: interpretation; D105: align with
@@ -32,11 +32,10 @@ a stop, the stop's record outlives a reload; D121: one instruction count per tas
 quantum are task-table fields; D122: a task calls several programs in order; D123: globals live in a
 variable table in the image; D124: the contract's prose follows the rulings; D125: host duties
 listed; D126: a reload keeps the force marks; D127: the bare-metal clock counts interrupts; D128:
-the perf measurement waits for task.c; D129: a paused task is never stuck; D130: force outranks stop; D131: host reads task data via core accessors; D132: bound checked every step; D133: timer time is ticks; D134: shim clock unit is the platform tick; D135: OS ports run one OS thread per task, bare metal keeps D93; D136: ctx layout frozen per pointer width; D137: v2 has five scalar types; D138: host loads the boot image at power-up; D139: latest value wins, no max input age; D140: one output slot atomic, a frame is not; D141: bus fault policy is the protocol's, ring kind 0x04; D142: resume steps past a breakpoint; D143: OS-port sync seam (atom/barrier + short critical section); D144: one shared ring under it; D145: control block; D146: lossless OS priority mapping (reject, no collapse); D147: equal-priority peers rotate at slice end. Three defects stay open: the D80 bound is
-unbuilt, `sched.c:23` clears `pause` every pass, the register block is not zeroed at load (D127 closed clock/vector). Ports follow D75. Unbuilt or unmeasured (D128): the quantum, stuck threshold, task recovery, fitness on a
-target, the I/O image, an outer watchdog, event bindings, the native block interface, a stop
-record kind, a stop record that survives a power loss, a value passed between two programs of one
-task.
+the perf measurement waits for task.c; D129: a paused task is never stuck; D130: force outranks stop; D131: host reads task data via core accessors; D132: bound checked every step; D133: timer time is ticks; D134: shim clock unit is the platform tick; D135: OS ports run one OS thread per task, bare metal keeps D93; D136: ctx layout frozen per pointer width; D137: v2 has five scalar types; D138: host loads the boot image at power-up; D139: latest value wins, no max input age; D140: one output slot atomic, a frame is not; D141: bus fault policy is the protocol's, ring kind 0x04; D142: resume steps past a breakpoint; D143: OS-port sync seam (atom/barrier + short critical section); D144: one shared ring under it; D145: control block; D146: lossless OS priority mapping (reject, no collapse); D147: equal-priority peers rotate; D148: stop-join deadline -> outer watchdog. Three defects stay open: the D80 bound is
+unbuilt, `sched.c:23` clears `pause` every pass, the register block is not zeroed at load (D127 closed clock/vector). Ports follow D75. Unbuilt/unmeasured (D128): quantum, stuck threshold, task recovery, target fitness, I/O image,
+outer watchdog, event bindings, native block interface, stop record kind, power-loss stop record,
+value passed between two programs of one task.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
 Current execution plan: `docs/plans/sim-plant-steel/PLAN.md` — Track A landed, Track B landed
@@ -44,7 +43,7 @@ through the Renode run; implements D64-D71.
 Product plan: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
-Decisions D1-D147 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-15; batches/supersessions at each entry's head.
+Decisions D1-D148 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-15; batches/supersessions at each entry's head.
 
 ## Modules
 

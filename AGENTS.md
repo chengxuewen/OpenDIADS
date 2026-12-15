@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D148: a stop/join deadline hands a non-stopping thread to the port's outer watchdog/safe state; normal zero fill only after every thread has joined (2026-12-15)
 - D147: at a slice end ready equal-priority tasks rotate in cyclic task-table order; peers no longer starve each other into a false stuck (amends D115/D132/D146 peer rule) (2026-12-15)
 - D146: OS-port priority mapping is lossless (one distinct OS priority per task in IEC priority then task-table order); a port that cannot represent the image rejects it at load (amends D135 item 3) (2026-12-15)
 - D145: controller-wide control state lives in one host-owned control block pointed to by each program context; host accessors remain core functions (2026-12-15)
@@ -220,7 +221,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
-- 2026-12-15: D129-D147 — fourth panel rulings, D143 sync seam, D144 ring, D145 control block, D146 priority, D147 equal-priority rotation; three code defects open
+- 2026-12-15: D129-D148 — fourth panel rulings, D143 seam, D144 ring, D145 control block, D146/D147 priority, D148 stop-join deadline; three code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->

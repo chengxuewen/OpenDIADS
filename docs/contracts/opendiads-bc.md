@@ -66,6 +66,7 @@ offset  size  field
 | Thread synchronization | OS ports use the port seam: atomic word/barrier primitives plus a short critical section; control state and ring writes take the short critical section, one 32-bit signal slot takes the atomic word; the core calls no OS (D143) |
 | Diagnostic ring | One shared ring; every write and snapshot copy takes the port's short critical section (D143); the scheduler, host bus-fault writer and task threads may write; one global order (D144) |
 | Control block | One host-owned control block holds controller-wide force marks, force dropped-write count and stop request/flag/cause; each program context appends one pointer to it; host accessors remain core functions (D145) |
+| Stop join deadline | Normal zero fill runs only after every task thread has joined; a join-deadline timeout leaves the controller stopped and hands off to the port outer watchdog/safe state, records the timeout, never kills a thread mid-code (D148) |
 | OS priority mapping | Different IEC priorities: lossless strict order, no collapse, loader rejects unrepresentable image (D146). Equal IEC priorities: peers rotate in cyclic task-table order at slice boundaries (D147) |
 | Variable types (v2 image) | five scalar types: BOOL, INT, DINT, REAL, TIME; one 1-byte type code, one 4-byte slot each (D137) |
 

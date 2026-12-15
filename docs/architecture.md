@@ -516,8 +516,8 @@ OpenPLC) and amends the rows marked D135 below.
 | input snapshot | one read-only snapshot per task, copied at its release (D117 amended) | one snapshot per tick shared by all tasks |
 | quantum N | not used; OS preemption replaces it (D121, D132 amended) | quantum of N steps |
 | instruction bound | unchanged: checked every step in the task's own thread | unchanged |
-| fault and stop | stop flag; each thread stops at its next step, host joins, then the zero fill (D94, D110 amended) | stop at the step of the cause |
-| native block | the OS may preempt it; the block is safe to preempt, or the port raises the thread's priority around the call (D114 amended) | never interrupted by the runtime |
+| fault and stop | stop flag; each thread stops at its next step; host joins all threads then runs the zero fill only after every join; a join deadline timeout hands off to the port outer watchdog/safe state (D94, D110, D148) | stop at the step of the cause |
+| native block | the OS may preempt it; the block is safe to preempt, or the port raises the thread's priority around the call (D114 amended); a hung block triggers the join-deadline outer-watchdog handoff, not thread kill (D148) | never interrupted by the runtime |
 | cores | host pins task threads to one core (D82 stands) | one core |
 
 Priority mapping on an OS port is lossless for different IEC priorities (D146): each task gets a
@@ -744,7 +744,9 @@ Ruled but unbuilt, with the gap named:
   first port that drives real hardware.
 - **No outer watchdog exists** (D114 item 3): a native function block that does not return stops its
   task, and through it the controller, and nothing in the runtime detects it. A watchdog outside the
-  core is owed. Unlock: the first port that drives real hardware.
+  core is owed. Unlock: the first port that drives real hardware. D148 requires it before an OS port
+  drives real outputs and hands a stop/join timeout to it instead of zero-filling while a thread is
+  unjoined.
 - **Two trust boundaries are declared, not enforced.** The debug face is same-trust-domain until a
   transport exists (D100 item 4), and D37's promise that force and write operations are
   audit-logged has no implementation. A native function block is trusted code outside the D104
@@ -769,6 +771,6 @@ Ruled but unbuilt, with the gap named:
   resume flag (D142); the port synchronization seam and field table (D143); the shared-ring
   serialization and concurrent test (D144); the control block, its pointer append and accessor
   functions (D145); the lossless OS priority mapping, port level declarations and load rule
-  (D146); equal-priority rotation at slice ends and per-port peer turns (D147). Each has a row in
-  the phase-1 plan.
+  (D146); equal-priority rotation at slice ends and per-port peer turns (D147); the stop/join
+  deadline and outer-watchdog handoff (D148). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.
