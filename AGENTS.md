@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D137: v2 supports five scalar types (BOOL, INT, DINT, REAL, TIME), one type-code byte, one 4-byte slot each; the rest is v3 (2026-12-15)
 - D136: the frozen ctx layout is frozen per pointer width, two tables chosen by target_pointer_width; cross-width FFI out of scope (2026-12-15)
 - D135: OS ports run one OS thread per IEC task and the OS preempts; bare metal keeps the D93 step-boundary pointer switch; eleven rulings amended (2026-12-15)
 - D134: the shim clock's unit is the platform tick with a declared length, not microseconds; the core still reads no clock (2026-12-15)

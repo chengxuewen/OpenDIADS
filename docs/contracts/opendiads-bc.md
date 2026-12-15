@@ -226,7 +226,7 @@ rule with its own error code when the format that carries it lands:
 | Every program reference of every task names a code segment that exists; every task's CPU core is one the machine has; no signal is written from two CPU cores | D79 item 3 | the task table |
 | An event-triggered task carries a priority; an empty one is refused | D113 item 2 | the task table |
 | An instruction bound that is not larger than the quantum is refused | D108 item 7, D121 item 5 | the task table |
-| A global variable's name is declared once; one signal index belongs to one variable; its type is supported; its index is below the signal count | D123 item 3 | the variable table |
+| A global variable's name is declared once; one signal index belongs to one variable; its type is supported (the v2 list: BOOL, INT, DINT, REAL, TIME — D137); its index is below the signal count | D123 item 3 | the variable table |
 
 
 ## 7. Golden frame format

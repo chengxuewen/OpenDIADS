@@ -232,6 +232,7 @@ a core edit (the QP/C lesson).
   signal and the input snapshot then go to zero, so nothing can write a pre-stop value back, and the
   cause is recorded before the zero.
 - **Global variables are declared in the image** (D123): a variable table, added with the task table in image
+  (its type column holds the v2 list of D137: BOOL, INT, DINT, REAL, TIME)
   format v2, has one row per global variable with its name, its type and the signal index it occupies. The
   loader checks it in one pass: a name once, an index to one variable, a supported type. The debugger reads
   names from it. The core never reads it and keeps addressing the signal array by index, so the table costs
