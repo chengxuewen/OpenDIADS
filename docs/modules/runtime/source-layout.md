@@ -18,7 +18,7 @@
 | `src/sched.c` | T6 | how one program runs one pass: the D32 boundary and the D80 instruction bound |
 | `src/task.c` | D76 | which program runs next and when: tick counting (D83; one controller-wide tick count in the host-owned control block, D151), step-boundary preemption with a tick snapshot (D93; OS ports run one OS thread per task, D135), priority (D92), skip on a late release (D84), stop on a fault (D94), breakpoint scope (D89). Ruled, not yet written |
 | `src/hal.c` | T7 | in-process signal array backend, including the load-time zeroing of D87 |
-| `src/ring.c` | P1-6 | the D35 ring implementation; D144 makes it one shared ring with writes/snapshots under the D143 short critical section |
+| `src/ring.c` | P1-6 | the D35 ring implementation; D144 makes it one shared ring with writes/snapshots under the D143 short critical section; D156 upgrades the record to fixed-length versioned v2 (~32 bytes), overwrite-oldest, newest-window snapshot with truncation/loss counts |
 | `tools/asm.c` | T8 | C89 assembler, host-only (R-4) |
 | `ports/arm-cm/none/gnu/` | D75 | bare metal: architecture / kernel / compiler. `plat.c`, `start.c`, `main.c`, the linker script, `build.sh`, `run_steel.sh` |
 | `ports/<os>/plat.c` | D24 | OS-backed shim, one level (D75): `linux` (with `host.c` and `host_main.c`), `win32`, `macos`, `freertos`. Compile-time-selected, never a function-pointer table |
