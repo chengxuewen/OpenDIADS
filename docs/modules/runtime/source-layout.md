@@ -31,8 +31,8 @@ include exactly this). Contents:
 - Opcode enum (`ODI_BC_OP_*`), matching contract §5.
 - Image layout constants (12-byte header fields).
 - Version constant (`ODI_BC_VERSION`).
-- The struct declarations (D38; D157 adds a leading `u32 struct_size`@0 + `u32 abi_version`@4 header checked at every entry API; frozen per pointer width after the header: 48 bytes on 32-bit, 64 bytes on 64-bit): `odi_vm_ctx` (frozen-layout ABI, append-only field
-  evolution; D145 appends one pointer to the host-owned controller control block), `odi_ts`, `odi_signal`, and the minimal fixed-width set with width
+- The struct declarations (D38; D157 adds a leading `u32 struct_size`@0 + `u32 abi_version`@4 header checked at every entry API): `odi_vm_ctx` (frozen-layout ABI, append-only field
+  evolution; D200 appends one `odi_runtime *runtime` pointer; D157 48/64-byte sizes superseded for the v2 ctx with exact new 32/64-bit sizes/offsets published in the D171 layout table), `odi_runtime` (separately versioned exact-pair struct carrying control-block, input-snapshot, per-task state/control word/counters/event-latch and image/version/epoch links), `odi_ts`, `odi_signal`, and the minimal fixed-width set with width
   assertions (the former types.h content folded in).
 - Error codes (R5, re-zoned after D30; D158 adds categorized zones): a separate number space from opcodes —
   `0x81-0x8F` v1 load errors (loader rejects, ctx never enters run state; one per
@@ -226,6 +226,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D200 runtime context link: ctx D157 header/fields + one `odi_runtime *` pointer; runtime
+  exact-pair struct holds control block (D145/D190), input snapshot (D93/D117/D150/D174),
+  per-task state/control word/counters/event latch (D177/D194/D195), image/version/epoch
+  (D199); new v2 entries validate ctx then runtime; callers own ctx/runtime/linked storage
+  through teardown; headerless v1 ctx only through explicit legacy v1 entry adapters, never a
+  D176 pair; exact 32/64-bit layout table/static assertions/bindings owed.
 - D172 OS-port equal IEC-priority peers share one OS priority level and rotate by OS time slicing
   (OS-defined order); different IEC priorities stay lossless (D146); cyclic task-table order
   remains bare-metal-only (D147); ports declare time-slice/peer support and loader rejection for
