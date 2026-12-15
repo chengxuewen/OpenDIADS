@@ -8,6 +8,9 @@
 > and stop, host accessors, the bound's check point, timer time, the shim clock unit, OS ports one
 > thread per task, the ctx layout per pointer width, the v2 type list, the boot image, bus inputs
 > and faults, the output frame, and breakpoint resume.
+> Revised 2026-12-15 for D143: OS-port shared state uses port-provided atomic word/barrier
+> primitives plus a short critical section (control state and ring); signal slots use the atomic
+> word; the core never calls the OS (A-prime).
 
 ## Overview
 
@@ -520,6 +523,19 @@ OpenPLC) and amends the rows marked D135 below.
 
 The port is an include shim, never a core fork (the QP/C lesson, qpc.md section 4).
 
+### Shared-state synchronization (D143)
+
+The OS-port shape needs a cross-thread rule: C89 has no threads and no memory model, so a plain
+read or write of a shared field is undefined behavior. The port seam therefore supplies two
+primitives: an atomic word load/store (with any needed read-modify-write) and a memory barrier,
+plus entry and exit of a short critical section. Control state (pause, the controller-wide stop
+flag, the error/halted latch, host accessors, task accounting) and ring writes take the short
+critical section; a single 32-bit signal slot uses the atomic word primitive (D140). The core
+stays freestanding C89 and never calls an OS; a critical section never spans a pass or a VM step.
+Bare metal maps the seam to volatile/compiler barriers and an interrupt mask; an OS port maps it
+to its native critical section/atomic API. The field table, the seam header and the port mappings
+are owed with `src/task.c`.
+
 ## 61499 execution model (D25)
 
 ECC is a compile target, not a core mechanism. The compiler lowers each FB's ECC into the
@@ -726,9 +742,10 @@ Ruled but unbuilt, with the gap named:
   that port until a zeroing loop is written. (5) The simulator and the C core share no scheduling code and
   no test compares them on scheduling; owed with `task.c`. (6) Every multi-core ruling (D77, D78, D82,
   D99) is untestable until a multi-core target exists; registered, not actionable.
-- **Owed from the 2026-12-15 rulings (D129-D142).** Host accessors (D131); the shim clock unit
+- **Owed from the 2026-12-15 rulings (D129-D143).** Host accessors (D131); the shim clock unit
   change (D134); the two execution shapes in `src/task.c` (D135); the 32-bit `abi_frozen` table
   (D136); the v2 type list (D137); the boot image storage (D138); the host's bus-copy order
   (D139); an output image when a bus needs one (D140); `ODI_RING_BUS` (D141); the breakpoint
-  resume flag (D142). Each has a row in the phase-1 plan.
+  resume flag (D142); the port synchronization seam and field table (D143). Each has a row in the
+  phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

@@ -63,6 +63,7 @@ offset  size  field
 | Breakpoint table | 8-slot u16 pc table in ctx, host-written (D36); after a hit, a resume or single step executes one step before the same breakpoint can fire again (D142) |
 | Pause flag | ctx flag; a paused VM stops at the next step boundary, not the pass boundary (D96, withdrawing D36's sentence) |
 | Context layout | frozen per pointer width: a 32-bit table (40 bytes) and a 64-bit table (56 bytes), chosen by `target_pointer_width`; cross-width FFI is out of scope (D38, D136) |
+| Thread synchronization | OS ports use the port seam: atomic word/barrier primitives plus a short critical section; control state and ring writes take the short critical section, one 32-bit signal slot takes the atomic word; the core calls no OS (D143) |
 | Variable types (v2 image) | five scalar types: BOOL, INT, DINT, REAL, TIME; one 1-byte type code, one 4-byte slot each (D137) |
 
 Register type is `i32` in Phase 1. `f32`/`f64` registers need a tagged or banked register
@@ -84,8 +85,9 @@ single atomic store, a multi-slot value or related group is not; a coherent fram
 handshake flag (D140).
 Tasks may preempt each other at a step boundary (D93) on bare metal; on an OS port each IEC task is
 an OS thread and the OS preempts (D135). That is why the
-consistency lives in the snapshot and not in the pass. The core carries no lock or barrier **on
-this path** -- the scope is the signal array only (D99). The observability ring is a separate
+consistency lives in the snapshot and not in the pass. The core carries no OS call and no lock
+**on this path** beyond the port's single-word atomic primitive (D99, D143); control state and
+ring writes use the port's short critical section (D143). The observability ring is a separate
 question with its own rule, and until a second core exists the ring is written by one scheduler
 between steps.
 

@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D143: OS ports synchronize shared state through port-provided atomic word/barrier primitives and short critical sections; signal slots use the atomic word, the core never calls the OS (2026-12-15)
 - D142: after a breakpoint hit a resume executes one step before the same breakpoint can fire again; a new pass at pc 0 hits once per pass (2026-12-15)
 - D141: a bus fault's slot value is the protocol layer's call, with a status slot; a new append-only ring kind ODI_RING_BUS records it, written by the host (2026-12-15)
 - D140: a protocol persona reads the live array; one slot is atomic, a multi-slot frame is not; a coherent frame is the program's handshake (2026-12-15)
@@ -215,7 +216,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
-- 2026-12-11: D75-D90 — port layout, portable tool acquisition, RTE task scheduling ruled after a panel review; two code defects open
+- 2026-12-15: D129-D143 — fourth panel rulings plus D143 OS-port synchronization seam; three code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->
