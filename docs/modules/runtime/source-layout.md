@@ -324,6 +324,13 @@ ports only report releases (D149). The independent re-review's later rulings add
   dedicated host/port-written program-read-only input status slots, excluded from force/safe
   targets (loader rejects); sampled after egress/final write, visible next input boundary; stop
   readback after final write before status-only records; manifest/loader/ports/tests owed.
+- D190 control block public fixed layout under D176 (struct_size/abi_version header, u64 tick,
+  stop/request word/cause/status, dropped count, 8x u32 force mask, 256 forced values, reserved
+  zero) + core accessor/mutator API in opendiads_bc.h (init/reset/validate, tick, force, stop,
+  task descriptors/counters, release reports; no heap/callback/varargs; D187 u8 errors;
+  self-synchronized via D143/D173 seam); host owns/initializes/attaches per controller, block
+  lives through run/stop/reload/timeout; NULL only legacy v1 mode, invalid pair rejected;
+  field/API/bindings/RAM budget/tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
