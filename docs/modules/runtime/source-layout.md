@@ -287,6 +287,9 @@ a core edit (the QP/C lesson).
   execution moves to it belongs to the port, because a pointer swap on bare metal and an OS thread
   per task on an OS-backed port are different pieces of code (D135). Bare metal switches only at
   the step boundary above. The `sylixos` port is defined by this seam and is not written.
+- **Bus faults** (D141): the protocol layer declares what a faulty bus writes into its
+  slots and keeps a status/heartbeat slot; `ODI_RING_BUS` (0x04) is an append-only ring kind
+  written by the host; lands with the first real bus persona.
 - **Output frame consistency** (D140): outputs are written live, one slot at a time; a slot is
   atomic, a multi-slot frame is not; the program handshakes with a flag slot. An output image
   with a commit boundary is owed with the first bus persona that needs a multi-slot frame.

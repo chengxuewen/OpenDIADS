@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D141: a bus fault's slot value is the protocol layer's call, with a status slot; a new append-only ring kind ODI_RING_BUS records it, written by the host (2026-12-15)
 - D140: a protocol persona reads the live array; one slot is atomic, a multi-slot frame is not; a coherent frame is the program's handshake (2026-12-15)
 - D139: latest value wins for every signal; the host finishes the bus image copy before the snapshot; no max input age in the core (2026-12-15)
 - D138: at power-up the host loads the boot image (last image loaded successfully) and starts it; the storage is the port's (2026-12-15)
