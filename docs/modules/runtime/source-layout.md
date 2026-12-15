@@ -16,7 +16,7 @@
 | `include/types.h` | T4 | folded into `opendiads_bc.h` (D38); see §3 |
 | `src/vm.c` | T5 | `switch` dispatch + sectioned helpers + `odi_vm_ctx` |
 | `src/sched.c` | T6 | how one program runs one pass: the D32 boundary and the D80 instruction bound |
-| `src/task.c` | D76 | which program runs next and when: tick counting (D83), step-boundary preemption with a tick snapshot (D93), priority (D92), skip on a late release (D84), stop on a fault (D94), breakpoint scope (D89). Ruled, not yet written |
+| `src/task.c` | D76 | which program runs next and when: tick counting (D83), step-boundary preemption with a tick snapshot (D93; OS ports run one OS thread per task, D135), priority (D92), skip on a late release (D84), stop on a fault (D94), breakpoint scope (D89). Ruled, not yet written |
 | `src/hal.c` | T7 | in-process signal array backend, including the load-time zeroing of D87 |
 | `src/ring.c` | P1-6 | the D35 ring implementation |
 | `tools/asm.c` | T8 | C89 assembler, host-only (R-4) |
@@ -203,7 +203,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D128, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D142, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled:
 

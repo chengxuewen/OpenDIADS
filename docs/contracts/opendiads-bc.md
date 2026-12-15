@@ -60,21 +60,30 @@ offset  size  field
 | Iteration | `odi_vm_step` executes one instruction; no recursion (GJB 5369) |
 | `err` | single-value error enum, latch (D32): first fault freezes the ctx |
 | `halted` | pass-boundary flag (D32) |
-| Breakpoint table | 8-slot u16 pc table in ctx, host-written (D36) |
+| Breakpoint table | 8-slot u16 pc table in ctx, host-written (D36); after a hit, a resume or single step executes one step before the same breakpoint can fire again (D142) |
 | Pause flag | ctx flag; a paused VM stops at the next step boundary, not the pass boundary (D96, withdrawing D36's sentence) |
+| Context layout | frozen per pointer width: a 32-bit table (40 bytes) and a 64-bit table (56 bytes), chosen by `target_pointer_width`; cross-width FFI is out of scope (D38, D136) |
+| Variable types (v2 image) | five scalar types: BOOL, INT, DINT, REAL, TIME; one 1-byte type code, one 4-byte slot each (D137) |
 
 Register type is `i32` in Phase 1. `f32`/`f64` registers need a tagged or banked register
 file and are Phase 2.
 
-**Signal concurrency (D28, amended by D93 and D117)**: a pass is not an atomic window, and neither is
-the set of inputs a pass observes. At tick start the host copies the signal array into one read-only
+**Signal concurrency (D28, amended by D93, D117, D135, D139 and D140)**: a pass is not an atomic window, and neither is
+the set of inputs a pass observes. At tick start (bare metal; on an OS port each task copies its own
+at its release, D135) the host copies the signal array into one read-only
 snapshot; during a tick `SIG dir=0` reads that snapshot and `SIG dir=1` writes the live array. All
-tasks running in one tick therefore see the same input set. A pass that spans more than one tick
+tasks running in one tick therefore see the same input set (on an OS port, a task sees the snapshot
+it copied at its release). A pass that spans more than one tick
 (a preempted pass may, D84) reads a different snapshot in each tick. A program that needs one input
 more than once in a pass reads it once into a register. A task's own writes become visible to the
 NEXT tick's snapshot — never to a concurrent pass. This is real-PLC scan sampling: inputs latch at
 the tick, mid-pass changes land next tick.
-Tasks may preempt each other at a step boundary (D93), so a pass can be split; that is why the
+The host finishes copying the bus image into the signal array before the snapshot; the latest value
+wins for every signal (D139). A protocol persona reads the live output array: one 32-bit slot is a
+single atomic store, a multi-slot value or related group is not; a coherent frame is the program's
+handshake flag (D140).
+Tasks may preempt each other at a step boundary (D93) on bare metal; on an OS port each IEC task is
+an OS thread and the OS preempts (D135). That is why the
 consistency lives in the snapshot and not in the pass. The core carries no lock or barrier **on
 this path** -- the scope is the signal array only (D99). The observability ring is a separate
 question with its own rule, and until a second core exists the ring is written by one scheduler

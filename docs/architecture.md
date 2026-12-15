@@ -4,6 +4,10 @@
 > Revised 2026-12-14 for D102-D128: partitioning, the scheduler seam, bytecode interpretation,
 > IEC alignment, the native level, event-triggered tasks, and the task lifecycle that followed a
 > panel review (bound, stuck, late ticks, stop, pause, event data, priority, vocabulary).
+> Revised 2026-12-15 for D129-D142: the fourth panel's adjudications - paused and stuck, force
+> and stop, host accessors, the bound's check point, timer time, the shim clock unit, OS ports one
+> thread per task, the ctx layout per pointer width, the v2 type list, the boot image, bus inputs
+> and faults, the output frame, and breakpoint resume.
 
 ## Overview
 
@@ -27,7 +31,7 @@ C89 runtime executes them. Once frozen, the two sides evolve independently.
 
 **Reading order.** The rest of this document is long because the scheduler is specified to the
 ruling. Read it in this order: the Ruled shape table below (one line per decision); the platform
-matrix (what exists on which platform); "Architecture after D102-D128" with its four diagrams
+matrix (what exists on which platform); "Architecture after D102-D142" with its four diagrams
 (the stack, one tick, tailoring, and what is built versus ruled); the Scheduling model table only
 when a scheduling question needs its exact wording; and the Open section last, which lists what is
 not built, not measured or not designed. Every ruling is cited as `D<n>` and lives in
@@ -48,7 +52,7 @@ not built, not measured or not designed. Every ruling is cited as `D<n>` and liv
 | Two levels: an interpreted user level and a native environment level (D106) | native code reaches a program only as a function block linked at build time, used like a timer, and one block may have an interpreted and a native implementation behind one interface. A native block is trusted code with NO time bound (D114): it is admitted by code review, and an outer watchdog is owed |
 | IEC 61131-3 alignment follows what the user can see (D105) | languages, the configuration hierarchy, global variables declared in a table that travels with the program (D123), cyclic and event-triggered tasks (D107), the monitor and force face. Not the execution model, scheduling or partitioning, which the standard does not prescribe. No conformance claim is made |
 | Partitioning belongs to the operating system, not to this runtime (D102) | space partitioning needs an MPU and time partitioning a clock-reading scheduler; the core has neither on purpose. The runtime owes a partitioning OS a bound on its execution time, unmeasured today |
-| The scheduler is split: the core decides who runs, a port supplies the switch (D103) | `src/task.c` owns release and priority on every platform; a port may supply how execution moves between tasks. This is what a SylixOS port is: the four shim functions plus the switch |
+| The scheduler is split: the core decides who runs, a port supplies the switch (D103); on an OS port one OS thread per task and the OS preempts (D135) | `src/task.c` owns release and priority; a port supplies how execution moves between tasks. On an OS port each IEC task is an OS thread (D135). This is what a SylixOS port is: the four shim functions plus the switch |
 
 ## Platform matrix (D24)
 
@@ -184,12 +188,13 @@ process — never its own engine. Its early-P1 form is the golden harness (the .
 .expected CLI run IS a first simulation); its P1-exit form is the `opendiads-sim` host
 crates: N virtual PLCs (D23 register-pointer), virtual I/O = signal array mapped to UI
 controls (panel SignalBridge pattern as reference), observation UI deferred to P2. Fidelity
-is proven, not claimed: cross-target goldens (R-5) make simulator-vs-steel equivalence
-a testable property, closing the roadmap risk "if the simulator ever gets its own engine,
-the tagline becomes marketing".
+is checked, not assumed: cross-target goldens (R-5) make simulator-vs-steel equivalence
+a testable property (one golden, g003, has run on arm-cm under Renode; the steel run is not in
+a gate yet), closing the roadmap risk "if the simulator ever gets its own engine, the tagline
+becomes marketing".
 ```
 
-## Architecture after D102-D128
+## Architecture after D102-D142
 
 Diagrams of the ruled system. What each box is allowed to do is fixed by the ruling named in it;
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
@@ -224,7 +229,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
 |   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
 |   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
-|   | (D76-D128)    |  | bound (D80)    |  |            |  |                 |                   |
+|   | (D76-D142)    |  | bound (D80)    |  |            |  |                 |                   |
 |   | not written   |  | written        |  | written    |  | written         |                   |
 |   +---------------+  +----------------+  +------------+  +-----------------+                   |
 |                                                                                                |
@@ -249,15 +254,15 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
           v
 +==========================================  3. PORT  ===========================================+
 |   PORT -- one per platform, chosen at build time (D24, D75). This is THE SEAM (D103):          |
-|   task.c decides WHO runs on every platform; the port decides HOW execution moves to it.       |
+|   bare metal: task.c picks the ctx at a step boundary; OS port: one OS thread per task (D135). |
 |                                                                                                |
 |   every port supplies:  plat_init   tick clock (D134)   the signal array   the signal count    |
 |   an optional protection pair (D78)   and the task SWITCH                                      |
 |                                                                                                |
-|   the switch:  bare metal or a single-threaded host: choose another ctx, a pointer, no         |
-|   assembly                                                                                     |
-|   an OS-backed port: may use an OS call, chosen per target by measurement                      |
-|   a port may switch ONLY at a step boundary (D103 item 6)                                      |
+|   the switch: bare metal: choose another ctx, a pointer, no assembly (D103)                    |
+|   an OS-backed port: one OS thread per task; the OS scheduler preempts (D135)                  |
+|   bare metal may switch ONLY at a step boundary (D103 item 6)                                  |
+|                                                                                                |
 |                                                                                                |
 |   arm-cm/none/gnu  bare metal, written     linux     written      win32     README only        |
 |   freertos         README only            macos     README only                                |
@@ -303,7 +308,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |     |                                            |    task became ready is no                  |
 |     |                                            |    factor, D107)                            |
 |     |   SWITCH to it      the PORT supplies this |--> bare metal: a pointer swap               |
-|     |                        (D103)              |    OS port:   an OS call                    |
+|     |                        (D103)              |    OS ports: one OS thread per task (D135)  |
 |     | run it in slices of N steps                  |   N is the quantum; NOT measured           
 |     | at every STEP BOUNDARY:                      |                                            
 |     |   fault  -> STOP the controller (D94)        |   every signal goes to 0 (D86):            
@@ -334,7 +339,8 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 
 The tick diagram and the table below draw the bare-metal shape (D93). An OS-backed port runs each
 IEC task in its own OS thread and the OS preempts; the differences are listed under
-[OS-backed ports](#os-backed-ports-one-os-thread-per-task-d135).
+[OS-backed ports](#os-backed-ports-one-os-thread-per-task-d135). The snapshot copy (D117) is a host
+duty that is not built yet (D135 amends its timing on OS ports; D139 adds the bus copy order).
 
 ### Tailoring: what a build links
 
@@ -349,7 +355,7 @@ IEC task in its own OS thread and the OS preempts; the differences are listed un
 |   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
-|   |   task.c     periods, priorities, events       (D76-D128)   not written |                |
+|   |   task.c     periods, priorities, events       (D76-D142)   not written |                |
 |   |                 nothing of it exists unless it is linked                  |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
@@ -411,7 +417,7 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 | sylixos               DEFINED, NOT               |  | force a variable      RULED   D37                |
 |                        WRITTEN    D103           |  |   it holds until released; a                     |
 | switch on bare metal: a pointer swap             |  |   program write is dropped    D118               |
-| switch on an OS port: an OS call  D103           |  | debug adapter         BUILT, no transport        |
+| OS port: one OS thread per task   D135           |  | debug adapter         BUILT, no transport        |
 +==================================================+  | authentication        NONE, same domain          |
                                                       |                       until a transport  D100    |
                                                       | resume: continue from the stopped                |
@@ -454,22 +460,29 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 +==================================================+                                                      
 ```
 
+Amended 2026-12-15 by the fourth panel's adjudications (D129-D142): a paused task is never stuck
+(D129); a force outranks a stop (D130); the host reads task data through core accessors (D131);
+the bound is checked every step (D132); a timer's time is ticks (D133); the shim clock is in the
+platform tick with a declared unit (D134); OS ports run one OS thread per task (D135); the ctx
+layout is frozen per pointer width (D136); image v2 has five scalar types (D137); the host loads
+the boot image at power-up (D138); the latest value wins for bus inputs (D139); one output slot
+is atomic, a frame is not (D140); a bus fault's value is the protocol's and `ODI_RING_BUS` is
+kind 0x04 (D141); after a breakpoint a resume executes one step before it can hit again (D142).
+
 ### Three scheduling models, and which one is ours
 
 ```
-+===================== SCHEDULING MODELS: three ways to hand the CPU to tasks =====================+
 +=================  MODEL 1  COOPERATIVE: a task runs until it chooses to yield  ==================+
 |   a task runs its whole pass; a high-priority task waits until the pass ends                     |
 |   the wait is as long as the slow task's pass: not bounded                                       |
 |   cheapest model: nothing can stop a task in the middle, so an output frame is always complete   |
-+--------------------------------------------------------OURS: no. Ruled by D91, superseded by D93.+
++--------------------------- OURS: no. Ruled by D91, superseded by D93. ---------------------------+
 
-+=================  MODEL 2  PREEMPTIVE AT A FUNCTION CALL: native code's model  ==================+
-|   code that compiles to machine instructions can only be stopped where it saves a call stack     |
-|   switching tasks must save registers and stack: assembly, written once per architecture         |
-|   legal stop points are one per function call: far apart                                         |
-|   this is what a code-generating PLC runtime (CODESYS) has to work with                          |
-+---------------OURS: not applicable. The core interprets bytecode and makes no calls to interrupt.+
++============  MODEL 2  PREEMPTIVE BY THE OS: one OS thread per task, the OS preempts  ============+
+|   each IEC task is an OS thread; the OS scheduler switches between them at its own points        |
+|   priorities are the OS's levels; equal IEC priorities are distinct OS levels by table order     |
+|   CODESYS, TwinCAT and OpenPLC work this way (their pages read 2026-12-15, community lens)       |
++------------------ OURS: OS-backed ports, D135. Bare metal has no OS to do it. -------------------+
 
 +=============  MODEL 3  PREEMPTIVE AT A STEP BOUNDARY: between any two instructions  =============+
 |   a task may be interrupted after ANY interpreted instruction                                    |
@@ -480,7 +493,7 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 |   what a task writes does not: a pause between two output writes leaves a partial frame (D100)   |
 |   preemption, a fault, a breakpoint and a pause all land on this same boundary (D93 item 2)      |
 |   how often a switch is allowed (the quantum) is a number of steps; it is NOT measured yet       |
-+---------------------------------OURS: yes. Ruled by D93. The scheduler task.c is not written yet.+
++---------------- OURS: bare metal, D93. The scheduler task.c is not written yet. -----------------+
 
 ```
 
@@ -516,21 +529,22 @@ the D21 connection tables: an event becomes "enter at the target state's entry l
 one pass to HALT" (M3 single-pass shape). The C89 core never grows ECC machinery; the
 MCU tier runs the same stream with a minimal bare-metal router — routing is execution, not
 a management plane, so D17 holds.
-Equivalence across the matrix is proven by cross-target goldens (R-5): the same `.hex`
-must produce identical output on every tier. "One program. Simulator and steel." is this
+Equivalence across the matrix is checked by cross-target goldens (R-5): the same `.hex`
+must produce identical output on every tier (today g003 has run on arm-cm under Renode; the
+script is not in a gate yet). "One program. Simulator and steel." is this
 mechanism, not a slogan: the simulator persona and the steel persona run the same VM code.
 
 ## Scheduling model
 
 Words in this section have one meaning each: tick, core, release and insertion order (D115).
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D135, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D142, with D101 never
 minted; C, `src/task.c`) decides which program runs next inside one controller; the **host** event
 tier (D22, L5) decides which controller-level event runs next. The core scheduler is itself split
 (D103): `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one
 task to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D135)
+### Core task scheduler (D76-D142)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` still runs one program's pass
 from start to end; D93 item 5 ruled that it gains a step-limited loop, which `task.c` drives.
@@ -564,7 +578,7 @@ Nothing in this section is code yet.
 | Release while still in pass | skipped, never queued and never abandoned; counted, with the first pass exempt (D84). The task finishes its current pass and waits for its next release |
 | Stuck and starved | STUCK: across ten consecutive period releases of its own that do not find it paused, a task executed no instruction (D116, amended by D129). The HOST counts the releases and reads the task's per-pass instruction count at each one; if it has not grown, the task made no progress. At ten the controller stops through the fault path and names the task. A release that finds the task PAUSED is not counted and reads nothing; a RESUME restarts the count at zero; a task that is paused and never resumed is never stuck (D129). STARVED: a task released ten times or more without finishing its pass while it IS still executing. That is a fault of the schedule, not of the task: it is recorded in the skipped-release count (D84) and the controller keeps running. The first pass of a task is exempt from both. Ten is the reference runtime's number, not measured here, and becomes one task-table field |
 | **STOP AND FAULT** | |
-| What stops the controller | four causes: a task fault (D94), an exceeded instruction bound (D80), a stuck task (D108), and a stop the host requests (D119). The stop itself is one, and every cause takes the same path (D110, D119) |
+| What stops the controller | four causes: a task fault (D94), an exceeded instruction bound (D80), a stuck task (D116), and a stop the host requests (D119). The stop itself is one, and every cause takes the same path (D110, D119) |
 | One task faults | the controller stops on that tick, the task and its error code are recorded, and every signal goes to zero (D94, superseding D85 items 1-3). A fault is never isolated to one task. On an OS port a controller-wide stop flag is set; each thread stops at its next step; the host joins every thread, then zeroes (D135) |
 | The stop itself, for every cause | nothing else runs (D110, D119). The tick ENDS at the step where the cause is observed: no other task is dispatched and a preempted task is not resumed. OS ports: another thread may execute further steps before it sees the stop flag; the end state is the same stopped state (D135). Then every signal AND the input snapshot go to zero, so nothing can write a pre-stop value back, and the cause is recorded before the zero. No tidy-up pass exists, and that is recorded as not ruled out |
 | A stop the host requests | the host asks between ticks; it takes effect at the first step of the next tick and no task runs in that tick. There is no grace period: a running pass is interrupted, because the core reads no clock (D83) and cannot wait. The hold time after the zero is decided when a port writes real outputs (D86 item 4, D119) |
@@ -579,18 +593,22 @@ Nothing in this section is code yet.
 | Restart after a stop | the runtime never restarts itself. The controller stays stopped until the HOST reloads an image at an explicit request, which may come from a person or from the host's own policy; the runtime does not tell them apart. So whether a machine restarts by itself is a property of its host. A record that survives a power loss is owed with the first hardware port | D120 At power-up or reset the HOST loads the boot image (the last image loaded successfully) and starts it (D138); the storage is the port's, owed with the first real hardware port; D120 item 1 covers a stop within a power cycle |
 | **RULES THAT HOLD EVERYWHERE** | |
 | Where the scheduler lives | `src/task.c`, in the core, beside `sched.c`; never in a port (D76). It makes no OS call. On an OS port the OS scheduler chooses the preemption order while the task table supplies periods, priorities and the instruction bound (D135). The HOST reads what it needs for its duties through accessor functions the core supplies: the task count, each task's period, priority, instruction count and pause state, and the releases of a tick; a host never parses the image's task table and the core never calls back into a host (D131). |
+| Context layout | frozen per pointer width: 32-bit (40 bytes) and 64-bit (56 bytes) tables chosen by `target_pointer_width`; cross-width FFI is out of scope (D136) |
 | Shared signal | one writing CPU core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair. The runtime core itself holds no lock (D78, D99) |
 | Global variables | declared in a VARIABLE TABLE that is part of the image (format v2, with the task table). One row per global: name, type, signal index (the type code is one byte; the v2 list is BOOL, INT, DINT, REAL, TIME, one 4-byte slot each, D137). The loader checks it in one pass: a name once, an index to one variable, a supported type. So two programs that put different variables on one index are refused at load. The debugger reads names from it; the core never reads it and keeps addressing signals by index (D123). The SIGNAL array stays host-owned and outside the image (D33): the table names its slots The contract lists the variable-table load rules as owed with format v2 (D124) |
+| Types | image v2 supports five scalar types: BOOL, INT, DINT, REAL, TIME; one 1-byte type code per variable, one 4-byte slot each; no runtime type checking; LREAL, STRING, DATE/TOD/DT, bit strings, arrays, structures and enums are v3 (D137) |
 | A forced signal | holds the value the host forced, until the host releases it. The host owns one force mark per signal; a program's write to a marked signal is dropped and counted, never a fault, and the core only reads the marks (D118). The audit of who forced what is still unbuilt (D100 item 5). A reload does not release a force (D126), and neither does a controller stop: the stop zeroes every signal without a mark and leaves a forced one at its forced value (D130) |
-| A bus fault | the PROTOCOL LAYER declares what its input slots hold (hold, zero or a configured substitute) and keeps one status/heartbeat slot so a program can see the fault; a new append-only ring kind `ODI_RING_BUS` (0x04) records bus/slave id and error code, written by the HOST; the ring's single writer is per source |
+| A bus fault | the PROTOCOL LAYER declares what its input slots hold (hold, zero or a configured substitute) and keeps one status/heartbeat slot so a program can see the fault; a new append-only ring kind `ODI_RING_BUS` (0x04) records bus/slave id and error code, written by the HOST; the ring's single writer is per source (D141) |
 | A native function block | has NO time bound (D114). The runtime neither measures nor interrupts one, so a block is admitted to a build by code review, and an outer watchdog is owed. On an OS port the OS may preempt a native block; the block is written to be safe when preempted, or the port raises the thread's priority around the call (D135) |
 Not measured, therefore not drawn: the quantum N (how many steps a task runs before a switch is
-allowed), the stuck threshold (ten is the reference runtime's default, D108 item 6), the late-tick
-tolerance (D109 item 3), and the instruction bound's value. All four come from the same measurement
-run. Settled and not open: priority direction (0 is highest, D92), fault escalation (a fault stops
-the controller, D94), the order among ready tasks (priority, then task-table order, D115), and what a
-task sees of another task's writes (one input snapshot per tick: consistent within a tick, not within a
-pass that spans ticks, D93 and D117; outputs are live and may be a partial frame, D100).
+allowed; the bare-metal knob only, D135), the stuck threshold (ten is the reference runtime's
+default, D108 item 6), the late-tick tolerance (D109 item 3), and the instruction bound's value. All
+four come from the same measurement run. Settled and not open: priority direction (0 is highest,
+D92), fault escalation (a fault stops the controller, D94), the order among ready tasks (priority,
+then task-table order, D115), and what a task sees of another task's writes (one input snapshot per
+tick: consistent within a tick, not within a pass that spans ticks, D93 and D117; on an OS port a
+task copies its own snapshot at release, D135; outputs are live and may be a partial frame, D100,
+D140).
 
 
 ### Host event tier (D22)
@@ -648,7 +666,7 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D135 (above).
+is D76-D142 (above).
 
 Ruled but unbuilt, with the gap named:
 
@@ -667,7 +685,7 @@ Ruled but unbuilt, with the gap named:
 - **The ring record carries no task id.** D94 makes it the first thing an operator needs: a fault
   stops the whole controller, and the FAULT record names neither the task nor the tick.
 - **Not measured.** Four numbers wait on one measurement run: the quantum N (how many steps before a
-  switch is allowed), the stuck threshold (ten is the reference runtime's default, D108 item 6), the
+  switch is allowed; bare-metal only, D135), the stuck threshold (ten is the reference runtime's default, D108 item 6), the
   late-tick tolerance (D109 item 3), and the instruction bound's value. The same run settles two
   conditions: what the runtime owes a partitioning OS, the width of its window (D102), and whether
   interpretation is fast enough for a target, which D104 rules on the condition that the longest
@@ -682,10 +700,12 @@ Ruled but unbuilt, with the gap named:
 - **Undesigned, each with its trigger.** The native function block interface (D106): C signature,
   state layout, the build's list of linked blocks; unlock, the first real native block. Event
   bindings in the task table (D107): how a task names its releasing event; settles with D79 step
-  2. The SylixOS switch shape (D103): unlock, a SylixOS target.
-- **The I/O image is unbuilt** (D105 item 3): D93 gives each tick an input snapshot, but the copy
-  from and to the physical devices, which every mainstream PLC makes once per cycle, belongs to
-  the host and does not exist. Unlock: the first port that drives real hardware.
+  2. The SylixOS port code (D135 fixes the switch shape: one OS thread per task; its priority
+  mapping is port-defined): unlock, a SylixOS target.
+- **The I/O image is unbuilt** (D105 item 3): D93 gives each tick an input snapshot (on an OS port
+  each task copies its own at release, D135), but the copy from and to the physical devices,
+  which mainstream PLCs copy at task start, belongs to the host and does not exist. Unlock: the
+  first port that drives real hardware.
 - **No outer watchdog exists** (D114 item 3): a native function block that does not return stops its
   task, and through it the controller, and nothing in the runtime detects it. A watchdog outside the
   core is owed. Unlock: the first port that drives real hardware.
@@ -706,4 +726,9 @@ Ruled but unbuilt, with the gap named:
   that port until a zeroing loop is written. (5) The simulator and the C core share no scheduling code and
   no test compares them on scheduling; owed with `task.c`. (6) Every multi-core ruling (D77, D78, D82,
   D99) is untestable until a multi-core target exists; registered, not actionable.
+- **Owed from the 2026-12-15 rulings (D129-D142).** Host accessors (D131); the shim clock unit
+  change (D134); the two execution shapes in `src/task.c` (D135); the 32-bit `abi_frozen` table
+  (D136); the v2 type list (D137); the boot image storage (D138); the host's bus-copy order
+  (D139); an output image when a bus needs one (D140); `ODI_RING_BUS` (D141); the breakpoint
+  resume flag (D142). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.
