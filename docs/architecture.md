@@ -40,6 +40,9 @@
 > Revised 2026-12-15 for D179: a join-timeout stop performs no host safe-value fill or final port
 > write; the port outer watchdog/safe-state hook owns outputs, host records timeout and holds
 > runtime memory until reset.
+> Revised 2026-12-15 for D180: the controller tick count is 64-bit `odi_u64` in the control
+> block; one authority advances it, all readers copy it under the short critical section, and OS
+> timers only report releases stamped with the current tick.
 
 ## Overview
 
@@ -634,6 +637,16 @@ with a release barrier and read after the bit with an acquire barrier. The per-t
 is a new exact ABI layout pair (D176); existing v1 pairs stay unchanged. Per-step atomic-read
 overhead is included in D170 measurement.
 
+Tick timebase (D151, D180): the D145 control block holds the 64-bit `odi_u64` tick count
+(start 0 at controller boot; reload does not reset it; power cycle/reset starts at 0). Exactly
+one host/port tick authority increments it per declared tick boundary under the short critical
+section; no OS per-task timer modifies it. Every reader (timer/program accessor, release
+reporter, diagnostic/ring stamp, host accessor) copies the pair under the same short critical
+section through `opendiads_sync.h`, so no torn lo/hi read occurs; no tick field is in
+`odi_vm_ctx`. OS timer releases are stamped with the current tick at report time; same-tick
+releases are ordered by priority then task-table order; late/skip/stuck accounting follows
+D84/D109/D116/D149; OS timer drift appears as late/skip counts, never a second timebase.
+
 Force filter (D118, D178): the D145 control block holds a 256-bit force-mark bitmap (eight
 32-bit atomic words), forced values and the dropped-write count. Before a `SIG dir=1` write,
 the VM/task write path atomically loads the signal's mask word through `opendiads_sync.h`; if
@@ -731,7 +744,7 @@ Nothing in this section is code yet.
 | What the scheduler counts | ticks, never a clock (D83). One call is one tick; a period is a whole number of ticks. A microsecond clock reading is a different thing and has its own name (D115). Bare-metal shape; on an OS port the task's period is timed by the OS (D135) |
 | Who paces the ticks | the HOST (D109; bare-metal shape, OS ports use per-task OS timers, D135). It keeps a scheduled start and advances it by one tick length per tick, never from "now". After a stall it emits ONE tick, jumps the schedule forward and records how many were skipped; it never replays ticks. Bare metal polls the clock, FreeRTOS uses one high-priority host task, an OS host sleeps; the algorithm is the same. Each port owes `ports/<plat>/test_late_tick.c` The host header lists every duty the rulings give a host, in one comment (D125) |
 | What a bare-metal clock is | a SysTick interrupt every millisecond and a handler's count; the shim clock adds the counter's fraction. It does not depend on how often it is read (D127), which withdraws D83 item 4's 233 ms limit for that port. The shim clock's unit is the platform tick, not microseconds: the shim declares the length of one count, and a microsecond port declares a length of 1 (D134) |
-| What a timer's time is | TICKS, never a wall-clock timestamp (D133). There is ONE controller-wide tick count in the host-owned control block (D151), advanced by a single host/port tick authority; bare-metal host tick pacing advances it per tick, OS per-task timers only release tasks and are not separate time bases. Every task and program reads the same count through the D143 seam; no `odi_vm_ctx` carries a tick field. TIMER (TON/TOF) and any program-visible elapsed time convert it with the tick length (a v2 spec item). The host supplies no timestamp and no port needs a microsecond clock for a timer. D18's `ctx->now` sentence is replaced |
+| What a timer's time is | TICKS, never a wall-clock timestamp (D133). There is ONE controller-wide tick count in the host-owned control block (D151) held as 64-bit `odi_u64` (D175, D180), advanced by a single host/port tick authority; bare-metal host tick pacing advances it per tick, OS per-task timers only release tasks and are not separate time bases (each release is stamped with the current tick at report time under the short section; same-tick releases ordered by priority then task-table order D115/D107). Every task and program reads the same count through the D143 seam; all readers copy the 64-bit value under the short critical section; no `odi_vm_ctx` carries a tick field. TIMER (TON/TOF) and any program-visible elapsed time convert it with the tick length (a v2 spec item; conversion overflow/negative rules under next timer-arithmetic ruling). The host supplies no timestamp and no port needs a microsecond clock for a timer. D18's `ctx->now` sentence is replaced |
 | Two different counts | a late TICK is a host-level event, counted by the host (D109). A late RELEASE is a task-level event, skipped and counted per task (D84). Neither is replayed |
 | **READY** | |
 | What a task is | a list of one or more programs and a schedule (D122). The task runs its programs in task-table order, and one run through all of them is its pass. Every rule in this table is about the task as a whole: period, priority, preemption, the instruction bound and the stuck count. Each program keeps its own `odi_vm_ctx`. Within one pass a program does not see what the previous program of the same task wrote, because it reads the per-tick snapshot (D117); a value passed between two programs of one task inside one pass is owed (D122 item 8) |
@@ -944,6 +957,12 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **64-bit controller tick count and read protocol (D180, 2026-12-15).** Control block stores
+  `odi_u64` tick (start 0 at boot; reload keeps it; power cycle/reset starts 0); one authority
+  increments under short critical section; all readers copy lo/hi under the same section via
+  `opendiads_sync.h`; OS per-task timers only report releases stamped with current tick,
+  same-tick releases ordered by priority then task-table order; late/skip accounting per
+  D84/D109/D116/D149; no tick field in ctx; field/accessor/release API and tests are owed.
 - **Join-timeout stop branch (D179, 2026-12-15).** If a task thread is not joined by the stop
 deadline, the host performs no safe-value/zero fill, no final port write and no readback (an
 unjoined thread may still write); it records a join-timeout cause, invokes the port outer

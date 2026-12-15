@@ -266,6 +266,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   safe-state hook (port/hardware owns outputs), stays stopped and holds runtime memory/control
   block/stacks until reset; real-output OS ports must implement hook and declare safe state/time
   bound; normal joined-stop order (D153/D169) stands.
+- D180 controller tick count is 64-bit `odi_u64` in the control block (start 0 at boot; reload
+  keeps it; power cycle/reset starts 0); single tick authority increments under the short
+  critical section; all readers copy lo/hi under the same section via `opendiads_sync.h`; OS
+  per-task timers only report releases stamped with current tick, same-tick releases ordered by
+  priority then task-table order; late/skip accounting per D84/D109/D116/D149; no tick field in
+  ctx; field/accessor/release API and tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
