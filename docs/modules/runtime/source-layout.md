@@ -189,7 +189,8 @@ compiler choice standing behind it; `linux`, `freertos`, `win32` and `macos` car
 because their platform API has already decided architecture and compiler.
 
 The contract (`include/opendiads_plat.h`) is four required functions — `plat_init`,
-`plat_now_us`, `plat_signal_array`, `plat_signal_count` -- plus an optional critical-section
+the shim clock (working name `plat_now_ticks`; its unit is the platform tick and the shim declares
+the length of one count, D134), `plat_signal_array`, `plat_signal_count` -- plus an optional critical-section
 pair that no port supplies yet (D78). A shim supplies no scheduling POLICY: which task runs next
 is decided in core code (`src/sched.c` for one pass, `src/task.c` for many tasks). A port MAY
 supply the task SWITCH -- how execution moves from one task to another -- because that differs by
@@ -207,8 +208,9 @@ a core edit (the QP/C lesson).
 `src/task.c` does not exist yet. What it owns is settled:
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
-  ticks; the host paces ticks against `plat_now_us()`. On bare metal the host must read the
-  clock at least every 233 ms or the shim's accumulator under-counts.
+  ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
+  length declared by the shim; D127 gives the bare-metal clock an interrupt count that does
+  not depend on how often it is read).
 - **The tick schedule is the host's** (D109): the host, not the scheduler, keeps a scheduled
   start, advances it by one tick length per tick, counts a late tick, and after a stall emits
   one tick and records the number skipped. Bare metal polls, FreeRTOS uses one high-priority
@@ -254,8 +256,8 @@ a core edit (the QP/C lesson).
 - **An event task states its priority** (D113): it has no period to derive one from, so an empty
   priority field on an event-triggered task is a load error that names the task. The editor may
   suggest a value, but the value is written into the task table; the runtime holds no default.
-- **One meaning per word** (D115): a tick is one call of the scheduler, and a microsecond clock
-  reading is a clock reading. The core is the C runtime; a processor's core is a CPU core. A
+- **One meaning per word** (D115): a tick is one call of the scheduler. The shim clock's
+  unit is the platform tick with a declared length, not microseconds (D134). The core is the C runtime; a processor's core is a CPU core. A
   release is either a period release or an event release. Insertion order belongs to the host
   event queue only (D22). Two ready tasks with the same priority run in task-table order, so the
   loader must not reorder the table.

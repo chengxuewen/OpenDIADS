@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D134: the shim clock's unit is the platform tick with a declared length, not microseconds; the core still reads no clock (2026-12-15)
 - D133: a timer's time is ticks; the scheduler keeps one tick count, never a wall-clock timestamp; the TIME conversion is a v2 spec item (2026-12-15)
 - D132: the instruction bound is checked at every step boundary; the quantum decides at the slice end; one per-step read serves both (2026-12-15)
 - D131: the host reads task data through accessors the core supplies; a host never parses the image and the core never calls back into a host (2026-12-15)

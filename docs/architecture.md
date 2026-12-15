@@ -251,8 +251,8 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   PORT -- one per platform, chosen at build time (D24, D75). This is THE SEAM (D103):          |
 |   task.c decides WHO runs on every platform; the port decides HOW execution moves to it.       |
 |                                                                                                |
-|   every port supplies:  plat_init   plat_now_us   the signal array   the signal count   an     |
-|   optional protection pair (D78)   and the task SWITCH                                         |
+|   every port supplies:  plat_init   tick clock (D134)   the signal array   the signal count    |
+|   an optional protection pair (D78)   and the task SWITCH                                      |
 |                                                                                                |
 |   the switch:  bare metal or a single-threaded host: choose another ctx, a pointer, no         |
 |   assembly                                                                                     |
@@ -282,7 +282,7 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 
 ```
 +==================== ONE TICK IN THE RUNTIME (ruled; task.c is not written) ====================+
-|     TICK STARTS   the host paces ticks against plat_now_us(); the core reads no clock (D83)    |
+|     TICK STARTS   the host paces ticks by the shim clock (D134); the core reads no clock (D83) |
 |     |                                                                                          |
 |     v                                                                                          |
 |     1.  copy physical inputs into the signal array     NOT BUILT: the I/O image (D105 item 3)  |
@@ -516,7 +516,7 @@ Nothing in this section is code yet.
 | **TIME** | |
 | What the scheduler counts | ticks, never a clock (D83). One call is one tick; a period is a whole number of ticks. A microsecond clock reading is a different thing and has its own name (D115) |
 | Who paces the ticks | the HOST (D109). It keeps a scheduled start and advances it by one tick length per tick, never from "now". After a stall it emits ONE tick, jumps the schedule forward and records how many were skipped; it never replays ticks. Bare metal polls the clock, FreeRTOS uses one high-priority host task, an OS host sleeps; the algorithm is the same. Each port owes `ports/<plat>/test_late_tick.c` The host header lists every duty the rulings give a host, in one comment (D125) |
-| What a bare-metal clock is | a SysTick interrupt every millisecond and a handler's count; `plat_now_us` adds the counter's fraction. It does not depend on how often it is read (D127), which withdraws D83 item 4's 233 ms limit for that port |
+| What a bare-metal clock is | a SysTick interrupt every millisecond and a handler's count; the shim clock adds the counter's fraction. It does not depend on how often it is read (D127), which withdraws D83 item 4's 233 ms limit for that port. The shim clock's unit is the platform tick, not microseconds: the shim declares the length of one count, and a microsecond port declares a length of 1 (D134) |
 | What a timer's time is | TICKS, never a wall-clock timestamp (D133). The scheduler keeps one tick count, incremented on each tick and appended to `odi_vm_ctx` under D38; TIMER (TON/TOF) and any program-visible elapsed time convert it with the tick length (a v2 spec item). The host supplies no timestamp and no port needs a microsecond clock for a timer. D18's `ctx->now` sentence is replaced |
 | Two different counts | a late TICK is a host-level event, counted by the host (D109). A late RELEASE is a task-level event, skipped and counted per task (D84). Neither is replayed |
 | **READY** | |
