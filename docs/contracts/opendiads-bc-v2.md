@@ -43,3 +43,22 @@
 > - Full 32-bit codes are returned/stored by v2 APIs, runtime/control-block/accessor
 >   surfaces, ring v2, logs/audit and bindings where applicable; legacy v1 entries keep
 >   one-byte behavior. First-fault latch/stop semantics use the canonical code.
+>
+> ## Fitness acceptance direction (D203, normative direction; RTA tool/report/port inputs owed)
+>
+> - Keep D196 on-target measurement as input: declared target profile, per-task/per-program
+>   worst-case case matrix, on-target DWT/port cycle counter, longest pass >=100 repetitions
+>   (min/max/median), calibrated/included overhead, measured worst-case execution time `C_i`.
+> - Acceptance adds mandatory system-level fixed-priority response-time analysis per core:
+>   compute each task's worst-case response time `R_i` including its own `C_i`, interference
+>   from higher-priority tasks, equal-priority OS peer turn-slice wait per declared quantum
+>   (D172), and declared interrupt/short-critical-section/ring/accessor/native-block blocking
+>   budgets; priority overrides/OS mapping use the declared configuration.
+> - Require `R_i * 1.20 <= T_i` for every task (20% response-time margin floor; stricter
+>   allowed, never lower); total utilization is reported sanity only. Native blocks without a
+>   declared accepted hard execution/blocking bound make the task not v2-fit (cannot be ignored).
+> - Perf report/validator records profile, case matrix, raw repetition stats, all model
+>   parameters, C_i, interference/blocking breakdown, R_i, period/deadline, utilization,
+>   margin and pass/fail; reproducible commit/profile. Linux host throughput-only, Renode no
+>   timing; 20% margin is engineering evidence not formal WCET/safety certification.
+

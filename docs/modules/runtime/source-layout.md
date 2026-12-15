@@ -226,6 +226,11 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D203 system-level acceptance: D196 on-target per-task worst-case measurements (`C_i`,
+  >=100 reps) remain input; add mandatory fixed-priority response-time analysis per core with
+  higher-priority interference, OS peer turn quantum, declared interrupt/short-section/
+  native-block blocking budgets and `R_i * 1.20 <= T_i` for every task (utilization sanity
+  only; unbounded native block not v2-fit); perf report/validator/tool/port inputs/tests owed.
 - D202 v2 error model: canonical 32-bit unsigned extended error code from one registry;
   low 8 bits = frozen one-byte `ctx->err` compatibility projection (v1 codes high-zero/
   unchanged); upper 24 bits = domain/class/severity/rule detail/reserved expansion;
