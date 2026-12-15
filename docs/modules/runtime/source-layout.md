@@ -32,7 +32,7 @@ include exactly this). Contents:
 - Image layout constants (12-byte header fields).
 - Version constant (`ODI_BC_VERSION`).
 - The struct declarations (D38; frozen per pointer width by D136: size 40 on 32-bit, 56 on 64-bit): `odi_vm_ctx` (frozen-layout ABI, append-only field
-  evolution), `odi_ts`, `odi_signal`, and the minimal fixed-width set with width
+  evolution; D145 appends one pointer to the host-owned controller control block), `odi_ts`, `odi_signal`, and the minimal fixed-width set with width
   assertions (the former types.h content folded in).
 - Error codes (R5, re-zoned after D30): a separate number space from opcodes —
   `0x81-0x8F` load errors (loader rejects, ctx never enters run state; one per

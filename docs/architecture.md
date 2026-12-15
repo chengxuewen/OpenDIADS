@@ -541,6 +541,10 @@ threads may all write it; every write and every snapshot copy takes the short cr
 readers see one consistent global order. The critical section covers only the ring operation, not
 a pass or a VM step.
 
+Controller-wide control state lives in one host-owned control block (D145): force-mark storage,
+the dropped-write count, the controller-wide stop request/flag and stop cause. Each program's
+context appends one pointer to it; every field in it follows the D143 field/access rule.
+
 ## 61499 execution model (D25)
 
 ECC is a compile target, not a core mechanism. The compiler lowers each FB's ECC into the
@@ -615,6 +619,7 @@ Nothing in this section is code yet.
 | **RULES THAT HOLD EVERYWHERE** | |
 | Where the scheduler lives | `src/task.c`, in the core, beside `sched.c`; never in a port (D76). It makes no OS call. On an OS port the OS scheduler chooses the preemption order while the task table supplies periods, priorities and the instruction bound (D135). The HOST reads what it needs for its duties through accessor functions the core supplies: the task count, each task's period, priority, instruction count and pause state, and the releases of a tick; a host never parses the image's task table and the core never calls back into a host (D131). |
 | Context layout | frozen per pointer width: 32-bit (40 bytes) and 64-bit (56 bytes) tables chosen by `target_pointer_width`; cross-width FFI is out of scope (D136) |
+| Control block | Controller-wide control state (host-owned force marks, force dropped-write count, controller-wide stop request/flag and cause) lives in one host-owned control block; each `odi_vm_ctx` appends one pointer to it; host accessors stay core functions (D131, D145) |
 | Shared signal | one writing CPU core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair. The runtime core itself holds no lock (D78, D99) |
 | Global variables | declared in a VARIABLE TABLE that is part of the image (format v2, with the task table). One row per global: name, type, signal index (the type code is one byte; the v2 list is BOOL, INT, DINT, REAL, TIME, one 4-byte slot each, D137). The loader checks it in one pass: a name once, an index to one variable, a supported type. So two programs that put different variables on one index are refused at load. The debugger reads names from it; the core never reads it and keeps addressing signals by index (D123). The SIGNAL array stays host-owned and outside the image (D33): the table names its slots The contract lists the variable-table load rules as owed with format v2 (D124) |
 | Types | image v2 supports five scalar types: BOOL, INT, DINT, REAL, TIME; one 1-byte type code per variable, one 4-byte slot each; no runtime type checking; LREAL, STRING, DATE/TOD/DT, bit strings, arrays, structures and enums are v3 (D137) |
@@ -748,10 +753,11 @@ Ruled but unbuilt, with the gap named:
   that port until a zeroing loop is written. (5) The simulator and the C core share no scheduling code and
   no test compares them on scheduling; owed with `task.c`. (6) Every multi-core ruling (D77, D78, D82,
   D99) is untestable until a multi-core target exists; registered, not actionable.
-- **Owed from the 2026-12-15 rulings (D129-D143).** Host accessors (D131); the shim clock unit
+- **Owed from the 2026-12-15 rulings (D129-D145).** Host accessors (D131); the shim clock unit
   change (D134); the two execution shapes in `src/task.c` (D135); the 32-bit `abi_frozen` table
   (D136); the v2 type list (D137); the boot image storage (D138); the host's bus-copy order
   (D139); an output image when a bus needs one (D140); `ODI_RING_BUS` (D141); the breakpoint
   resume flag (D142); the port synchronization seam and field table (D143); the shared-ring
-  serialization and concurrent test (D144). Each has a row in the phase-1 plan.
+  serialization and concurrent test (D144); the control block, its pointer append and accessor
+  functions (D145). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

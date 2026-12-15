@@ -65,6 +65,7 @@ offset  size  field
 | Context layout | frozen per pointer width: a 32-bit table (40 bytes) and a 64-bit table (56 bytes), chosen by `target_pointer_width`; cross-width FFI is out of scope (D38, D136) |
 | Thread synchronization | OS ports use the port seam: atomic word/barrier primitives plus a short critical section; control state and ring writes take the short critical section, one 32-bit signal slot takes the atomic word; the core calls no OS (D143) |
 | Diagnostic ring | One shared ring; every write and snapshot copy takes the port's short critical section (D143); the scheduler, host bus-fault writer and task threads may write; one global order (D144) |
+| Control block | One host-owned control block holds controller-wide force marks, force dropped-write count and stop request/flag/cause; each program context appends one pointer to it; host accessors remain core functions (D145) |
 | Variable types (v2 image) | five scalar types: BOOL, INT, DINT, REAL, TIME; one 1-byte type code, one 4-byte slot each (D137) |
 
 Register type is `i32` in Phase 1. `f32`/`f64` registers need a tagged or banked register
@@ -92,6 +93,9 @@ ring writes use the port's short critical section (D143). The observability ring
 ring: the scheduler, the host's bus-fault writer and task threads may write; every write and every
 snapshot takes the short critical section and shares one global order (D144, amending D35's
 single-writer sentence).
+Controller-wide control state (force marks, dropped-write count, stop request/flag/cause) lives
+in one host-owned control block referenced by one appended pointer in each program context; the
+host accessors of D131 stay core functions (D145).
 
 **Pass boundary (D32)**: at the start of every pass the host resets `pc=0`, `Z=0`,
 `halted=0`. Registers and the signal array persist across passes — re-initialisation is
