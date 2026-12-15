@@ -814,5 +814,6 @@ Ruled but unbuilt, with the gap named:
   refresh/stale rule (D155); the fixed-length versioned ring record v2 and overwrite-oldest
   newest-window retention (D156); the struct_size/abi_version header and bumped 48/64-byte context
   layout (D157); the categorized v2 load/API error-code zones (D158); the 65535-instruction
-  code-segment cap and overflow checks (D159). Each has a row in the phase-1 plan.
+  code-segment cap and overflow checks (D159); the v2 constant table, LOADK and register
+  compare for wide DINT/TIME constants (D160). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

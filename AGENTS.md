@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D160: v2 adds a read-only 32-bit constant table + load-constant-by-index instruction; wide DINT/TIME literals go through it; v1 stays i16-limited (2026-12-15)
 - D159: code segment capped at 65535 instructions (262140 code bytes); loader rejects larger and overflowing header arithmetic; pc u16/jump targets stay (2026-12-15)
 - D158: v2 load rules get dedicated categorized 8-bit error-code zones (0x90-0x9F task, 0xB0-0xBF variable/bus, 0xC0-0xCF ABI, 0xD0-0xEF reserve); existing v1/runtime codes unchanged (2026-12-15)
 - D157: every exported ABI struct starts with u32 struct_size + u32 abi_version; every entry API validates them and applies prefix compatibility; context layout bumped to 48/64 bytes (2026-12-15)
@@ -232,7 +233,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
-- 2026-12-15: D129-D159 — fourth panel + D143-D159 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap; three code defects open
+- 2026-12-15: D129-D160 — fourth panel + D143-D160 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constant table; three code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->
