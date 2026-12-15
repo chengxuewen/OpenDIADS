@@ -666,6 +666,7 @@ Nothing in this section is code yet.
 | Types | image v2 supports five scalar types: BOOL, INT, DINT, REAL, TIME; one 1-byte type code per variable, one 4-byte slot each; no runtime type checking; LREAL, STRING, DATE/TOD/DT, bit strings, arrays, structures and enums are v3 (D137) |
 | A forced signal | holds the value the host forced, until the host releases it. The host owns one force mark per signal; a program's write to a marked signal is dropped and counted, never a fault, and the core only reads the marks (D118). The audit of who forced what is still unbuilt (D100 item 5). A reload does not release a force (D126), and neither does a controller stop: the stop zeroes every signal without a mark and leaves a forced one at its forced value (D130) |
 | A bus fault | the PROTOCOL LAYER declares what its input slots hold (hold, zero or a configured substitute) and keeps one status/heartbeat slot so a program can see the fault; a new append-only ring kind `ODI_RING_BUS` (0x04) records bus/slave id and error code, written by the HOST; the ring's single writer is per source (D141) |
+| Bus status slots | Each bus persona declares its status layout: at least one bus status/heartbeat word per bus (u32 heartbeat increment per successful refresh + bus state bits), optional per-slave/group status words (bitmap/enum/error); host/protocol writes, program reads only; one central bus/device manifest allocates slot indices and the loader checks uniqueness, no overlap, range and direction; persona README declares refresh period, heartbeat encoding, stale threshold and fault/substitute values (D139, D141, D155) |
 | A native function block | has NO time bound (D114). The runtime neither measures nor interrupts one, so a block is admitted to a build by code review, and an outer watchdog is owed. On an OS port the OS may preempt a native block; the block is written to be safe when preempted, or the port raises the thread's priority around the call (D135) |
 Not measured, therefore not drawn: the quantum N (how many steps a task runs before a switch is
 allowed; the bare-metal knob only, D135), the stuck threshold (ten is the reference runtime's
@@ -808,5 +809,6 @@ Ruled but unbuilt, with the gap named:
   (D149); the event input-image boundary snapshot (D150); the controller-wide tick count in the
   control block (D151); per-task OS-port I/O semantics and the documented no-global-frame rule
   (D152); host I/O ordering and stop bus quiescence (D153); the odd/even sequence handshake for
-  multi-slot frames (D154). Each has a row in the phase-1 plan.
+  multi-slot frames (D154); the declared bus status slot layout, central slot manifest and
+  refresh/stale rule (D155). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D155: each bus persona declares its status/heartbeat slot layout; one central bus manifest allocates slots with load-time checks; persona declares refresh period/stale rule (2026-12-15)
 - D154: standard multi-slot frame handshake is an odd/even sequence slot (seqlock) ordered through the D143 port seam; single writer per frame, reader double-checks and retries (2026-12-15)
 - D153: host fixed I/O order each cycle (bus copy, force overlay, snapshot, tasks, output send) and at stop (quiesce bus input/egress, join, zero/hold, one final write) (2026-12-15)
 - D152: OS ports use per-task I/O semantics (each task snapshots inputs at release, writes live outputs); no default controller-wide input/output frame; coherence via D140 handshake (2026-12-15)
@@ -227,7 +228,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
-- 2026-12-15: D129-D154 — fourth panel + D143-D154 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/sequence handshake; three code defects open
+- 2026-12-15: D129-D155 — fourth panel + D143-D155 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/bus status; three code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->
