@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D169: v2 manifest declares optional per-signal safe values (default 0) and optional output readback slots; host applies safe values in D153 stop/boot order, port writes/reads, core safety-agnostic (2026-12-15)
 - D168: force marks/values are cleared by a power cycle/power loss; only a reload within the same power cycle keeps them (D126/D130 stand); no persistent force storage (2026-12-15)
 - D167: real hardware needs a signed boot container verified by the port/bootloader with hardware root of trust, anti-rollback and dual-slot fallback; boot failure stays stopped safe, no auto-retry, recorded (2026-12-15)
 - D166: v2 task table reserves multi-core contract and core-id field (one task bound to one core, one scheduler per core); implementation accepts core 0 only, nonzero rejected, future enablement keeps base layout (2026-12-15)
@@ -241,7 +242,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
-- 2026-12-15: D129-D168 — fourth panel + D143-D168 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME/REAL/capacities/extensions/warm-update/multi-core/boot trust/force persistence; three code defects open
+- 2026-12-15: D129-D169 — fourth panel + D143-D169 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME/REAL/capacities/extensions/warm-update/multi-core/boot/force/safe values; three code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->
