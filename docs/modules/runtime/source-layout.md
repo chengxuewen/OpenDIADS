@@ -272,6 +272,11 @@ ports only report releases (D149). The independent re-review's later rulings add
   per-task timers only report releases stamped with current tick, same-tick releases ordered by
   priority then task-table order; late/skip accounting per D84/D109/D116/D149; no tick field in
   ctx; field/accessor/release API and tests owed.
+- D181 TIME is unsigned 32-bit milliseconds (0..~49.7 days), LTIME unsigned 64-bit nanoseconds
+  (0..~584 years), matching CODESYS/TwinCAT; out-of-range literals compile errors; arithmetic
+  wraps modulo 2^32/2^64; timer thresholds use odi_u64 ceil helpers with tick_us nonzero and
+  fire first tick at/after preset never early; elapsed output low 32/64 bits; D161 signed
+  wording superseded; compiler/opcode/helper/tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit

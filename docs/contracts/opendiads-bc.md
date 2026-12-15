@@ -93,7 +93,7 @@ offset  size  field
 | Bus status slots | Persona declares layout: mandatory per-bus status/heartbeat word(s) (u32 heartbeat per successful refresh + bus state) plus optional per-slave/group words; host/protocol writes, program reads; central bus/device manifest allocates indices and loader checks uniqueness/no-overlap/range/direction; persona declares refresh period, heartbeat coding, stale threshold and fault/substitute values; detailed per-slave faults in ODI_RING_BUS (D155) |
 | Diagnostic ring record v2 | Fixed-length versioned record (~32 bytes): 64-bit sequence, task id, tick index, kind, error-domain/status, two 32-bit kind-specific payload words; overwrite-oldest; snapshot returns newest window chronological with truncation + overwrite-loss counts; readers/FFI/logs migrate by version (D156) |
 | OS priority mapping | Different IEC priorities: lossless strict order, one distinct OS level per IEC priority, no collapse, loader rejects unrepresentable image (D146). Equal IEC priorities: peers share one OS priority level and rotate by OS time slicing/round-robin with OS-defined order (D172, amending D146/D147 for OS ports); bare metal keeps cyclic task-table order at slice ends (D147); ports declare time-slice/peer support, and a port without shared-level time slicing supplies a declared equivalent turn mechanism or rejects equal-priority-peers images with a load error |
-| Variable types (v2 image) | BOOL, INT, DINT, REAL, TIME (one 1-byte type code each, one 4-byte slot each) plus LTIME (signed 64-bit nanoseconds, two adjacent 4-byte slots / 8-byte typed variable: low word then high word per D175); LTIME pair/range/alignment/overlap checked at load; 64-bit values are pure C89 two-word `odi_i64`/`odi_u64` with core helpers (D175); rest v3 (D137, D161) |
+| Variable types (v2 image) | BOOL, INT, DINT, REAL, TIME (one 1-byte type code each, one 4-byte slot each; TIME is unsigned 32-bit milliseconds 0..~49.7 days) plus LTIME (unsigned 64-bit nanoseconds 0..~584 years, two adjacent 4-byte slots / 8-byte typed variable: low word then high word per D175); literals out of range are compile errors; LTIME pair/range/alignment/overlap checked at load; 64-bit values are pure C89 two-word `odi_i64`/`odi_u64` with core helpers (D175); rest v3 (D137, D161 amended D181) |
 | REAL semantics (v2) | IEEE 754 binary32 bit pattern in one 4-byte slot/existing 32-bit register, no runtime tags/banks; typed opcodes explicit; +,-,*,/ round-to-nearest-even, NaN/Inf/div-zero per IEEE; comparisons IEEE ordered/unordered; INT/DINT/BOOL↔REAL explicit conversions, REAL→int nearest-even per IEC 60559, NaN/out-of-range raises ODI_BC_ERR_REAL_RANGE; C89 soft-float or port float path; REAL constants via D160 bits (D162) |
 | Capacity and RAM budget | v2 task/program/constant/variable count fields have defined widths (structural maxima); each port declares max tasks/programs/constants/ring capacity/signal limit and publishes a fixed+per-item RAM budget table (signals 1KB, control block, optional output image ~1KB, per-task ctx+stack+snapshot ~1KB, per-program ctx, ring capacity×32B); loader rejects over-port-capacity images with a D158 zone code; 256-signal cap stays v2 (D163) |
 | Format extension mechanism (v2) | Type-code byte partitions: 0x00-0x7F standard scalars (6 used), 0x80-0xEF future standard structured/extension types, 0xF0-0xFF vendor; image header extension-area descriptor (tag+offset+length or reserved field→table); extension records tagged/length-delimited, bounds/overlap/duplicate/unknown-tag checked by loader (D158 zone; unknown rejected never ignored); base variable rows stable, may reference extension descriptors; D30 opcode family segments reserve future typed/structured IDs; no extension required now (D164) |
@@ -183,16 +183,19 @@ them.
 **Amendment (D133, D151, D161, 2026-12-15)**: a timer's time is scheduler ticks, not the shim clock;
 there is one controller-wide tick count in the host-owned control block, advanced by the single
 host/port tick authority and read through the D143 seam by every task and program; no tick field
-is appended to `odi_vm_ctx`. TIME is the IEC signed 32-bit **millisecond** value (±24.8 days;
-`T#5s = 5000`; the earlier `5_000_000` microsecond example is superseded); a literal outside the
-32-bit millisecond range is a compile error and TIME arithmetic wraps as signed 32-bit two's
-complement. LTIME is a signed 64-bit **nanosecond** type (±292 years) added to v2 as two adjacent
-4-byte slots / an 8-byte typed variable, with two adjacent 32-bit constant-table entries or a
-defined 64-bit entry; v2 spec fixes alignment/order and loader checks. Tick length stays a declared
-whole-microsecond platform tick; TIME timers compare `ms × 1000 µs` against `elapsed_ticks × tick_us`
-(overflow-safe, first tick where elapsed >= preset, never early; resolution at most one tick);
-LTIME uses `ticks × tick_us × 1000 ns` under the same not-early rule; elapsed ticks written back
-to TIME truncate to milliseconds; no wall clock enters the core.
+is appended to `odi_vm_ctx`. TIME is the unsigned 32-bit **millisecond** duration (0..~49.71 days;
+`T#5s = 5000`; the earlier `5_000_000` microsecond example is superseded; D161 signed wording
+superseded by D181); a literal below 0 or above the type maximum is a compile error and TIME
+arithmetic wraps modulo 2^32. LTIME is an unsigned 64-bit **nanosecond** duration (0..~584.5
+years; D181) added to v2 as two adjacent 4-byte slots / an 8-byte typed variable, with two
+adjacent 32-bit constant-table entries or a defined 64-bit entry; v2 spec fixes alignment/order
+and loader checks. Tick length stays a declared whole-microsecond platform tick (`tick_us`
+non-zero); timer thresholds are computed with `odi_u64` helpers: TIME threshold
+`ceil((preset_ms * 1000) / tick_us)`, LTIME threshold `ceil(preset_ns / (tick_us * 1000))`; a
+ timer fires on the first tick where `elapsed_ticks >= threshold`, never early, resolution at most
+one tick (preset 0 fires on first evaluated tick); elapsed output conversion uses 64-bit helpers
+and keeps the low 32/64 bits of the exact conversion (wrap does not affect firing); no wall clock
+enters the core.
 
 **Ruled amendment, not implemented (D80, 2026-12-11)**: the runaway guarantee is moving from
 this time budget to an **instruction count supplied by the caller**; exceeding it sets the same
