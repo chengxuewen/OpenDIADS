@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D136: the frozen ctx layout is frozen per pointer width, two tables chosen by target_pointer_width; cross-width FFI out of scope (2026-12-15)
 - D135: OS ports run one OS thread per IEC task and the OS preempts; bare metal keeps the D93 step-boundary pointer switch; eleven rulings amended (2026-12-15)
 - D134: the shim clock's unit is the platform tick with a declared length, not microseconds; the core still reads no clock (2026-12-15)
 - D133: a timer's time is ticks; the scheduler keeps one tick count, never a wall-clock timestamp; the TIME conversion is a v2 spec item (2026-12-15)

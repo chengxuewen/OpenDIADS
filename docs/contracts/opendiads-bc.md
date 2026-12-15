@@ -89,7 +89,7 @@ resets above).
 
 **API face and ABI line (D38)**: `opendiads_bc.h` is the one include header — it owns the
 struct declarations (`odi_vm_ctx`, `odi_ts`, `odi_signal`, the fixed-width set). The ctx
-is a frozen-layout struct: the field list above is the ABI the debug primitives touch
+is a frozen-layout struct (frozen per pointer width: 32-bit and 64-bit tables, D136): the field list above is the ABI the debug primitives touch
 directly (FFI reads `ctx->pc` as an offset read). ABI evolution is append-only — new
 fields land at the tail, never reordered or removed; a reorder/removal requires a minted
 decision plus a mirror-version bump.
