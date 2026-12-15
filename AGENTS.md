@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D129: a paused task is never stuck; the stuck count runs only while a task is not paused and restarts at a resume (2026-12-15)
 - D128: the performance measurement waits for `src/task.c`; Renode does not emulate a target's speed and cannot supply it (2026-12-14)
 - D127: the bare-metal clock counts SysTick interrupts, never reads; the vector table is complete; a clock proof is gate leg 6 (2026-12-14)
 - D126: a reload keeps the force marks; a forced signal stays forced across a reload until the host releases it (2026-12-14)
