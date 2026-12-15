@@ -244,6 +244,11 @@ ports only report releases (D149). The independent re-review's later rulings add
   `hi`, 8 bytes, 4-byte alignment, low word first) with core helper operations; no long long,
   stdint or compiler extension in header/core; serialized values store low then high word;
   strict C89 gate unchanged; type/helper/bindings/layout tests are owed.
+- D176 D157's leading `struct_size`/`abi_version` header applies only to pointer-passed public ABI
+  structs (ctx, control block, public option/request structs) with an exact `(abi_version,
+  struct_size)` compatibility table; listed old pairs accepted, unlisted/unknown/newer/larger/
+  misaligned rejected; serialized/storage/embedded structures (`odi_ring_record`, `odi_ring`,
+  `odi_u64`/`odi_i64`) excluded and keep their own version/value rules (D156, D175).
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit

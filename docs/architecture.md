@@ -29,6 +29,9 @@
 > at release, host egress reads live outputs at tick end.
 > Revised 2026-12-15 for D175: 64-bit values are pure C89 two-word types (`odi_i64`/`odi_u64`,
 > two u32 fields lo/hi, 4-byte aligned) with core helper operations; no long long/stdint extension.
+> Revised 2026-12-15 for D176: D157's struct_size/abi_version header applies only to
+> pointer-passed public ABI structs via an exact (abi_version, struct_size) compatibility table;
+> serialized/embedded structures are excluded; larger/newer pairs are rejected.
 
 ## Overview
 
@@ -727,7 +730,7 @@ Nothing in this section is code yet.
 | Restart after a stop | the runtime never restarts itself. The controller stays stopped until the HOST reloads an image at an explicit request, which may come from a person or from the host's own policy; the runtime does not tell them apart. So whether a machine restarts by itself is a property of its host. A record that survives a power loss is owed with the first hardware port | D120 At power-up or reset the HOST loads the boot image (the last image loaded successfully) and starts it (D138); the storage is the port's, owed with the first real hardware port; D120 item 1 covers a stop within a power cycle |
 | **RULES THAT HOLD EVERYWHERE** | |
 | Where the scheduler lives | `src/task.c`, in the core, beside `sched.c`; never in a port (D76). It makes no OS call. On an OS port the OS scheduler chooses the preemption order while the task table supplies periods, priorities and the instruction bound (D135). The HOST reads what it needs for its duties through accessor functions the core supplies: the task count, each task's period, priority, instruction count and pause state, and the releases of a tick; a host never parses the image's task table and the core never calls back into a host (D131). |
-| Context layout | every exported ABI struct starts with `u32 struct_size`@0 + `u32 abi_version`@4 (caller-initialized, checked at every entry; older known size keeps prefix compatibility, unknown/too-small/too-large rejected); frozen per pointer width: 32-bit 48 bytes (signal@36, code@40, code_len@44) and 64-bit 64 bytes (signal@40, code@48, code_len@56), chosen by `target_pointer_width`; cross-width FFI out of scope (D38, D136, D157) |
+| Context layout | D157 header (`u32 struct_size`@0 + `u32 abi_version`@4) applies only to pointer-passed public ABI structs (ctx, control block, future public API option/request structs), with an exact `(abi_version, struct_size)` compatibility table: newer library accepts listed old pairs (known prefix, optional defaults, required-missing rejected), any unlisted/newer/larger/misaligned pair rejected with ABI error; serialized/storage/embedded structures (`odi_ring_record`, `odi_ring`, `odi_u64`/`odi_i64`) are excluded and keep their own format/value rules (D157, D176); frozen per pointer width: 32-bit 48 bytes (signal@36, code@40, code_len@44), 64-bit 64 bytes (signal@40, code@48, code_len@56), chosen by `target_pointer_width`; cross-width FFI out of scope (D38, D136, D157) |
 | Task counters | The core task layer owns all per-task counters (releases, busy skips, pause skips, stuck/no-progress, overrun/starvation, per-pass instruction count/dispatch mark); ports/hosts report releases and query through D131 core accessors; the host keeps tick scheduling and late-tick/skipped-tick counts (D149) |
 | Control block | Controller-wide control state (host-owned force marks, force dropped-write count, controller-wide stop request/flag and cause) lives in one host-owned control block; each `odi_vm_ctx` appends one pointer to it; host accessors stay core functions (D131, D145) |
 | Shared signal | one writing CPU core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair. The runtime core itself holds no lock (D78, D99) |
@@ -902,6 +905,13 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Exact ABI size/version table (D176, 2026-12-15).** D157's leading `struct_size`/`abi_version`
+  header is limited to pointer-passed public ABI structs (ctx, control block, public option/
+  request structs); each struct publishes an exact `(abi_version, struct_size)` table, newer
+  libraries accept listed older pairs, and unlisted/newer/larger/misaligned pairs are rejected
+  (no silent tail ignore). Serialized/storage/embedded structures (`odi_ring_record`, `odi_ring`,
+  `odi_u64`/`odi_i64`) are excluded and keep their own version/value rules (D156, D175).
+  Compatibility tables, validation helpers and per-pair layout tests are owed.
 - **C89 two-word 64-bit types (D175, 2026-12-15).** `odi_u64`/`odi_i64` are pure C89 two-word
 types (two `odi_u32` fields `lo` then `hi`, 8 bytes, 4-byte alignment, low word first) with core
 helper functions for arithmetic/compare/convert; no `long long`, `<stdint.h>` or compiler
