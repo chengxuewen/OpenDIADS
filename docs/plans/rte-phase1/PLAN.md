@@ -9,7 +9,7 @@
 | Field | Value |
 |---|---|
 | Deliverable | `OpenDIADS-RTE` Phase-1: bytecode contract + C89 VM + assembler + four golden frames |
-| Blocker | none; T3-T13 complete, the submodule is wired and pinned at 9848710 |
+| Blocker | none; T3-T13 complete, the submodule is wired and pinned at c9061c7 |
 | RTE repo state | P0-1..P0-5 landed (2ee52c3..c40601a); the D35 ring, the linux shim and host, the bare-metal port with the D127 clock and its gate leg 6 landed after; `bash check.sh` = ok=14 fail=0 bare |
 | C compiler | host `gcc`; the ARM cross toolchain and Renode come from `scripts/provision-cross.sh` (D68, D74) |
 | Rust side | landed through P1-9a (D54): bytecode, rte-sys, rte, st, sim, diag, cli, dap-adapter |
