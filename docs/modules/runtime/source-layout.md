@@ -374,6 +374,14 @@ ports only report releases (D149). The independent re-review's later rulings add
   task_period_time for EVERY task (>=20% floor, failure = D104 false); Linux host throughput
   only, Renode no timing, no DWT -> port counter or no v2 claim; 20% engineering margin not
   formal WCET; tests/perf schema/validator/profiles/matrix/harness owed.
+- D197 every cold/reset path (power-on/loss, external/hardware, watchdog, software, brown-out,
+  restart) clears force via D190 control-block reset (retained/battery/NOV-RAM residue zeroed);
+  only explicit same-power-cycle reload keeps force/tick; control block/D190 accessors expose
+  port/init reset_cause + boot_token/epoch (unchanged reload, changed reset; unknown/mismatch
+  conservative clear); host/tool compares token/cause/actual force mask on start/reconnect/
+  query, clears cached force UI/lists, requires explicit reapply via D191 gateway/audit, never
+  auto-replays; audit records reset clear/explicit reapply; fields/API/port sources/host
+  integrations/tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
