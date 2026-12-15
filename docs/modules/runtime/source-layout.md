@@ -226,6 +226,15 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D208 warm-update layout/resources/epoch/rollback: layout-compatible only (topology
+  changes reject -> stop+full reload); preallocated reusable task/thread resources (no
+  alloc/creation after quiesce); D192 warm-update peak RAM (old+new images/tables +
+  preserve/staging/validation buffers, stacks/threads not doubled) and old pinned
+  read-only through D205 trial; staged failures (prepare fail old untouched; quiesce/join
+  timeout D148/D179 stop-safe not abort-to-old; post-swap fault D94; explicit rollback is
+  controlled switch not snapshot rewind preserving current signals/force/tick, resetting
+  internals/counters/events); add image/version epoch field in D190/D200 layout updated
+  same critical section as swap/rollback for mixed-view/stale-capability checks.
 - D207 audit channels: privileged audit synchronous durable append-only tamper-evident
   fail-closed before effect/completion (D206 ordering reference); never dropped/overwritten;
   hash chain/WORM/external anchor/read-only auditor access; time+tick; allowed/denied/no

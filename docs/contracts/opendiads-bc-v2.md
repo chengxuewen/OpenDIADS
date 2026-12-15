@@ -162,3 +162,41 @@
 >   failures map to D202 codes. This supersedes the privileged-audit/async-fsync parts of
 >   the ported audit-logging design while keeping its generic diagnostic-logging ideas as
 >   reference input; schema/backend/anchor/retention/tests owed.
+>
+> ## Warm-update layout, resources and rollback (D208, normative direction; tables/tests owed)
+>
+> - Warm update only for layout-compatible images: same task count/IDs/periods/priorities/
+>   core-ids, same program count/list and task-program binding, same ctx/stack slot and
+>   task-state layout, same variable table names/types/slot layout, same signal array shape/
+>   type/LTIME pair layout, compatible D193/D204 bus slot/direction table; code/constants/
+>   TLV extensions/layout-conforming safe-value/readback declarations/signed manifest/image
+>   and security versions may change. Incompatible topology/layout rejects prepare with
+>   D202 canonical error and falls back to stop+full reload (D165/D199).
+> - Resource ownership: all buffers caller/host-owned (D198), core no alloc/free/copy;
+>   task slots/ctx/task state/counters/event latches/register blocks/OS stacks/TCBs/TLS/FPU
+>   contexts preallocated for strict layout and retained/reused across warm update; no task/
+>   thread/stack/priority creation/deletion/allocation after commit quiesce begins (OS port
+>   join/recreate resources preallocated during prepare; prepare failure old untouched).
+>   D192 RAM budget/deployment validator adds warm-update peak: old image+tables + new
+>   image+tables + preserve/staging/validation buffers + declared port overhead (task
+>   stacks/threads not doubled because layout compatible); over-budget rejects. Old image/
+>   tables pinned read-only by host through D205 trial/rollback decision; reclaimed only on
+>   explicit trial end/cleanup/re-sign; core never frees them implicitly.
+> - Failure/timeout: prepare/validation/auth/signature/layout/budget failure or abort before
+>   commit quiesce -> old image/state continues untouched, discard shadow; commit quiesce/
+>   join deadline timeout -> D148/D179 stop-safe (controller stops, no host safe-value/zero
+>   fill, no final port write/readback, port/hardware watchdog owns outputs, memory/control
+>   block/stacks held until reset; not abort-to-old; old does not resume; failure/timeout
+>   recorded/audited; no mixed state); successful swap -> new image next tick, old image/
+>   tables pinned read-only, new-image fault D94 stop no auto rollback; explicit rollback
+>   (D205 trial window or authorized re-signed higher-security version) is another validated/
+>   fenced/audited whole-controller switch, NOT snapshot rewind: signals/force/tick/control
+>   fields/declared retained slots keep current values, task/program internals/counters/
+>   event latches reset per D111/D194/D199 (prior side effects remain); obeys D204/D205/
+>   D206/D148/D179; no auto rollback.
+> - Add explicit image/version epoch field to D190 control block/D200 runtime layout (exact
+>   type/offset/API in D171/v2 layout table), updated in the same short seam critical section
+>   as successful swap/rollback; host/port/tools/readers compare it (with D204 manifest hash,
+>   D205 trial state, D206 prepared capability/old-image fencing) to detect mixed views/stale
+>   capabilities. Task/thread park/reuse and preallocated join/recreate protocol, layout
+>   compatibility table, peak RAM formula, epoch/API and full test matrix owed.
