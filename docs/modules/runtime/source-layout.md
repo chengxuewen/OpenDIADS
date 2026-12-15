@@ -282,6 +282,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   D169 safe value/readback for LTIME are mandatory 8-byte lo/hi pairs (default {0,0}), single
   4-byte entries rejected by loader; slot layout stays two 4-byte slots (no guard slot);
   manifest/loader/helper/tests owed.
+- D183 REAL binary32 uses fixed round-to-nearest-even, no traps/exception flags, subnormals and
+  signed zeros, canonical qNaN 0x7FC00000 for arithmetic NaN results, bit-preserving copies,
+  IEEE ordered/Nan comparisons and IEC 60559 conversions with ODI_BC_ERR_REAL_RANGE on
+  NaN/out-of-range; explicit typed opcodes in D30 0xC0-0xDF; pure C89 soft-float reference
+  normative; hardware FPU ports only if bit-identical, nearest-even/no FTZ/no FMA, per-task FPU
+  context save/restore; host-float flags disable fast-math/contraction; opcodes/tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit

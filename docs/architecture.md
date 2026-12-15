@@ -49,6 +49,9 @@
 > Revised 2026-12-15 for D182: shared LTIME values are read/written as two-slot pairs under the
 > D143/D173 short critical section; D169 safe values and readback for LTIME are 8-byte lo/hi pairs
 > validated by the loader.
+> Revised 2026-12-15 for D183: REAL uses fixed IEEE 754 binary32 semantics (round-to-nearest-even,
+> no traps, canonical qNaN, explicit typed opcodes) with a pure C89 soft-float reference; hardware
+> FPU ports must be bit-identical and save/restore context.
 
 ## Overview
 
@@ -793,7 +796,7 @@ Nothing in this section is code yet.
 | Control block | Controller-wide control state (host-owned force marks, force dropped-write count, controller-wide stop request/flag and cause) lives in one host-owned control block; each `odi_vm_ctx` appends one pointer to it; host accessors stay core functions (D131, D145) |
 | Shared signal | one writing CPU core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair. The runtime core itself holds no lock (D78, D99) |
 | Global variables | declared in a VARIABLE TABLE that is part of the image (format v2, with the task table). One row per global: name, type, signal index (the type code is one byte; the v2 list is BOOL, INT, DINT, REAL, TIME one 4-byte slot each plus LTIME two adjacent 4-byte slots/8-byte variable, D137 amended D161). The loader checks it in one pass: a name once, an index to one variable, a supported type. So two programs that put different variables on one index are refused at load. The debugger reads names from it; the core never reads it and keeps addressing signals by index (D123). The SIGNAL array stays host-owned and outside the image (D33): the table names its slots The contract lists the variable-table load rules as owed with format v2 (D124) |
-| Types | image v2 supports BOOL, INT, DINT, REAL, TIME (one 1-byte type code, one 4-byte slot each; TIME is unsigned 32-bit milliseconds) plus LTIME (unsigned 64-bit nanoseconds, two adjacent 4-byte slots/8-byte typed variable; pair/range/overlap load-checked; shared LTIME signal accesses copy both words under the short critical section D182) (D137, D161 amended D181, D182); 64-bit values (LTIME, ring sequence, wide constants) are pure C89 two-word `odi_i64`/`odi_u64` types (two u32 fields lo/hi, low word first, 4-byte aligned, core helper operations; D175); no runtime type checking; REAL is IEEE 754 binary32 in its 4-byte slot/32-bit register with explicit typed opcodes, IEEE NaN/Inf/rounding and IEC 60559 conversion rules, no bank/tag (D162); LREAL, STRING, DATE/TOD/DT, bit strings, arrays, structures and enums are v3 |
+| Types | image v2 supports BOOL, INT, DINT, REAL, TIME (one 1-byte type code, one 4-byte slot each; TIME is unsigned 32-bit milliseconds) plus LTIME (unsigned 64-bit nanoseconds, two adjacent 4-byte slots/8-byte typed variable; pair/range/overlap load-checked; shared LTIME signal accesses copy both words under the short critical section D182) (D137, D161 amended D181, D182); 64-bit values (LTIME, ring sequence, wide constants) are pure C89 two-word `odi_i64`/`odi_u64` types (two u32 fields lo/hi, low word first, 4-byte aligned, core helper operations; D175); no runtime type checking; REAL is IEEE 754 binary32 in its 4-byte slot/32-bit register with explicit typed opcodes, fixed round-to-nearest-even, no traps, canonical qNaN `0x7FC00000`, subnormals/signed zeros per IEEE, IEEE ordered/unordered comparisons and IEC 60559 conversions with `ODI_BC_ERR_REAL_RANGE` on NaN/out-of-range, no bank/tag; core pure C89 soft-float reference, hardware FPU ports must be bit-identical and save/restore FPU context (D162, D183); LREAL, STRING, DATE/TOD/DT, bit strings, arrays, structures and enums are v3 |
 | Capacity and RAM budget | v2 image counts have defined field widths (structural maxima); each port declares its actual capacity (max tasks, programs per task, constants, ring capacity, signal limit) and publishes a fixed+per-item RAM budget table (signal array 1KB, control block, optional output image ~1KB, per task ctx+stack+snapshot ~1KB, per program ctx, ring capacity×32B); loader rejects images over port capacity with a D158 zone code; 256-signal cap stays for v2; 20KB board count recomputed from the table (D163) |
 | Format extension mechanism | v2 reserves forward-compatible extension space: type-code partitions (0x00-0x7F scalars, 0x80-0xEF future structured types, 0xF0-0xFF vendor), an image-header extension-area descriptor (tag/offset/length or reserved field→table), tagged/length-delimited extension records validated by loader (D158 zone; unknown tag/type rejected, never ignored/reinterpreted), stable base variable rows that may reference extension type descriptors, and reserved D30 opcode family IDs for future typed/structured ops; no extension is required now (D164) |
 | Boot integrity / secure boot | Real hardware boots only a signed boot container (image + version/anti-rollback counter + signature) verified by the port/bootloader with a hardware root of trust (OTP/secure element/TPM public-key hash); updates authenticate/verify before applying, write inactive slot and switch after success with A/B last-good fallback; verification/load failure stays STOPPED in port safe state, no auto-retry, failure recorded, explicit recovery only; FNV remains accidental-corruption only, core does no crypto/OS; explicit unsigned non-production simulation mode (D100, D138, D167) |
@@ -963,6 +966,15 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Fixed REAL semantics and soft-float reference (D183, 2026-12-15).** REAL binary32 operations
+  use fixed round-to-nearest-even, no traps/exception flags, subnormals and signed zeros per
+  IEEE, canonical qNaN `0x7FC00000` for arithmetic NaN results, bit-preserving copies, IEEE
+  ordered/non-NE comparisons and IEC 60559 conversions with `ODI_BC_ERR_REAL_RANGE` (0xA5) for
+  NaN/out-of-range REAL->int; REAL division by zero yields IEEE Inf/NaN (integer DIV fault
+  unchanged). Explicit typed opcodes in D30 0xC0-0xDF segment; pure C89 integer-soft-float core
+  reference; hardware FPU ports must be bit-identical, round-nearest-even/no-FTZ/no-FMA,
+  save/restore state per task; compiler flags forbid fast-math/contraction; opcodes/encoder/
+  test vectors/FPU conformance are owed.
 - **Shared LTIME pair access and 8-byte safe values (D182, 2026-12-15).** Every shared LTIME
   signal read/write (VM opcodes, snapshot, force, normal-stop safe value, readback, debugger)
   copies/writes both 32-bit words under the D143/D173 short critical section; task-local LTIME is
