@@ -81,6 +81,7 @@ offset  size  field
 | Diagnostic ring record v2 | Fixed-length versioned record (~32 bytes): 64-bit sequence, task id, tick index, kind, error-domain/status, two 32-bit kind-specific payload words; overwrite-oldest; snapshot returns newest window chronological with truncation + overwrite-loss counts; readers/FFI/logs migrate by version (D156) |
 | OS priority mapping | Different IEC priorities: lossless strict order, no collapse, loader rejects unrepresentable image (D146). Equal IEC priorities: peers rotate in cyclic task-table order at slice boundaries (D147) |
 | Variable types (v2 image) | BOOL, INT, DINT, REAL, TIME (one 1-byte type code each, one 4-byte slot each) plus LTIME (signed 64-bit nanoseconds, two adjacent 4-byte slots / 8-byte typed variable); LTIME pair/range/alignment/overlap checked at load; rest v3 (D137, D161) |
+| REAL semantics (v2) | IEEE 754 binary32 bit pattern in one 4-byte slot/existing 32-bit register, no runtime tags/banks; typed opcodes explicit; +,-,*,/ round-to-nearest-even, NaN/Inf/div-zero per IEEE; comparisons IEEE ordered/unordered; INT/DINT/BOOL↔REAL explicit conversions, REAL→int nearest-even per IEC 60559, NaN/out-of-range raises ODI_BC_ERR_REAL_RANGE; C89 soft-float or port float path; REAL constants via D160 bits (D162) |
 
 Register type is `i32` in Phase 1. `f32`/`f64` registers need a tagged or banked register
 file and are Phase 2.
@@ -277,6 +278,7 @@ Error codes (D47; the normative table — previously a design-doc copy):
 | 0xA2 | `ODI_BC_ERR_WATCHDOG` | runtime fault: single-pass watchdog timeout (D27) |
 | 0xA3 | `ODI_BC_ERR_OP_UNKNOWN` | runtime fault: unknown opcode at execution |
 | 0xA4 | `ODI_BC_ERR_BP_FULL` | host debug API: a 9th breakpoint write is an explicit error, never a silent ignore (D36) |
+| 0xA5 | `ODI_BC_ERR_REAL_RANGE` | v2 runtime fault: REAL→integer conversion with NaN/out-of-range result (D162) |
 
 Numeric note: these values sit numerically inside D30's v2 opcode segments — the
 separation is C-type-level (distinct enums, distinct operand shapes), not numeric.

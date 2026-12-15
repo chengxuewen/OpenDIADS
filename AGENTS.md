@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D162: v2 REAL is IEEE 754 binary32 in the existing 4-byte slot/32-bit register with explicit typed opcodes; IEEE arithmetic/NaN/Inf/compare and IEC 60559 conversions (2026-12-15)
 - D161: TIME is IEC signed 32-bit milliseconds (±24.8 days); v2 also admits 64-bit LTIME nanoseconds (two adjacent 4-byte slots/8-byte type), amending D137's five-type single-slot list (2026-12-15)
 - D160: v2 adds a read-only 32-bit constant table + load-constant-by-index instruction; wide DINT/TIME literals go through it; v1 stays i16-limited (2026-12-15)
 - D159: code segment capped at 65535 instructions (262140 code bytes); loader rejects larger and overflowing header arithmetic; pc u16/jump targets stay (2026-12-15)
@@ -234,7 +235,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
-- 2026-12-15: D129-D161 — fourth panel + D143-D161 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME; three code defects open
+- 2026-12-15: D129-D162 — fourth panel + D143-D162 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME/REAL; three code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->
