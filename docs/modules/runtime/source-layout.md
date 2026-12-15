@@ -249,6 +249,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   struct_size)` compatibility table; listed old pairs accepted, unlisted/unknown/newer/larger/
   misaligned rejected; serialized/storage/embedded structures (`odi_ring_record`, `odi_ring`,
   `odi_u64`/`odi_i64`) excluded and keep their own version/value rules (D156, D175).
+- D177 control state uses a per-task packed atomic control/status word and a controller atomic
+  stop/request word in the control block; each step does atomic loads with no lock, short
+  critical sections only for multi-field transitions (fault latch, stop cause, breakpoint table,
+  accessors, counters, ring); detail writes precede status bit with release/acquire ordering; the
+  per-task control word is a new exact ABI layout pair (D176); field table/tests/overhead
+  measurement are owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit

@@ -32,6 +32,9 @@
 > Revised 2026-12-15 for D176: D157's struct_size/abi_version header applies only to
 > pointer-passed public ABI structs via an exact (abi_version, struct_size) compatibility table;
 > serialized/embedded structures are excluded; larger/newer pairs are rejected.
+> Revised 2026-12-15 for D177: task/controller control state uses packed atomic control/stop
+> words for per-step fast checks plus short critical sections for multi-field transitions;
+> no per-step lock; critical sections never span a VM step or pass.
 
 ## Overview
 
@@ -596,9 +599,11 @@ The port is an include shim, never a core fork (the QP/C lesson, qpc.md section 
 The OS-port shape needs a cross-thread rule: C89 has no threads and no memory model, so a plain
 read or write of a shared field is undefined behavior. The port seam therefore supplies two
 primitives: an atomic word load/store (with any needed read-modify-write) and a memory barrier,
-plus entry and exit of a short critical section. Control state (pause, the controller-wide stop
-flag, the error/halted latch, host accessors, task accounting) and ring writes take the short
-critical section; a single 32-bit signal slot uses the atomic word primitive (D140). The core
+plus entry and exit of a short critical section. D177 splits control state: per-task and
+controller atomic control/stop words (32-bit, via `opendiads_sync.h`) give the per-step fast path
+one atomic load per word with no lock; multi-field transitions, fault latch publication, host
+accessors, task accounting and ring writes take the short critical section; a single 32-bit
+signal slot uses the atomic word primitive (D140). The core
 stays freestanding C89 and never calls an OS; a critical section never spans a pass or a VM step.
 D173 fixes the seam shape: the core-port header is `opendiads_sync.h`, supplied by the port and
 included/called only by the core; it exposes a 32-bit atomic load/store (plus any needed atomic
@@ -610,6 +615,19 @@ critical section never spans a pass or a VM step (D143 stands). Bare metal maps 
 volatile/compiler barriers and an interrupt mask; an OS port maps it to its native critical
 section/atomic API. The seam header, field table, port mappings and fake-seam test double are
 owed with `src/task.c`.
+
+Control-state synchronization (D177): each task has a packed 32-bit atomic control/status word
+(pause request, halted, fault-latched, breakpoint hit/resume-skip; exact bits and ownership in
+the D173 field table), and the controller stop/request word is a 32-bit atomic word in the D145
+control block owned by the host/port tick authority. Before each VM instruction/task step the
+task performs atomic loads of its own control word and the controller stop word; if none needs
+action it executes without a lock. If a relevant bit is set, it enters the short critical
+section once to snapshot consistent state/cause/err, decides pause/stop/route, and exits before
+executing or stopping. Multi-field transitions (fault publication, stop cause, breakpoint table,
+counter/accessor reads) use the short critical section; detail is written before the status bit
+with a release barrier and read after the bit with an acquire barrier. The per-task control word
+is a new exact ABI layout pair (D176); existing v1 pairs stay unchanged. Per-step atomic-read
+overhead is included in D170 measurement.
 
 One shared diagnostic ring (D144): the scheduler, the host bus-fault writer (D141) and task
 threads may all write it; every write and every snapshot copy takes the short critical section, so
@@ -905,6 +923,12 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Control-state atomic words and fast-path step checks (D177, 2026-12-15).** Per-task packed
+  atomic control/status word plus controller atomic stop word in the D145 control block; per-step
+  atomic loads with no lock, short critical section only for multi-field transitions/fault
+  latch/breakpoint table/accessors; release/acquire publication order; new exact ABI layout pair
+  under D176; field table, call-site changes, fake-seam and OS-fixture tests and D170 overhead
+  measurement are owed.
 - **Exact ABI size/version table (D176, 2026-12-15).** D157's leading `struct_size`/`abi_version`
   header is limited to pointer-passed public ABI structs (ctx, control block, public option/
   request structs); each struct publishes an exact `(abi_version, struct_size)` table, newer
