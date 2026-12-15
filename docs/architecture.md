@@ -586,10 +586,26 @@ fixed-length versioned ring record v2 (~32 bytes) with overwrite-oldest newest-w
 constant table and LOADK for wide constants (D160); TIME as IEC 32-bit ms plus v2 64-bit LTIME ns
 (D161); IEEE 754 binary32 REAL with explicit typed conversions (D162); per-port capacities and
 published RAM budget tables (D163); v2 extensible type/extension mechanism (D164); host-
-orchestrated warm-update hooks only (D165); reserved multi-core core-id contract with core-0-only
-validation (D166); signed boot container/anti-rollback/dual-slot fallback and boot-failure safe
-state (D167); force cleared on power cycle (D168); per-signal safe values and output readback
-(D169); on-target worst-case measurement as D104 evidence (D170).
+orchestrated warm-update hooks (D165), defined by D199; reserved multi-core core-id contract
+with core-0-only validation (D166); signed boot container/anti-rollback/dual-slot fallback and
+boot-failure safe state (D167); force cleared on cold/reset paths with boot-token detection
+(D168, D197); per-signal safe values and output readback (D169); on-target worst-case
+measurement as D104 evidence (D170).
+
+Amended 2026-12-15 by the second independent review's adjudications (D171-D199): authority-chain
+alignment first (D171); OS-peer time slicing (D172); dedicated sync seam (D173); tick-boundary
+host I/O cycle (D174); pure C89 two-word 64-bit types (D175); exact ABI size/version table
+(D176); atomic control words plus short critical sections (D177); core force filter (D178);
+join-timeout watchdog handoff (D179); 64-bit tick count (D180); unsigned TIME/LTIME (D181);
+LTIME pair access and safe pairs (D182); fixed IEEE binary32 REAL and soft-float reference
+(D183); whole-image checksum and constant table (D184); completed seqlock protocol (D185);
+ring v2 self-describing record (D186); complete error-code identifiers (D187); strict TLV
+extensions (D188); trusted safe-value/readback timing (D189); control-block accessor API
+(D190); security gateway and audit boundary (D191); runtime caps and RAM budget (D192); bus
+manifest and slot/direction table (D193); event latch and coalescing (D194); saturating
+counters and release-report API (D195); WCET acceptance profile and 20% margin (D196); all
+cold/reset paths clear force with reset cause and boot token (D197); read-only ctx view and
+caller ownership (D198); whole-controller tick-boundary atomic warm update (D199).
 
 ### Three scheduling models, and which one is ours
 
@@ -1256,7 +1272,7 @@ refresh declarations and fake-tick/OS-fixture tests are owed.
   declare their time-slicing configuration/peer support, and a port without shared-level time
   slicing supplies a declared equivalent turn mechanism or rejects equal-priority-peers images
   with a load error; OS-fixture fairness/no-false-stuck tests are owed.
-- **Authority-chain alignment (D171, 2026-12-15).** Before any D143-D170 implementation slice
+- **Authority-chain alignment (D171, 2026-12-15).** Before any D143-D199 implementation slice
   lands, one minimal alignment updates the settled ABI pieces (leading `struct_size`/`abi_version`,
   48/64-byte `ctx` layout, existing error codes/zones, 32/64-bit layout assertions, regenerated
   bindings and vendored copy/pin chain) and clears stale normative sentences already settled by
