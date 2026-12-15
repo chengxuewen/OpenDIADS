@@ -346,6 +346,14 @@ ports only report releases (D149). The independent re-review's later rulings add
   control block ~1KB+, output image, signal/constant/extension/ring32B); host/deploy computes
   fixed+per-item from platform.yaml and rejects over-budget separately; field/API/bindings/
   per-port tables/tests owed.
+- D193 bus/device manifest is versioned host/deployment config (not image) validated by host
+  validator emitting compact D176 slot/direction table passed to v2 load; host checks
+  uniqueness/overlap/range/direction/image tags/D192 caps/LTIME2/D189 readback/non-forceable;
+  core never parses YAML, mechanically checks table and rejects program writes to read-only
+  status slots (D187); host/protocol sole writer, refresh in bus copy before tick snapshot;
+  heartbeat u32 mod-wrap via change/modulo-delta, first refresh stale, stale threshold in
+  controller ticks sets stale/fault/substitute + ring BUS; schema/validator/table/helper/tests
+  owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
