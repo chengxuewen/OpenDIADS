@@ -25,7 +25,7 @@ description: "裁决逐项过 -- one-at-a-time adjudication protocol. Use when t
    - **Impact**: what changes for code / docs / users if chosen
    - **Recommendation**: an explicit stand + one-line reason; if there is no room for debate, say "no-contest"
 4. **Plain language**: no jargon pileup; every paragraph must survive being read aloud to a colleague outside the CMake/compiler domain. Analogies allowed, jargon stacking forbidden.
-5. **Three standard follow-ups are part of the protocol, not scope creep**: when the user asks "说人话" <!-- c1:allow:trigger --> / "in plain language", re-present THE SAME adjudication with analogies, no new options; the community-comparison and long-term lenses are no longer follow-ups but ALWAYS-ON content (see the decision-lenses skill: every adjudication carries community practice with an evidence-caliber column, the long-term account, and the explicit stand by default); when the user asks for the long-term account ("长远考虑", "最合理优雅方案?") <!-- c1:allow:trigger -->, that phrase now deepens the always-on lens rather than adding it. Each follow-up is one message, still one adjudication.
+5. **Three standard follow-ups are part of the protocol, not scope creep**: when the user asks "说人话" <!-- c1:allow:trigger --> / "in plain language", re-present THE SAME adjudication with analogies, no new options; the community-comparison and long-term lenses are no longer follow-ups but ALWAYS-ON content (see the decision-lenses skill: every adjudication carries community practice with an evidence-caliber column (live web research is mandatory whenever web search is available, per decision-lenses), the long-term account, and the explicit stand by default); when the user asks for the long-term account ("长远考虑", "最合理优雅方案?") <!-- c1:allow:trigger -->, that phrase now deepens the always-on lens rather than adding it. Each follow-up is one message, still one adjudication.
 7. **The recyclability follow-up closes the loop honestly**: when the user asks "还有其他可裁决吗" / "any other adjudicable items?", screen the remaining candidate set for real discretion -- present any genuinely missed items as new adjudications, fix no-contest leftovers immediately, confirm deferred items with their unlock conditions, and say plainly when the queue is exhausted. Inventing items to keep the protocol alive is forbidden. # c1:allow:trigger
 6. **A ruling can be challenged and amended without restarting**: the user rejecting the recommendation or proposing amendments ("A, 但是...") <!-- c1:allow:trigger --> is a sub-evaluation of the SAME adjudication -- integrate the amendment, rename the option (A-prime, A-double-prime) rather than silently re-labeling, and re-present the amended option once. When a presented argument is factually wrong (a claimed consumer turns out not to exist), say so plainly and correct the record before re-ruling -- sunk-cost arguments from the presenter are not evidence.
 
@@ -47,7 +47,7 @@ description: "裁决逐项过 -- one-at-a-time adjudication protocol. Use when t
 ...
 
 ## Sources
-- <official docs / repo anchor file:line / verified asset>
+- <official docs / repo anchor file:line / live-web URL+date+snippet-vs-page / verified asset>
 
 ## Impact
 <concrete changes per party if chosen>
@@ -68,7 +68,7 @@ Reply: Adjudication N -- A / B / C (or state your own take)
 
 1. **Mint or note**: after each A/B/C verdict, decide explicitly whether it mints a D-entry (new architecture principle, spec patch, or override of a prior ruling) or lands as a document annotation only (mechanical application of already-minted rulings). Say which. Spec-level semantic patches to a frozen contract surface always mint.
 2. **Sync chain**: every minted ruling lands in the same exchange: decisions.md entry -> digest/status sync -> all affected docs -> gate green. A ruling that stays unlanded is a hole, not a decision.
-3. **Evidence caliber is declared**: every community comparison carries provenance -- in-repo first-hand (`docs/reference/...`) vs model knowledge; when web search is unavailable, say so once per session and keep the caliber column honest.
+3. **Evidence caliber is declared**: every community comparison carries provenance -- in-repo first-hand (`docs/reference/...`), live-web first-hand (URL + date + snippet-vs-full-page), or model knowledge. Live web research is mandatory for the community lens whenever web search is available; model knowledge is only the fallback when search is actually unavailable, disclosed once per session and labelled per row.
 4. **Commit batch**: uncommitted rulings accumulate in one tree; commit per coherent batch (C3 one-fact-per-commit) at natural boundaries, not after every verdict.
 
 ## Closure Protocol
@@ -98,6 +98,6 @@ After all adjudications are walked:
 | Follow-up questions treated as new adjudications or scope creep | Rule 5: same adjudication re-presented with the requested depth |
 | User amendments ("A, but...") silently relabeled as a fresh A | Rule 6: rename A-prime, integrate the amendment, re-present once |
 | Inflating the queue with fake choices to keep the session alive | Queue discipline 2: honest screen -- no-discretion items get fixed, deferred items get registered, real items get adjudicated; say when the queue is empty |
-| Community tables citing from memory without a caliber column | Landing discipline 3: first-hand vs model knowledge, disclosed per session |
+| Community tables skipping available web search or citing from memory without a caliber column | Landing discipline 3: run live web research when available; row cites URL/date/snippet-vs-page; model knowledge only if search unavailable |
 | Renumbering rulings that leave old literals half-swept | Queue discipline 3: ripple sweep of every consumer in the same change |
 | Rulings left unlanded ("we will write it down later") | Landing discipline 2: mint-or-note decision said aloud, sync chain green in the same exchange |

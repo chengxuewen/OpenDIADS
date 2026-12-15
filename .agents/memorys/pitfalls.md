@@ -223,3 +223,10 @@
   hook because a body line ran past 72 characters. Fix: measure the message before committing, with
   `printf '%s\n' "$msg" | bash scripts/check-commit-shape.sh`, or a length check in the script
   that writes the message.
+## PIT-15: community-practice lens skipped live web research when search was available (2026-12-15)
+
+- **Symptom**: two consecutive adjudications (D173 and the pending OS-port cycle adjudication) presented community-practice tables sourced from model knowledge and in-repo records while web search was available; the user challenged the missing online investigation.
+- **Root cause**: the lens wording only required disclosing "online verification was not run", so disclosure was treated as compliance and the search was skipped for RTOS/PLC behavior assumed to be common knowledge.
+- **Solution**: `decision-lenses` now makes live web research mandatory for the community lens whenever web search is available (URL + date + snippet-vs-full-page recorded per row); model knowledge is allowed only when search is actually unavailable and disclosed once per session. `adjudication-walkthrough` landing discipline 3 and its anti-pattern table carry the same rule.
+- **Verification**: `grep -nE "live web|live-web" .agents/skills/decision-lenses/SKILL.md .agents/skills/adjudication-walkthrough/SKILL.md` and `python3 scripts/agents/skills-links.py check`.
+- **Forbidden**: offering a community-practice table based only on model memory while web search is available, or treating a disclosure sentence as a substitute for running the search.
