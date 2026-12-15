@@ -301,3 +301,40 @@ MC/DC) + the licensing question handed to the P2-opening adjudication (D52).
   for a stop with no fault. A stuck stop or a host-requested stop has no `ODI_BC_ERR_*` code to
   record, and the ring's only fault kind is `ODI_RING_FAULT`. A new kind is owed with the task id
   above; the kind list is append-only, so it costs no format change.
+
+## Independent re-review adjudications (2026-12-15, user-adjudicated one by one)
+
+The independent 16-lens review's 28 adjudications, in order (all landed in `.agents/memorys/decisions.md`; `decision lense`/community comparisons were web-verified where available):
+
+| # | Decision | Outcome |
+|---|---|---|
+| 1 | D143 | OS-port sync seam: port-provided atomic word/barrier primitives plus short critical sections; control/ring use short critical section, signal slots atomic word; core calls no OS (A-prime) |
+| 2 | D144 | One shared diagnostic ring; writes/snapshots serialized by D143 short critical section; scheduler, host bus and task threads may write (amends D35) |
+| 3 | D145 | Controller-wide control state in one host-owned control block pointed from each program context; D131 accessors remain core functions |
+| 4 | D146 | Lossless OS priority mapping: one distinct OS priority per task in IEC priority then task-table order; loader rejects unrepresentable image; no collapse |
+| 5 | D147 | Equal-priority ready peers rotate in cyclic task-table order at slice ends; no false stuck; OS ports give peers cyclic turns |
+| 6 | D148 | Stop/join has a bounded deadline; normal zero fill only after all threads join; timeout hands off to port outer watchdog/safe state; no thread kill |
+| 7 | D149 | Core task layer owns all per-task counters; hosts/ports report releases and query through D131 accessors; host keeps tick schedule/late-tick counts |
+| 8 | D150 | Event-triggered task reads next input-image boundary snapshot after its change; bare metal and OS ports share the boundary (web-verified vendor comparison) |
+| 9 | D151 | One controller-wide tick count in control block; single host/port tick authority advances; all tasks/programs read same value; no tick field in ctx |
+| 10 | D152 | OS ports use per-task I/O semantics; no default controller-wide frame; coherent frames use D140 handshake or explicit sync |
+| 11 | D153 | Host fixed I/O order per cycle (bus copy, force overlay, snapshot, tasks, egress) and at stop (quiesce bus, join, zero/hold, one final write) |
+| 12 | D154 | Multi-slot frame handshake: 32-bit odd/even sequence slot (seqlock) ordered by D143 seam; single writer, reader double-checks and retries |
+| 13 | D155 | Each bus persona declares status/heartbeat layout and refresh/stale rule; one central bus manifest allocates status slots with load checks |
+| 14 | D156 | Ring record v2 fixed-length versioned ~32B: 64-bit seq, task id, tick, kind, error domain, two payload words; overwrite-oldest, newest-window snapshot |
+| 15 | D157 | Every exported ABI struct starts with u32 struct_size + u32 abi_version; entry APIs validate/prefix-compatible; ctx layout bumped to 48/64B |
+| 16 | D158 | Categorized v2 load/API error-code zones (0x90-0x9F task, 0xB0-0xBF variable/bus, 0xC0-0xCF ABI, 0xD0-0xEF reserve); old codes unchanged |
+| 17 | D159 | Code segment capped at 65535 instructions (262140 code bytes); loader rejects larger and overflowing header arithmetic; pc/jump targets stay u16 |
+| 18 | D160 | v2 adds read-only 32-bit constant table + load-constant-by-index instruction; wide DINT/TIME literals; v1 stays i16-limited |
+| 19 | D161 | TIME is IEC signed 32-bit milliseconds (±24.8 days); v2 adds signed 64-bit LTIME nanoseconds (two adjacent 4-byte slots/8-byte type); tick length microseconds (A-prime) |
+| 20 | D162 | v2 REAL is IEEE 754 binary32 in existing 4-byte slot/32-bit register with explicit typed opcodes; IEEE arithmetic/NaN/Inf/compare and IEC 60559 conversions |
+| 21 | D163 | v2 count fields have defined widths; each port declares capacity (tasks/programs/constants/ring/signals) and publishes RAM budget table; loader rejects over-capacity |
+| 22 | D164 | v2 reserves extensible type/extension mechanism: partitioned type codes, extension-area header descriptor, variable-type references, reserved opcode families; unknown tags rejected |
+| 23 | D165 | Online change is host-orchestrated L4a warm update; v2 core reserves safe-boundary swap + declared-state-preserve hooks, rejects incompatible layout, falls back to full reload |
+| 24 | D166 | v2 task table reserves multi-core contract/core-id field; implementation/loader accepts core 0 only, nonzero rejected; future enablement keeps base layout |
+| 25 | D167 | Real hardware requires signed boot container verified with hardware root of trust, anti-rollback and dual-slot fallback; boot failure stays stopped safe, no auto-retry, recorded |
+| 26 | D168 | Force marks/values cleared by power cycle; reload within same power cycle keeps them; no persistent force storage |
+| 27 | D169 | v2 manifest optional per-signal safe values (default 0) and output-readback slots; host/port apply/read; core safety-agnostic; not safety certification |
+| 28 | D170 | D104 fitness needs on-target worst-case measurement with coverage/margin; Linux host run throughput reference only; formal static WCET waits for certification |
+
+Deferred items and their unlock conditions remain the rows above (platform/deployment/IO schemas, library/PLCopen exchange, management/diagnostics contract, redundancy, retained vars/FB library, native/event binding, per-protocol auth/freshness, boot storage implementation, RTOS port implementations). The independent review's no-discretion defect/evidence/doc-drift repair items are a separate batch requiring explicit approval; they are not part of these 28 rulings.
