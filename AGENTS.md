@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D179: on a join-timeout stop the host performs no safe-value fill or final port write; the port outer watchdog/safe-state hook owns outputs, host records timeout and holds runtime memory (2026-12-15)
 - D178: core SIG-write path tests atomic force-mask word in control block, drops and counts forced writes; host maintains forced values at input boundary, egress and stop (2026-12-15)
 - D177: task/controller control state uses packed atomic control words for fast-path step checks plus short critical sections for multi-field transitions; per-step atomic reads, no per-step lock (2026-12-15)
 - D176: D157 struct_size/abi_version applies only to pointer-passed public ABI structs via an exact (abi_version, struct_size) compatibility table; serialized/embedded structures excluded; larger/newer pairs rejected (2026-12-15)
@@ -251,7 +252,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
-- 2026-12-15: D129-D178 — fourth panel + D143-D170 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME/REAL/capacities/extensions/warm-update/multi-core/boot/force/safe values/WCET evidence; D171 authority-chain alignment; D172 OS-peer time slicing; D173 sync seam header; D174 tick-boundary host I/O cycle; D175 C89 two-word 64-bit types; D176 exact ABI size/version table; D177 atomic control words; D178 core force filter; three code defects open
+- 2026-12-15: D129-D179 — fourth panel + D143-D170 seam/ring/control/priority/join/counters/boundary/tick/I-O/stop/handshake/status/ring/ABI/errors/code cap/constants/TIME-LTIME/REAL/capacities/extensions/warm-update/multi-core/boot/force/safe values/WCET evidence; D171 authority-chain alignment; D172 OS-peer time slicing; D173 sync seam header; D174 tick-boundary host I/O cycle; D175 C89 two-word 64-bit types; D176 exact ABI size/version table; D177 atomic control words; D178 core force filter; D179 join-timeout watchdog handoff; three code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->

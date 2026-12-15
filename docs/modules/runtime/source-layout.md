@@ -261,6 +261,11 @@ ports only report releases (D149). The independent re-review's later rulings add
   before setting mark bit, applies forced values to all forced slots before snapshot and before
   egress/stop, clears mark on release; new control-block fields ride D176/D173 tables; per-write
   atomic-read overhead measured in D170.
+- D179 join-timeout stop branch: no host safe-value/zero fill, no final port write/readback
+  (unjoined thread may still write); host records timeout cause, invokes port outer watchdog/
+  safe-state hook (port/hardware owns outputs), stays stopped and holds runtime memory/control
+  block/stacks until reset; real-output OS ports must implement hook and declare safe state/time
+  bound; normal joined-stop order (D153/D169) stands.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit

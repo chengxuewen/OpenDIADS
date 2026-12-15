@@ -37,6 +37,9 @@
 > no per-step lock; critical sections never span a VM step or pass.
 > Revised 2026-12-15 for D178: core SIG-write path tests the atomic force-mask word, drops and
 > counts forced writes; host maintains forced values at input boundary, egress and stop.
+> Revised 2026-12-15 for D179: a join-timeout stop performs no host safe-value fill or final port
+> write; the port outer watchdog/safe-state hook owns outputs, host records timeout and holds
+> runtime memory until reset.
 
 ## Overview
 
@@ -669,8 +672,11 @@ or every N ticks) relative to that tick; the host publishes one input boundary p
 tick tagged with the tick index. At a stop the host (a) quiesces the bus input copier and output
 egress, (b) stops/joins task threads (D148), (c) zeroes unforced signals / holds forced ones and
 the port writes and holds that final state once (D130/D169), (d) allows only status/fault records
-afterward; no normal bus egress or input-slot write while stopped. A protocol persona must expose
-the quiesce hooks; the core calls no bus or OS.
+afterward; no normal bus egress or input-slot write while stopped. If any task thread is not
+joined by the deadline (D179), the host performs none of step (c) -- no safe-value/zero fill, no
+final port write, no readback -- records the join-timeout cause, invokes the port outer
+watchdog/safe-state hook (port/hardware owns outputs), and holds all runtime memory until reset;
+see D179. A protocol persona must expose the quiesce hooks; the core calls no bus or OS.
 
 OS ports use per-task I/O semantics (D152, boundary D174): an OS task released by its timer copies
 its input snapshot from the latest published tick input boundary at release -- never from a live
@@ -938,6 +944,13 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Join-timeout stop branch (D179, 2026-12-15).** If a task thread is not joined by the stop
+deadline, the host performs no safe-value/zero fill, no final port write and no readback (an
+unjoined thread may still write); it records a join-timeout cause, invokes the port outer
+watchdog/safe-state hook, keeps the controller stopped and holds all runtime memory/control block/
+stacks until reset/process exit; real-output OS ports must provide the hook and declare its safe
+state/time bound; simulation ports record timeout only and claim no physical safe output. Normal
+joined-stop order (D153/D169) stands; timeout status/error code and hook interface are owed.
 - **Core-side force filter and host forced-value overlay (D178, 2026-12-15).** D145 control block
   carries the 256-bit atomic force-mask bitmap, forced values and dropped-write count; every
   `SIG dir=1` write atomically tests its mask bit and drops/counts if marked, otherwise writes
