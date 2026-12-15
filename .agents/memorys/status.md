@@ -20,7 +20,7 @@ Agent-governance port: **P1 skeleton + P2 core landed**.
 RTE Phase 1: **P0 COMPLETE (2026-12-10)** — T3-T13 done; submodule pinned 65246d5; sub-repo check ok=14 (leg 4 cxx).
 P1: **gateable batches landed** (D54): P1-0..P1-7, P1-8a, P1-9a. Two manual legs remain (P1-8b deploy, P1-9b Modbus): clang+libclang in `ffi-spike` (LIBCLANG_PATH). Ten gate legs in `scripts/gate-p1-batches.sh` (in `check.sh`), named sabotage each. DAG nodes: C89 compile+link, D35 ring, `opendiads run`.
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
-RTE task scheduling: **ruled, not built** (D76-D167). `src/task.c` counts ticks, never a clock
+RTE task scheduling: **ruled, not built** (D76-D168). `src/task.c` counts ticks, never a clock
 (D83). Tasks preempt at a step boundary (D93); priority from the period (D92); one core (D82); a
 late release is skipped (D84); a fault stops the controller (D94). D102: partitioning is the OS's;
 D103: `task.c` decides who runs, a port supplies the switch; D104: interpretation; D105: align with
@@ -32,7 +32,7 @@ a stop, the stop's record outlives a reload; D121: one instruction count per tas
 quantum are task-table fields; D122: a task calls several programs in order; D123: globals live in a
 variable table in the image; D124: the contract's prose follows the rulings; D125: host duties
 listed; D126: a reload keeps the force marks; D127: the bare-metal clock counts interrupts; D128:
-the perf measurement waits for task.c; D129-D167 are in `decisions.md` (task pause/stop, counters/tick, I/O/force/ring, ABI/error zones, code cap, constants, TIME/LTIME/REAL, capacities/extensions, warm update, multi-core/boot-trust reservation). Three defects open: D80 bound unbuilt, `sched.c:23` clears pause every pass, register block not zeroed at load (D127 closed clock/vector). Unbuilt/unmeasured (D128): quantum, stuck threshold, task recovery, target fitness, I/O image,
+the perf measurement waits for task.c; D129-D168 are in `decisions.md` (task pause/stop, counters/tick, I/O/force/ring, ABI/error zones, code cap, constants, TIME/LTIME/REAL, capacities/extensions, warm update, multi-core/boot-trust reservation, force cleared on power cycle). Three defects open: D80 bound unbuilt, `sched.c:23` clears pause every pass, register block not zeroed at load (D127 closed clock/vector). Unbuilt/unmeasured (D128): quantum, stuck threshold, task recovery, target fitness, I/O image,
 outer watchdog, event bindings, native-block interface, stop record/power-loss survival, cross-task value.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
@@ -41,7 +41,7 @@ through the Renode run; implements D64-D71.
 Product plan: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract spec: `docs/contracts/opendiads-bc.md`.
-Decisions D1-D167 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-15; batches/supersessions at each entry's head.
+Decisions D1-D168 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-15; batches/supersessions at each entry's head.
 
 ## Modules
 
