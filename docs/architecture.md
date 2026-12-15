@@ -95,6 +95,9 @@
 > Revised 2026-12-15 for D197: every controller reset restarts with no force state; only an
 > explicit same-power-cycle reload keeps force marks/values; ports provide reset cause and a boot
 > token/epoch so host/tools clear stale force UI and demand explicit reapply.
+> Revised 2026-12-15 for D198: `odi_vm_ctx` stays a public frozen layout as a read-only
+> execution-state view; all mutation goes through core APIs with defensive entry validation, and
+> callers own image/signal/register/control-block lifetime.
 
 ## Overview
 
@@ -1034,6 +1037,18 @@ Ruled but unbuilt, with the gap named:
   host/port (D169); on-target worst-case measurement with coverage/margin as the D104 evidence,
   with the Linux host run demoted to throughput reference (D170). Each has a row in the phase-1
   plan.
+- **Read-only ctx view, API-only mutation and caller ownership (D198, 2026-12-15).** Public
+  frozen ctx layout (D38/D136/D157/D176) is a read-only execution-state view for debugger/FFI
+  offset reads; host/debugger may read pc/flags/err/halted/reg/code/signal/breakpoint fields but
+  all writes go through core load/step/breakpoint/pause/scheduler/control-block/accessor APIs
+  (D125 direct control-face writes now API-only). Every entry validates pointers, D176 exact
+  header pair (legacy v1 pairs allowed), bp_count<=8, code_len range/multiple/<=D159 cap, pc
+  range, loaded/armed state, task/index/caps; invalid returns D187 error without deref/OOB and
+  rejected load leaves ctx un-armed/no partial writes. Caller owns image buffer/signal array/
+  register block/control block/task stacks and keeps them valid from load through run/stop/
+  reload/join-timeout/teardown; core never alloc/free/copy; bindings encode ownership/borrowing
+  (Rust wrapper keeps Boxes); no opaque handle in v2, same-process malicious writes remain
+  D100/D191 trust-domain; validation/const API/error IDs/tests owed.
 - **Reset cause, boot token and no-force-after-reset (D197, 2026-12-15).** All cold/reset paths
   (power-on/loss, external/hardware, watchdog, software, brown-out, restart) clear force via D190
   reset (retained RAM residue cleared too); only explicit same-power-cycle reload keeps force and

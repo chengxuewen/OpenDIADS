@@ -382,6 +382,15 @@ ports only report releases (D149). The independent re-review's later rulings add
   query, clears cached force UI/lists, requires explicit reapply via D191 gateway/audit, never
   auto-replays; audit records reset clear/explicit reapply; fields/API/port sources/host
   integrations/tests owed.
+- D198 public frozen ctx layout is read-only execution-state view (debugger/FFI offset/const
+  reads); all writes go through core APIs (load/step/pass reset/breakpoint/pause/scheduler/
+  control block/accessor/release; D125 control face API-only). Every entry validates pointers,
+  exact header pair (legacy v1 pairs allowed), bp_count<=8, code_len multiple/range/<=D159/header
+  match, pc range, loaded/armed state, task/index/caps -> D187 error no deref/OOB, rejected load
+  un-armed/no partial writes. Caller owns image/signal/reg/control block/stacks through load-
+  run-stop-reload-D179 timeout-teardown; core no alloc/free/copy; bindings encode ownership;
+  no opaque handle in v2, same-process malicious writes remain D100/D191 trust domain; tests/
+  const APIs/error IDs owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
