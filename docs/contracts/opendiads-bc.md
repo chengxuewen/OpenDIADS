@@ -69,6 +69,7 @@ offset  size  field
 | Stop join deadline | Normal zero fill runs only after every task thread has joined; a join-deadline timeout leaves the controller stopped and hands off to the port outer watchdog/safe state, records the timeout, never kills a thread mid-code (D148) |
 | Task counters | Core task layer owns all per-task counters (releases, busy/pause skips, stuck, overrun/starvation, instruction count); hosts/ports report releases and query through D131 core accessors under the port seam; host keeps tick schedule/late-tick counts (D149) |
 | Event input boundary | Input-image boundary snapshot: the host finishes the input/bus update, takes the snapshot and publishes the boundary; an event raised between boundaries is latched to the next boundary after its change; an event task reads that boundary's snapshot (D150) |
+| Tick count | One controller-wide tick count in the host-owned control block; a single host/port tick authority advances it (per-task OS timers only release tasks); every task/program reads the same value through the D143 seam; no tick field in `odi_vm_ctx` (D133 amended, D151) |
 | OS priority mapping | Different IEC priorities: lossless strict order, no collapse, loader rejects unrepresentable image (D146). Equal IEC priorities: peers rotate in cyclic task-table order at slice boundaries (D147) |
 | Variable types (v2 image) | five scalar types: BOOL, INT, DINT, REAL, TIME; one 1-byte type code, one 4-byte slot each (D137) |
 
@@ -135,6 +136,10 @@ single-pass watchdog halts with `ODI_BC_ERR_WATCHDOG` (error zone 0xA1+) on time
 millisecond-domain literals are compiler-converted (T#5s -> 5_000_000). Absolute
 uptime (u64@µs) and wall-clock time are host-persona concerns; the core never sees
 them.
+**Amendment (D133, D151, 2026-12-15)**: a timer's time is scheduler ticks, not the shim clock;
+there is one controller-wide tick count in the host-owned control block, advanced by the single
+host/port tick authority and read through the D143 seam by every task and program; no tick field
+is appended to `odi_vm_ctx`; TIME conversion is a v2 spec item.
 
 **Ruled amendment, not implemented (D80, 2026-12-11)**: the runaway guarantee is moving from
 this time budget to an **instruction count supplied by the caller**; exceeding it sets the same

@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D151: one controller-wide tick count lives in the host-owned control block; a single host/port tick authority advances it and every task/program reads the same value (amends D133 item 1) (2026-12-15)
 - D150: an event-triggered task reads the next input-image boundary snapshot after the change that raised its event; bare metal and OS ports share the boundary (2026-12-15)
 - D149: the core task layer owns all per-task counters; ports/hosts report releases and read via D131 core accessors; host keeps tick scheduling/late-tick counts (2026-12-15)
 - D148: a stop/join deadline hands a non-stopping thread to the port's outer watchdog/safe state; normal zero fill only after every thread has joined (2026-12-15)
@@ -223,7 +224,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
-- 2026-12-15: D129-D150 — fourth panel + D143-D150 seam/ring/control/priority/join/counters/event boundary; three code defects open
+- 2026-12-15: D129-D151 — fourth panel + D143-D151 seam/ring/control/priority/join/counters/event boundary/tick count; three code defects open
 - 2026-12-11: D63 — three-lens default-on + 4 new skills (decision-lenses, superpowers port trio)
 - 2026-12-10: RTE P0 complete; P1 gateable batches all landed (only 2 manual legs left)
 <!-- END:agents-memory -->

@@ -557,7 +557,8 @@ readers see one consistent global order. The critical section covers only the ri
 a pass or a VM step.
 
 Controller-wide control state lives in one host-owned control block (D145): force-mark storage,
-the dropped-write count, the controller-wide stop request/flag and stop cause. Each program's
+the dropped-write count, the controller-wide stop request/flag and stop cause, and the single
+controller-wide tick count advanced by the host/port tick authority (D151). Each program's
 context appends one pointer to it; every field in it follows the D143 field/access rule.
 
 ## 61499 execution model (D25)
@@ -596,7 +597,7 @@ Nothing in this section is code yet.
 | What the scheduler counts | ticks, never a clock (D83). One call is one tick; a period is a whole number of ticks. A microsecond clock reading is a different thing and has its own name (D115). Bare-metal shape; on an OS port the task's period is timed by the OS (D135) |
 | Who paces the ticks | the HOST (D109; bare-metal shape, OS ports use per-task OS timers, D135). It keeps a scheduled start and advances it by one tick length per tick, never from "now". After a stall it emits ONE tick, jumps the schedule forward and records how many were skipped; it never replays ticks. Bare metal polls the clock, FreeRTOS uses one high-priority host task, an OS host sleeps; the algorithm is the same. Each port owes `ports/<plat>/test_late_tick.c` The host header lists every duty the rulings give a host, in one comment (D125) |
 | What a bare-metal clock is | a SysTick interrupt every millisecond and a handler's count; the shim clock adds the counter's fraction. It does not depend on how often it is read (D127), which withdraws D83 item 4's 233 ms limit for that port. The shim clock's unit is the platform tick, not microseconds: the shim declares the length of one count, and a microsecond port declares a length of 1 (D134) |
-| What a timer's time is | TICKS, never a wall-clock timestamp (D133). The scheduler keeps one tick count, incremented on each tick and appended to `odi_vm_ctx` under D38 (OS ports: the thread's tick count from the OS tick, D135); TIMER (TON/TOF) and any program-visible elapsed time convert it with the tick length (a v2 spec item). The host supplies no timestamp and no port needs a microsecond clock for a timer. D18's `ctx->now` sentence is replaced |
+| What a timer's time is | TICKS, never a wall-clock timestamp (D133). There is ONE controller-wide tick count in the host-owned control block (D151), advanced by a single host/port tick authority; bare-metal host tick pacing advances it per tick, OS per-task timers only release tasks and are not separate time bases. Every task and program reads the same count through the D143 seam; no `odi_vm_ctx` carries a tick field. TIMER (TON/TOF) and any program-visible elapsed time convert it with the tick length (a v2 spec item). The host supplies no timestamp and no port needs a microsecond clock for a timer. D18's `ctx->now` sentence is replaced |
 | Two different counts | a late TICK is a host-level event, counted by the host (D109). A late RELEASE is a task-level event, skipped and counted per task (D84). Neither is replayed |
 | **READY** | |
 | What a task is | a list of one or more programs and a schedule (D122). The task runs its programs in task-table order, and one run through all of them is its pass. Every rule in this table is about the task as a whole: period, priority, preemption, the instruction bound and the stuck count. Each program keeps its own `odi_vm_ctx`. Within one pass a program does not see what the previous program of the same task wrote, because it reads the per-tick snapshot (D117); a value passed between two programs of one task inside one pass is owed (D122 item 8) |
@@ -771,7 +772,7 @@ Ruled but unbuilt, with the gap named:
   that port until a zeroing loop is written. (5) The simulator and the C core share no scheduling code and
   no test compares them on scheduling; owed with `task.c`. (6) Every multi-core ruling (D77, D78, D82,
   D99) is untestable until a multi-core target exists; registered, not actionable.
-- **Owed from the 2026-12-15 rulings (D129-D145).** Host accessors (D131); the shim clock unit
+- **Owed from the 2026-12-15 rulings (D129-D151).** Host accessors (D131); the shim clock unit
   change (D134); the two execution shapes in `src/task.c` (D135); the 32-bit `abi_frozen` table
   (D136); the v2 type list (D137); the boot image storage (D138); the host's bus-copy order
   (D139); an output image when a bus needs one (D140); `ODI_RING_BUS` (D141); the breakpoint
@@ -780,5 +781,6 @@ Ruled but unbuilt, with the gap named:
   functions (D145); the lossless OS priority mapping, port level declarations and load rule
   (D146); equal-priority rotation at slice ends and per-port peer turns (D147); the stop/join
   deadline and outer-watchdog handoff (D148); the core-owned task counters and D131 accessors
-  (D149); the event input-image boundary snapshot (D150). Each has a row in the phase-1 plan.
+  (D149); the event input-image boundary snapshot (D150); the controller-wide tick count in the
+  control block (D151). Each has a row in the phase-1 plan.
 - MISRA/GJB: licensed tooling or an explicitly abandoned compliance gate.

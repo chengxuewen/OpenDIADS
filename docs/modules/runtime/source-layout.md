@@ -16,7 +16,7 @@
 | `include/types.h` | T4 | folded into `opendiads_bc.h` (D38); see §3 |
 | `src/vm.c` | T5 | `switch` dispatch + sectioned helpers + `odi_vm_ctx` |
 | `src/sched.c` | T6 | how one program runs one pass: the D32 boundary and the D80 instruction bound |
-| `src/task.c` | D76 | which program runs next and when: tick counting (D83), step-boundary preemption with a tick snapshot (D93; OS ports run one OS thread per task, D135), priority (D92), skip on a late release (D84), stop on a fault (D94), breakpoint scope (D89). Ruled, not yet written |
+| `src/task.c` | D76 | which program runs next and when: tick counting (D83; one controller-wide tick count in the host-owned control block, D151), step-boundary preemption with a tick snapshot (D93; OS ports run one OS thread per task, D135), priority (D92), skip on a late release (D84), stop on a fault (D94), breakpoint scope (D89). Ruled, not yet written |
 | `src/hal.c` | T7 | in-process signal array backend, including the load-time zeroing of D87 |
 | `src/ring.c` | P1-6 | the D35 ring implementation; D144 makes it one shared ring with writes/snapshots under the D143 short critical section |
 | `tools/asm.c` | T8 | C89 assembler, host-only (R-4) |
