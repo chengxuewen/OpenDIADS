@@ -226,6 +226,14 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D211 independent hardware safety supervisor: real-output ports require independent
+  clock/power-domain supervisor (external watchdog/SBC/safe output stage) driving declared
+  safe outputs on heartbeat loss/host/OS/CPU/clock/power/native-block hang; host hook is
+  early idempotent trigger only; port declares safe states/max time bound/hardware-safeable
+  outputs/refresh/self-test, deployment validator refuses real output otherwise (explicit
+  simulation/non-safety mode); normal stop coordinates supervisor; causes persist across
+  reset in port storage, audited/disabled until explicit recovery; not safety certification;
+  schema/implementations/tests owed.
 - D210 OS-port stop phases: stop-initiated atomic CAS primary cause/trigger task/error/tick
   no new dispatch; in-flight window threads check atomic stop word each step, native block
   waited, host quiesces bus egress so in-flight writes never egress; stopped after join

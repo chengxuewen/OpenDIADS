@@ -20,7 +20,7 @@ Agent-governance port: **P1 skeleton + P2 core landed**.
 RTE Phase 1: **P0 COMPLETE (2026-12-10)** — T3-T13 done; submodule pinned 65246d5; sub-repo check ok=14 (leg 4 cxx).
 P1: **gateable batches landed** (D54): P1-0..P1-7, P1-8a, P1-9a. Two manual legs remain (P1-8b deploy, P1-9b Modbus): clang+libclang in `ffi-spike` (LIBCLANG_PATH). Ten gate legs in `scripts/gate-p1-batches.sh` (in `check.sh`), named sabotage each. DAG nodes: C89 compile+link, D35 ring, `opendiads run`.
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
-RTE task scheduling: **ruled, not built** (D76-D210). `src/task.c` counts ticks, never a clock
+RTE task scheduling: **ruled, not built** (D76-D211). `src/task.c` counts ticks, never a clock
 (D83). Tasks preempt at a step boundary (D93); priority from the period (D92); one core (D82); a
 late release is skipped (D84); a fault stops the controller (D94). D102: partitioning is the OS's;
 D103: `task.c` decides who runs, a port supplies the switch; D104: interpretation; D105: align with
@@ -32,7 +32,7 @@ a stop, the stop's record outlives a reload; D121: one instruction count per tas
 quantum are task-table fields; D122: a task calls several programs in order; D123: globals live in a
 variable table in the image; D124: the contract's prose follows the rulings; D125: host duties
 listed; D126: a reload keeps the force marks; D127: the bare-metal clock counts interrupts; D128:
-the perf measurement waits for task.c; D129-D210 are in `decisions.md` (fourth panel D129-D170; second review D171-D199; third review D200-D210 items 1-11/27). All D171-D210 are docs-only rulings: v2 implementation owed, no code/header/binding changed; D171 ABI alignment first. D200: `odi_runtime *`; D201: v1/v2 contracts; D202: 32-bit errors; D203: RTA; D204: signed manifest; D205: trial anti-rollback; D206: commit capability/audit; D207: two-channel audit; D208: compatible warm update/epoch/peak RAM; D209: auto-preserve/roles; D210: OS stop phases/cause arbitration. Three defects open: D80 bound unbuilt, `sched.c:23` clears pause every pass, register block not zeroed at load (D127 closed clock/vector). Unbuilt/unmeasured (D128): quantum, stuck threshold, task recovery, target fitness, I/O image,
+the perf measurement waits for task.c; D129-D211 are in `decisions.md` (fourth panel D129-D170; second review D171-D199; third review D200-D211 items 1-12/27). All D171-D211 are docs-only rulings: v2 implementation owed, no code/header/binding changed; D171 ABI alignment first. D200: `odi_runtime *`; D201: v1/v2 contracts; D202: 32-bit errors; D203: RTA; D204: signed manifest; D205: trial anti-rollback; D206: commit capability/audit; D207: two-channel audit; D208: compatible warm update/epoch/peak RAM; D209: auto-preserve/roles; D210: OS stop phases/causes; D211: independent safety supervisor. Three defects open: D80 bound unbuilt, `sched.c:23` clears pause every pass, register block not zeroed at load (D127 closed clock/vector). Unbuilt/unmeasured (D128): quantum, stuck threshold, task recovery, target fitness, I/O image,
 outer watchdog, event bindings, native-block interface, stop record/power-loss survival, cross-task value.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
@@ -41,7 +41,7 @@ through the Renode run; implements D64-D71.
 Product plan: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract specs: v1 `docs/contracts/opendiads-bc.md` (frozen); v2 `docs/contracts/opendiads-bc-v2.md` (normative home, content owed).
-Decisions D1-D210 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-16; batches/supersessions at each entry's head.
+Decisions D1-D211 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-16; batches/supersessions at each entry's head.
 
 ## Modules
 
@@ -85,7 +85,7 @@ Decisions D1-D210 are in `.agents/memorys/decisions.md` (D101 was never minted).
 - **Gaps D94/D87/D99/D186**: committed v1 ring still has no task id/tick index; v2 32-byte
   self-describing record with loss accounting is ruled (D186) but unbuilt; the caller-provided
   register block is still not zeroed at load (D99 item 4).
-- **v2 runtime ruled, not built**: image v2/runtime rules D157-D210 are documents only. D171
+- **v2 runtime ruled, not built**: image v2/runtime rules D157-D211 are documents only. D171
   alignment precedes implementation; no code changes without explicit approval.
 - Deferred with unlock conditions: multi-core mechanics (D82/D166), IEC configuration/resource
   completion, retained variables (D90), native-block interface/outer watchdog, and real-hardware

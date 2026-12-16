@@ -138,6 +138,11 @@
 > phases, atomic single-winner primary + secondary cause records, immediate D153 bus
 > quiesce preventing in-flight egress, next-step thread exit/native-block return, and
 > join-then-final-state or D179 timeout; "nothing else runs" is scoped accordingly.
+> Revised 2026-12-16 for D211: real-output ports require an independent clock/power-domain
+> hardware safety supervisor (external watchdog/SBC/safe output stage) that drives declared
+> safe outputs on heartbeat loss/host/CPU/clock/power/native-block hang; host hook is early
+> trigger only; missing/self-test-failed supervision refuses real outputs; causes persist
+> across reset for audit/recovery.
 
 ## Overview
 
@@ -688,7 +693,7 @@ OpenPLC) and amends the rows marked D135 below.
 | input snapshot | one read-only snapshot per task, copied at its release from the latest published tick input boundary (D117 amended, D174); event tasks use the next input-image boundary snapshot after the change that raised the event (D150); per-task I/O semantics, no default controller-wide frame (D152) | one snapshot per tick shared by all tasks; event tasks use the next boundary snapshot (D150) |
 | quantum N | not used; OS preemption replaces it (D121, D132 amended) | quantum of N steps |
 | instruction bound | unchanged: checked every step in the task's own thread | unchanged |
-| fault and stop | stop flag; each thread stops at its next step; host joins all threads then runs the zero fill only after every join; a join deadline timeout hands off to the port outer watchdog/safe state (D94, D110, D148) | stop at the step of the cause |
+| fault and stop | stop flag; each thread stops at its next step; host joins all threads then runs the zero fill only after every join; a join deadline timeout hands off to the port outer watchdog/safe state (D94, D110, D148, D211: independent hardware supervisor backs host hook and also covers host/CPU/clock/power/native-block hang; bare-metal real outputs same requirement) | stop at the step of the cause |
 | native block | the OS may preempt it; the block is safe to preempt, or the port raises the thread's priority around the call (D114 amended); a hung block triggers the join-deadline outer-watchdog handoff, not thread kill (D148) | never interrupted by the runtime |
 | cores | host pins task threads to one core (D82 stands) | one core |
 
@@ -1111,6 +1116,31 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Independent port/hardware safety supervisor (D211, 2026-12-16).** Real-output ports
+  require a safety supervisor independent of the main CPU/host clock and power domain
+  (external watchdog IC/SBC/FPGA/hardware safe output stage/safety relay with independent
+  clock/supply monitoring). Healthy path refreshes within a declared window/heartbeat; loss
+  of refresh due to host hang/crash/suspension, OS lockup, CPU fault, clock failure,
+  brown-out/power loss or native-block hang (D114/D148) makes the supervisor itself drive
+  physical outputs to the declared safe state without any host call. The D148/D179 host
+  hook remains an early/graceful, idempotent trigger of the same safe-state path from
+  constrained/interrupt context independent of stopped threads, not the sole dependency;
+  hook failure is covered by supervisor timeout. Port/platform declares per output/class
+  hardware-achievable safe state, maximum time bound (watchdog+output stage/driver/relay
+  release/discharge), hardware-safeable output list, watchdog/window/heartbeat/refresh
+  policy and self-test; deployment/platform validator checks; missing/failed self-test/
+  uncovered-output real-output ports refuse real output drive or are explicitly
+  simulation/non-safety-only; bare-metal real output has the same requirement (no D114
+  exception); OS/non-output/simulation ports may declare no-supervisor/non-production
+  mode. Normal join stop follows D153/D169/D189 final fill/write/readback while supervisor
+  is armed and transitions to stopped-safe/disabled-output without fighting final write;
+  D148/D179 timeout hook early-triggers with supervisor backup; D189/D167 boot/pre-manifest
+  failure uses same port/hardware safe state. Safety-trigger/timeout cause/reset cause/boot
+  token persist in reset/power-surviving port storage and are read/recorded/audited
+  (D197/D207/D202), not only volatile control block; outputs stay disabled until explicit
+  reset/recovery/authorization (D167/D189/D197/D191), no auto re-enable. Not a functional-
+  safety certification claim; port schema/validator/normal-stop coordination/nonvolatile
+  storage/recovery/port implementations/tests owed.
 - **OS-port stop phases and atomic cause arbitration (D210, 2026-12-16).** Every controller
   stop has stop-initiated (atomic CAS on controller stop/request word records primary
   cause/trigger task/error/tick before output action; no new release/dispatch), in-flight

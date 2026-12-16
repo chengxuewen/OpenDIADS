@@ -259,3 +259,39 @@
 >   stop record kind/payload map, egress-quiesce ordering/test hooks, fake-seam/OS-fixture
 >   tests for concurrent faults/fault-vs-host-stop/native delay/in-flight writes/no egress
 >   leakage/D179 timeout/primary-not-overwritten/no thread kill are owed.
+>
+> ## Independent port/hardware safety supervisor (D211, normative direction; port schema/tests owed)
+>
+> - Every real-output port must provide a safety supervisor independent of the main CPU/
+>   host clock and power domain (external watchdog IC/SBC/FPGA/hardware safe output stage/
+>   safety relay with independent clock/supply monitoring). Healthy path refreshes within a
+>   declared window/heartbeat; loss of refresh from host hang/crash/suspension, OS lockup,
+>   CPU fault, clock failure, brown-out/power loss or native-block hang (D114/D148) must cause
+>   the supervisor itself to drive physical outputs to the declared safe state without any
+>   host function call. Host D148/D179 hook is an early/graceful idempotent trigger of the
+>   same safe-state path (usable from constrained/interrupt context independent of stopped
+>   threads), not the sole dependency; hook failure is covered by supervisor timeout.
+> - Port/platform declares per output/class hardware-achievable safe state (safe value/
+>   de-energized/high-Z/relay release/active-low etc.), maximum time bound from last
+>   heartbeat/stop deadline to physical safe state (watchdog timeout + output stage/driver/
+>   relay release/discharge), hardware-safeable output list, watchdog/window/heartbeat/
+>   refresh policy and self-test strategy. Deployment/platform validation checks these; a
+>   real-output port lacking compliant supervisor/failing self-test/uncovered outputs must
+>   refuse to drive real outputs or be explicitly simulation/non-safety-only with no safety
+>   claim. Bare-metal real-output ports must satisfy the same supervisor requirement (no
+>   D114 native-block exception); OS/non-output/simulation ports may explicitly declare no
+>   supervisor/non-production mode.
+> - Normal join-complete stop follows D153/D169/D189 safe/zero fill + forced hold + one
+>   final port write/readback while supervisor is armed/monitored and transitions to
+>   stopped-safe/disabled-output without fighting the final write; D148/D179 join timeout
+>   host hook early-triggers same safe state with independent supervisor backup; D189/D167
+>   pre-manifest/boot/signature/load failure uses same port/hardware default safe state.
+> - Safety-trigger/timeout cause, reset cause and boot token (D197) persist in reset/power-
+>   surviving port status/retained register storage, read on next boot/host and recorded/
+>   audited (D207/D202), never only volatile control block; hook/supervisor reset/power
+>   cycle must not erase why safe state was entered; outputs stay disabled until explicit
+>   reset/recovery/authorization (D167/D189/D197/D191), no automatic re-enable.
+> - This is a port/hardware safety-supervisor contract, not functional-safety certification;
+>   core remains OS/hardware/crypto-free (D24/D102/D191); port schema/validator/normal-stop
+>   coordination/nonvolatile cause storage/recovery flow/bare-metal+OS implementations/tests
+>   owed.
