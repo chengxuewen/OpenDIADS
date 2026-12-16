@@ -143,6 +143,11 @@
 > safe outputs on heartbeat loss/host/CPU/clock/power/native-block hang; host hook is early
 > trigger only; missing/self-test-failed supervision refuses real outputs; causes persist
 > across reset for audit/recovery.
+> Revised 2026-12-16 for D212: boot token/epoch and reset cause require reset-surviving
+> protected hardware/trusted-element storage; token changes on every cold/reset path and
+> stays only across explicit same-power-cycle reload; reset cause is honestly snapshotted/
+> cleared with hardware-ambiguous cases reported unknown; host/tool/UI clear stale force/
+> cache on change/unknown and use the token for D204/D205/D206 fencing.
 
 ## Overview
 
@@ -1116,6 +1121,34 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Protected boot token and reset cause (D212, 2026-12-16).** Every port provides a
+  reset-surviving, application-software-unwritable/tamper-evident boot token/epoch source
+  (protected monotonic boot counter/secure element/TPM NV counter/tamper-protected backup
+  domain/trusted RTC/OTP lifecycle information or equivalent); every cold/reset path
+  (power-on/loss, external/hardware, watchdog, software, brown-out, clock/lockup, controller
+  restart) produces a different token/epoch (monotonic or fresh unpredictable nonce); only
+  explicit same-power-cycle reload without control-block reset/reinit keeps it unchanged;
+  software reload/init must not fake reload; hardware incapable of guaranteed changed/
+  unique token reports unknown and host conservatively clears force. Reset cause: port reads/
+  snapshots reset registers/PMIC/watchdog/software records, clears/records prior flags per
+  chip requirements before next reset contamination, classifies as far as hardware reliably
+  distinguishes, and reports unknown/ambiguous (with raw/aux info where available) when
+  hardware cannot distinguish (e.g., no flag = power-on or brown-out); never guess. Token/
+  epoch, reset cause and D211 safety causes live in the same class of reset/power-surviving
+  protected port storage; next boot/host reads, records/audits (D207/D202), then safely
+  clears/updates; loss/corruption/unverifiable reports unknown/new token and conservatively
+  clears. Token/epoch participates in D204 manifest binding/D205 trial/D206 prepared-
+  capability old-state fencing so reset after prepare invalidates stale capability; reset/
+  clear/reapply audited. Host/DAP/UI cached force lists are untrusted UI only: start/
+  reconnect/periodic query compares token/epoch, reset cause, actual force mask/values and
+  old-image epoch; change/unknown/ambiguous/storage fault clears cache/UI, disables old-
+  force display/actions and requires explicit D191/D206 gateway re-application audited by
+  D207; never auto-replay force; unchanged-token same-power-cycle reload keeps force UI
+  valid (D126/D168/D130/D197); no secrets logged. Software-only token/no-token only explicit
+  non-production simulation flag with visible warning; not for production/real outputs/
+  safety claims. Core stays OS/hardware/crypto-free; port/trusted element owns storage/
+  capture/D211 supervision/D167 keys (N22 details owed); port contract/schema/host-DAP-UI/
+  fencing fields/tests owed.
 - **Independent port/hardware safety supervisor (D211, 2026-12-16).** Real-output ports
   require a safety supervisor independent of the main CPU/host clock and power domain
   (external watchdog IC/SBC/FPGA/hardware safe output stage/safety relay with independent

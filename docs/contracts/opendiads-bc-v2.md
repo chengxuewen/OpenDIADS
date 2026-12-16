@@ -295,3 +295,44 @@
 >   core remains OS/hardware/crypto-free (D24/D102/D191); port schema/validator/normal-stop
 >   coordination/nonvolatile cause storage/recovery flow/bare-metal+OS implementations/tests
 >   owed.
+>
+> ## Protected boot token and reset cause (D212, normative direction; port contract/tests owed)
+>
+> - Every port provides a reset-surviving, application-software-unwritable (or tamper-
+>   evident/detectable-tamper) boot token/epoch source (protected monotonic boot counter/
+>   secure element/TPM NV counter/tamper-protected backup domain/trusted RTC/OTP lifecycle
+>   information or equivalent). Every cold/reset path (power-on/loss, external/hardware,
+>   watchdog, software, brown-out, clock/lockup, controller restart) produces a different
+>   token/epoch from the previous one (monotonic increment or fresh unpredictable nonce);
+>   only explicit same-power-cycle reload without control-block reset/reinit keeps it
+>   unchanged. Software reload/init APIs must not reset/preserve the token to fake a reload.
+>   If hardware cannot guarantee changed/unique token, report unavailable/unknown and host
+>   conservatively clears force (D197).
+> - Reset cause: port reads/snapshots hardware reset-cause registers/PMIC/watchdog/software
+>   reset records, clears/records prior flags per chip requirements before they contaminate
+>   the next reset, and classifies causes as far as hardware reliably distinguishes
+>   (power-on, brown-out, external/hardware, watchdog, software reset, clock/lockup,
+>   controller restart, unknown/ambiguous). If hardware cannot distinguish (e.g., no reset
+>   flag may mean power-on or brown-out), report unknown/ambiguous with raw register/
+>   auxiliary info (supply measurement etc. where available) and never guess; unknown/
+>   ambiguous follows conservative force-clear/UI-clear.
+> - Boot token/epoch, reset cause and D211 safety-trigger causes live in the same class of
+>   reset/power-surviving protected port storage; next boot/host reads and records/audits
+>   them (D207/D202), then safely clears/updates before next reset. Storage loss/corruption/
+>   unverifiable state reports unknown/new token and forces conservative clear. Token/epoch
+>   participates in D204 signed-manifest image binding, D205 trial/anti-rollback state and
+>   D206 prepared-update old-state fencing; a reset after prepare invalidates stale
+>   capability/update; reset/clear/reapply events are audited.
+> - Host/DAP/UI cached force lists are untrusted UI only: on start/reconnect/periodic query
+>   compare boot token/epoch, reset cause, actual control-block force mask/values and old-
+>   image epoch; change/unknown/ambiguous/storage fault clears cached force UI/lists, disables
+>   old-force display/actions and requires explicit re-application via D191/D206 gateway with
+>   durable D207 privilege audit; never auto-replay/restore force. Explicit same-power-cycle
+>   reload with unchanged token keeps force UI valid per D126/D168/D130/D197. Audit records
+>   reset clear, cause (incl unknown/ambiguous), explicit re-application (principal/role/
+>   session/source), no secrets.
+> - Software-only token/no-token mode only under explicit non-production simulation flag with
+>   visible warning; never for production/real outputs/safety claims. Core stays OS/hardware/
+>   crypto-free (D24/D102/D191); port/trusted element owns token storage/reset capture/D211
+>   supervision/D167 key provisioning (N22 details owed). Port declarations/schema/host-DAP-UI
+>   integration/D204-D205-D206 field binding/tests owed.

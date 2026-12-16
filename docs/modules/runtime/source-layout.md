@@ -226,6 +226,14 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D212 protected boot token/reset cause: reset-surviving software-unwritable/tamper-evident
+  hardware/trusted-element token/epoch source changing every cold/reset path, unchanged only
+  explicit same-power-cycle reload; reset-cause snapshot/clear/classify with hardware-
+  ambiguous reported unknown (never guess); shared reset/power-surviving protected port
+  storage with D211 safety causes, read/audit/clear; storage failure -> unknown/conservative
+  clear; D204/D205/D206 fencing; host/DAP/UI cached force untrusted, compare/clear/disable/
+  explicit audited D207 reapply no auto-replay; software-only token only explicit
+  non-production simulation flag; core OS/hardware/crypto-free; port contract/schema/tests owed.
 - D211 independent hardware safety supervisor: real-output ports require independent
   clock/power-domain supervisor (external watchdog/SBC/safe output stage) driving declared
   safe outputs on heartbeat loss/host/OS/CPU/clock/power/native-block hang; host hook is
