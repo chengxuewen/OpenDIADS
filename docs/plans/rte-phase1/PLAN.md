@@ -15,7 +15,7 @@
 | Rust side | landed through P1-9a (D54): bytecode, rte-sys, rte, st, sim, diag, cli, dap-adapter |
 | Gate today | main repo `bash scripts/check.sh` = ok=36 skip=1 fail=0 (37 legs, 2026-12-14) |
 | Second review | 29 real-discretion findings adjudicated D171-D199 (docs only, implementation owed; D171 minimal ABI alignment first; no code/header/binding change) |
-| Third review | 27 real-discretion findings queued; D200-D226 are items 1-27/27 (docs only; no code/header/binding change) |
+| Third review | 27/27 real-discretion findings adjudicated and landed as D200-D226 (docs only; no code/header/binding change; closure recorded below; implementation owes D171 alignment first) |
 
 ## Ruling ledger (this round)
 
@@ -461,3 +461,36 @@ Deferred items and their unlock conditions remain the rows above (platform/deplo
 | 25 | D224 | Numeric faults remain strict fail-fast (integer DIV0 and REAL->INT/DINT NaN/Inf/out-of-range latch D202 errors and follow D94/D119 controller stop, no silent saturation/clamp), with a complete type/bit-pattern/conversion/force/safe/readback/debug validation contract across loader, compiler trust boundary, untagged VM, and typed APIs; signed/trusted production images vs explicit non-production unsigned mode |
 | 26 | D225 | The v2 diagnostic observability contract fixes an append-only kind/domain/status/payload registry, explicit timeline/epoch identity plus host-side tick-to-clock correlation, and layered loss/drop accounting APIs while keeping the D186 32-byte record layout and D207 privileged-audit/diagnostic separation |
 | 27 | D226 | Ruling-to-implementation/test traceability uses one machine-readable ledger keyed by ruling IDs plus a gate-traceability consistency gate (status, implementation pointers, tests/evidence, docs, deferred unlock conditions, generated views) integrated with C0/C5, check.sh and CI; formal requirements tooling remains deferred until a real certification/audit need exists |
+
+## Third independent review closure (2026-12-16)
+
+All 27 real-discretion findings were adjudicated one by one (user chose option A for
+every queued item) and landed as D200-D226. These are rulings/docs only: no code, header or
+binding changed; v1 contract/ABI remains frozen; D171 minimal settled-ABI alignment is the
+first implementation slice once code work is explicitly authorized.
+
+| Workstream | Rulings | Outcome |
+|---|---|---|
+| ABI, contract split, errors, runtime ownership/state | D200, D201, D202, D217, D218, D219, D221 | ctx runtime link/legacy v1 adapters; v1 frozen and v2 contract as sole home; canonical 32-bit errors; LTIME pair force storage; host-owned task-state/STUCK authority; debug snapshot/API model; lifecycle matrix and core-enforced zeroing |
+| Real-time, concurrency, I/O and stop | D203, D208, D213, D214, D215, D216, D220 | fixed-priority RTA acceptance; compatible-layout warm update; bounded snapshot pool/pins; force observation points; bounded-blocking sync seam and field-access table; single tick-boundary coordinator/transaction; one-shot stop-readback status |
+| Safety, security, update and audit | D204, D205, D206, D207, D209, D210, D211, D212 | signed deployment manifest; trial-window anti-rollback; commit capability/fencing/write-ahead audit; durable privileged audit vs droppable diagnostics; automatic warm-update preservation; OS stop phases/cause arbitration; independent hardware safety supervisor; protected boot token/reset cause fencing |
+| Language, execution, observability, traceability | D222, D223, D224, D225, D226 | explicit C89 two's-complement representation contract/helpers; standard FB state/opcodes, bounded image-local CALL/RET, native C ABI/registry/admission, 61499/CNC host layering; strict numeric fault policy and type-safety boundaries; diagnostic record kinds/timeline/loss APIs; ruling traceability ledger/gate |
+
+### Open and deferred items after closure
+
+- **Code/header/binding work**: blocked pending explicit user approval. Start with D171 minimal
+  settled-ABI alignment, then D143-D226 implementation slices (contracts/rules only today).
+- **Three open v1 code defects**: D80 instruction bound unbuilt (`sched.c` compares a time
+  budget); `sched.c:23` clears pause every pass; register block not zeroed at load.
+- **No-discretion mechanical batch**: pending explicit authorization (stop-safe doc
+  contradictions, doc drift bundle, license/SECURITY, v1 ring bug, resume-skip/Rust wrapper
+  direct writes, gate fixes).
+- **Deferred with unlock conditions**: multi-core mechanics (D82/D166), IEC
+  configuration/resource completion, retained variables (D90), native-block outer
+  watchdog/hang safety integration (D211/D223), 61499 concrete tables/CNC P3 service design
+  (D223), real-hardware ports/security certification and license/MISRA/GJB decisions (R8),
+  formal requirements tooling/coverage/sign-off until a real certification/audit need exists
+  (D226).
+- **Owed documentation/contracts**: v2 contract is normative direction; detailed tables,
+  headers, bindings, validators, tests and measurement (D170/D196/D203) remain owed per
+  each ruling and are tracked once the D226 traceability ledger/backfill lands.

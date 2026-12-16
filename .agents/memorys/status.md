@@ -85,8 +85,9 @@ Decisions D1-D226 are in `.agents/memorys/decisions.md` (D101 was never minted).
 - **Gaps D94/D87/D99/D186**: committed v1 ring still has no task id/tick index; v2 32-byte
   self-describing record with loss accounting is ruled (D186) but unbuilt; the caller-provided
   register block is still not zeroed at load (D99 item 4).
-- **v2 runtime ruled, not built**: image v2/runtime rules D157-D226 are documents only. D171
-  alignment precedes implementation; no code changes without explicit approval.
+- **v2 runtime ruled, not built**: image v2/runtime rules D157-D226 are documents only. Third
+  review closed (D200-D226, docs only; closure/open list in `docs/plans/rte-phase1/PLAN.md`).
+  D171 alignment precedes implementation; no code changes without explicit approval.
 - Deferred with unlock conditions: multi-core mechanics (D82/D166), IEC configuration/resource
   completion, retained variables (D90), native-block interface/outer watchdog, and real-hardware
   ports. See plan `Open risk`/`Deliberately deferred` / whitepaper 11. R9/R10 ruled; MISRA/GJB
