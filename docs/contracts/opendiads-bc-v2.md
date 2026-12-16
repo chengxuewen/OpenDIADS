@@ -698,3 +698,72 @@
 >   MCAP/DAP/UI/audit integration and tests (normal/failure/timeout/no-readback/join-timeout/
 >   pre-manifest/LTIME pair/force/readback slot/port hardware interaction/D202 errors/D196-
 >   D203 if profile includes stop-readback) owed.
+>
+> ## Lifecycle state-transition matrix and core-enforced initialization (D221, normative direction; matrix/APIs/tests owed)
+>
+> - Normative lifecycle matrix: rows = state elements (signal array incl all declared slots/LTIME
+>   two-slot pairs, input snapshot/D213 pool entries/pins/validity, force mask/forced values/
+>   dropped-write, 64-bit tick, control block stop/request/status/cause/reset cause/boot token/
+>   epoch/image epoch, D218 task_state/control word/counters/event pending/local progress/
+>   publish request/execution state, ctx register block/pc/flags/err/halted/breakpoints/pause,
+>   image/old image/tables/epoch, running readback slots/validity, D220 stop-readback status
+>   record, diagnostic ring/log/audit, debug session/epoch, D90 retained vars deferred);
+>   columns = cold power-on, external/hardware reset, watchdog/brown-out/clock/software reset,
+>   same-power-cycle reload, normal joined stop, D179 join-timeout stop, D94 post-commit fault
+>   stop, D199/D208/D209 warm-update commit, D205/D208 explicit rollback, pause/resume/fault/
+>   restart, load/init/teardown; each cell names action zero/reset/keep/overlay/pin/read-only/
+>   clear/record and ruling reference.
+> - Core-enforced v2 load/init/reload/reset initialization: before arming/resuming, v2 API
+>   zeroes caller-provided valid storage: 16-entry register block, signal array for declared
+>   signal_count/layout (incl complete LTIME two-slot pairs bounded by caps), input snapshot/
+>   D213 pool entries/pins/validity, running readback/stop-readback status validity, ctx
+>   execution state (pc/flags/err/halted/breakpoints/pause), D218 task_state execution/
+>   counters/event pending/progress/state/control bits per operation, declared baseline
+>   values; core does not allocate/free/copy buffers (zeroing is explicit API write to valid
+>   caller-owned storage allowed by D198); host/caller provides valid storage/lifetime and
+>   no longer must pre-zero v2 load buffers; host.h/D87/D99 docs/headers updated; frozen v1
+>   contract/legacy v1 load keep v1 behavior (host-zero obligation documented there);
+>   rejected load leaves un-armed/no partial mutation (D198).
+> - Operation semantics: cold/power-on/reset clears force mask/values/dropped-write, tick=0,
+>   new boot token/epoch, reset cause from protected port storage, signals/registers/input
+>   snapshot/readback/stop-readback validity/task counters/event pending/progress/breakpoints/
+>   pause/fault latch, retains ring/log/audit per policy, invalidates debug sessions, D211
+>   hardware safe state until explicit reset/recovery, no auto restart D120. Same-power-cycle
+>   reload: zero/reset signals/registers/execution state/counters/event pending/progress/
+>   breakpoints/pause/fault latch/input snapshot/readback validity/stop-readback status per
+>   matrix; preserve force marks/values, continuous tick, boot token, reset cause (not a
+>   reset), control force fields; after zero baseline host overlays forced values onto all
+>   marked slots (complete LTIME pairs) before first input snapshot/egress D130/D153/D178/
+>   D214/D217; retain ring/stop record/audit per D120/D207; epoch/image updated, old buffers
+>   released per lifecycle/warm-update rules; host/tool force UI remains valid token unchanged
+>   D212. Normal joined stop: D153/D169/D189/D220 safe/zero/forced final write + one-shot
+>   stop-readback status; input snapshot/D110/D210 stopped state/readback validity per matrix;
+>   preserve fault/stop cause/primary+secondary causes/per-task counters/event/task status
+>   post-mortem D119/D120/D195; breakpoints/pause per matrix (not silently carried into next
+>   run); no execution/egress/input writes after stopped; explicit reload/power cycle to run.
+>   D179 join-timeout stop: no host fill/final write/readback; timeout cause; port outer
+>   watchdog/D211 supervisor owns outputs; hold memory/control block/stacks until reset;
+>   input snapshot/program stopped per matrix; force/marks persist until reset/reload per
+>   D197/D168; no mixed state. D94 fault stop: err latch preserved until reload; signals
+>   safe/zero/forced final write + stop-readback D220; counters/post-mortem preserved; stopped
+>   until explicit reload/power cycle; no auto rollback. Warm update/rollback D199/D205/
+>   D208/D209: compatible commit preserves signal array/force/tick/boot token/applicable
+>   control fields/declared slots, resets internals/counters/event pending/progress/input
+>   snapshot pool/D213 generation/epoch/readback validity/stop-readback status per matrix;
+>   old image/tables pinned read-only; rollback controlled switch preserving current signals/
+>   force/tick/control fields, resetting internals/counters/events, not snapshot rewind; epoch
+>   increments; incompatible topology/role fallback stop+full reload.
+> - Ordering/evidence: reload zeroing before any new pass/input snapshot/egress; preserved
+>   force values/marks never lost (stored control block and re-applied after baseline clear
+>   before first snapshot/egress; forced slots return forced value, unforced baseline zero/
+>   initial); LTIME pairs complete D217; readback/status/stop-readback validity cleared until
+>   sampled; readback slots read-only non-forceable; D212 token/cause/UI/reapply + D207
+>   audit; D220 stop-readback valid only stopped/cleared/overwritten per matrix. Table-driven
+>   tests with dirty buffers (register/signal/LTIME/task_state/readback/stop-readback/
+>   control/ring/audit), cold/reset variants, reload force preserve/overlay order, normal
+>   stop/D220, D179 timeout, fault stop, warm commit/rollback, incompatible fallback,
+>   rejected load un-armed/no partial mutation, Rust/C binding tests, load/reload/reset
+>   zeroing cost measurement in startup/load and D196/D203 if profile includes, docs/header/
+>   comment consistency and D87 deterministic load enforced by v2 APIs are owed; v1 old
+>   entry unchanged. Matrix/API prototypes/header/bindings/zeroing implementation/host.h-D87-
+>   D99-D220 sync/tests are owed.

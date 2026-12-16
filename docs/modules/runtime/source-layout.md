@@ -226,6 +226,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D221 lifecycle matrix/core zeroing: normative state-element/lifecycle-operation matrix;
+  v2 load/init/reload/reset APIs clear caller register/signal arrays (incl LTIME slots),
+  snapshots/readback/stop-readback validity, ctx/task execution state before arming;
+  reload preserves force/tick/token then overlays forced values before first snapshot/
+  egress; cold/reset/stop/timeout/fault/warm/rollback semantics; host only valid storage/
+  lifetime; v1 legacy unchanged; table-driven tests/load cost owed.
 - D220 stop-readback status capture: normal joined stop final output write then port
   samples actual output/readback within declared max readback time -> dedicated one-shot
   stop-readback status API/record (not normal input snapshot/D213 boundary): stop cause/
