@@ -226,6 +226,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D218 per-task state/STUCK authority: caller/host-owned `odi_task_state` array
+  (D176 exact pair/layout bounded by task_count/caps) via D200 runtime pointer;
+  control word/counters/pending/state/local progress/publish-request-ack; task-private
+  local count + shared published progress under D215 seam; D216 coordinator STUCK from
+  authoritative progress/state/confirmation, native-block/paused/unscheduled not false
+  stuck; D148/D179/D211 hang paths; D192 RAM/API/loader/error/tests owed.
 - D217 LTIME force pair: control block stays 1KB/256-slot mask; LTIME two adjacent
   slots/8B pair; both mask bits/both 4-byte value words atomic set/clear/read/overlay in
   one D182/D215 short section; loader/API/debug/UI reject or flag half-pairs; debug marked

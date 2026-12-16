@@ -556,3 +556,57 @@
 >   capacity/mixed layout, warm-update rejection/retention, debug stale/forced marker,
 >   D196/D203 overhead. Pair-index/alignment rules, helper prototypes, loader/UI/debug
 >   integration, D202 error IDs, filter/overlay/accessor pair semantics and tests owed.
+>
+> ## Per-task state storage and authoritative STUCK judgment (D218, normative direction; layout/APIs/tests owed)
+>
+> - Public `odi_task_state` layout (D176 exact pair/version table; exact fields/offsets/
+>   alignment/static assertions in v2/D171 table) is host/caller-owned as an array of
+>   `task_count` entries (loaded task count <= D192 caps.max_tasks/structural limit;
+>   loader/deployment validates), attached via D200 `odi_runtime` task-state pointer/
+>   task_count/ctx-task mapping. Core allocates/frees nothing and has no file-scope mutable
+>   state; host zero-initializes/keeps array valid through load/run/stop/reload/D179 join-
+>   timeout/teardown (D198/D179). D192 RAM/per-task size/platform tables include
+>   `odi_task_state`; caps/size mismatch rejects load/deploy (D202 error). Reload resets
+>   all counters/pending/progress/state via core reset path (D111/D195); stop preserves
+>   for post-mortem (D119/D120); power cycle/control-block reset clears (D190/D168/D197).
+> - Fields: D177 packed 32-bit atomic control/status word (pause/halted/fault-latched/
+>   breakpoint/resume-skip/execution-state bits; exact allocation in D173/D215 field table);
+>   task identity/index/task_id; D195 saturating u32 counters (releases,busy_skips,pause_skips,
+>   stuck_window,overrun_starved,published instruction count,dispatch_mark,events_raised/
+>   coalesced/discarded,publish_request,optional race/overflow); D194 pending event bit;
+>   execution state (at least READY/RUNNING/IN_NATIVE_BLOCK/PAUSED/STOPPED/UNSCHEDULED);
+>   task-private local per-pass instruction count/dispatch mark (owning task only, no lock)
+>   plus authoritative progress generation/last-published-progress and publish-request/ack
+>   fields. Task-private fields not read/written by other threads without seam; shared
+>   control/counters/pending/published/state transitions only per D173/D215 field table via
+>   bounded short section/atomic seam operations.
+> - Progress publication/confirmation: owning task updates local instruction count/dispatch
+>   mark per instruction/pass; at dispatch, slice boundary, pass end, pause/fault/stop,
+>   each controller tick boundary while running, and when release/accessor/coordinator sets
+>   publish_request (serviced at next step boundary), publishes progress/count/state to
+>   shared task-state under seam release/acquire order. D190 accessors return consistent
+>   latest published snapshot without task running; D216 coordinator boundary/release uses
+>   shared state plus publish-request/ack handshake.
+> - STUCK/STARVED decision: D216 coordinator performs stuck/starved/overrun/busy/pause
+>   accounting in boundary transaction from authoritative progress/execution state, not
+>   old shared count. D129 paused never stuck/reads nothing; first pass exempt (D108/D116);
+>   if task RUNNING/IN_NATIVE_BLOCK or unserviced publish_request, coordinator sets request
+>   and waits up to declared bounded window for publication/ack before judging progress
+>   (never STUCK from old snapshot); task inside native block (D114/D148/D179) is not
+>   declared stuck on interpreted-instruction no-progress—handled by D148/D179 join-deadline
+>   and D211 supervisor paths. READY-but-not-dispatched/starved accounted busy/starved/
+>   unscheduled per D116/D195 distinct from no-progress stuck; STUCK declared only when task
+>   had interpreted execution opportunity/state confirmation and across ten consecutive own
+>   period releases (non-paused/non-first-pass) authoritative progress did not increase,
+>   then follows single D119/D94 stop path. If progress cannot be confirmed within declared
+>   bound (missing ack outside declared native-block state), record cause and follow
+>   declared fault/safe-stop path (D148/D179/D211/D202), never guess.
+> - Coordinator/boundary/diagnostics: D195 release API applies D84/D95/D111/D116/D129/
+>   D194/D216 accounting in dispatch-consistent order; D208 compatible warm update keeps
+>   same task/state layout (incompatible stop+full reload); D210 stop phases/cause
+>   arbitration; D190 accessor consistent snapshots; core no callbacks/OS. Exact layout/
+>   offsets/static assertions/bindings/D192 table/progress-state machine/APIs/loader/error
+>   codes/ring records/native-block enter-exit hooks/coordinator logic/D116-D195 text/
+>   tests (slow slice/native block/OS preemption/paused/unscheduled/first pass/true infinite
+>   loop/ten releases/publish-request/ack timeout/native-hang D148-D179/D211 safe stop/
+>   accessor consistency/concurrent query-release/D203 RTA overhead) are owed.
