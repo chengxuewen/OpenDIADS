@@ -134,6 +134,10 @@
 > array/force state/control fields when layout and manifest slot roles match; incompatible
 > force/readback/status roles reject and require stop+full reload or explicit authorized
 > force clear; D199 per-slot preserve declaration retired for v2 warm update.
+> Revised 2026-12-16 for D210: OS-port stop has stop-initiated/in-flight-window/stopped
+> phases, atomic single-winner primary + secondary cause records, immediate D153 bus
+> quiesce preventing in-flight egress, next-step thread exit/native-block return, and
+> join-then-final-state or D179 timeout; "nothing else runs" is scoped accordingly.
 
 ## Overview
 
@@ -885,7 +889,7 @@ Nothing in this section is code yet.
 | **STOP AND FAULT** | |
 | What stops the controller | four causes: a task fault (D94), an exceeded instruction bound (D80), a stuck task (D116), and a stop the host requests (D119). The stop itself is one, and every cause takes the same path (D110, D119) |
 | One task faults | the controller stops on that tick, the task and its error code are recorded, and every signal goes to zero (D94, superseding D85 items 1-3). A fault is never isolated to one task. On an OS port a controller-wide stop flag is set; each thread stops at its next step; the host joins every thread, then zeroes (D135) |
-| The stop itself, for every cause | nothing else runs (D110, D119). The tick ENDS at the step where the cause is observed: no other task is dispatched and a preempted task is not resumed. OS ports: another thread may execute further steps before it sees the stop flag; the end state is the same stopped state (D135). Then every signal AND the input snapshot go to zero, so nothing can write a pre-stop value back, and the cause is recorded before the zero. No tidy-up pass exists, and that is recorded as not ruled out |
+| The stop itself, for every cause | no new dispatch and no next-step execution after stop is observed (D110/D119, scoped by D210: OS ports have stop-initiated/in-flight-window/stopped phases, atomic primary/secondary cause arbitration, D153 bus quiesce so in-flight writes never egress, join/D179 final state). The tick ENDS at the step where the cause is observed: no other task is dispatched and a preempted task is not resumed. OS ports: another thread may execute further steps before it sees the stop flag; the end state is the same stopped state (D135). Then every signal AND the input snapshot go to zero, so nothing can write a pre-stop value back, and the cause is recorded before the zero. No tidy-up pass exists, and that is recorded as not ruled out |
 | A stop the host requests | the host asks between ticks; it takes effect at the first step of the next tick and no task runs in that tick. There is no grace period: a running pass is interrupted, because the core reads no clock (D83) and cannot wait. The hold time after the zero is decided when a port writes real outputs (D86 item 4, D119) |
 | What zero means | a controller stop writes every signal WITHOUT a force mark to its declared per-signal safe value, default zero through the existing fill function (D86, amended by D130, D169); a forced signal keeps its forced value through the stop and same-power-cycle reload (D130; a power cycle clears force D168). Zero is a **defined** value, not a proven safe one: whether it is safe belongs to the machine; v2 declares optional per-signal safe values and output readback in the manifest, applied by host/port (D100, D169) |
 | Load | zeroes every signal through `odi_hal_signal_init`, so one image starts identically everywhere (D87) |
@@ -1107,6 +1111,27 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **OS-port stop phases and atomic cause arbitration (D210, 2026-12-16).** Every controller
+  stop has stop-initiated (atomic CAS on controller stop/request word records primary
+  cause/trigger task/error/tick before output action; no new release/dispatch), in-flight
+  window (OS threads check atomic stop word every step boundary D177 and exit before next
+  instruction; native blocks wait for return D114; host immediately quiesces bus input/
+  egress per D153/D148 so in-flight writes never reach physical outputs; in-flight live
+  signal/counter/ring updates are tagged as in-flight, not final outputs; no thread kill
+  D148/D179), and stopped (after all join: D130/D153/D169/D189 safe/zero fill, forced hold,
+  one final port write/readback; on D148 deadline D179 branch: no host fill, no final port
+  write/readback, port outer watchdog/hardware safe-state hook owns outputs, memory held
+  until reset; only status/fault/audit records after stopped). Primary cause/status is
+  atomically won by first CAS; later concurrent faults/requests (including host stop vs
+  task fault/bound/stuck) never overwrite it and are recorded as secondary causes/counters/
+  trigger task+error+tick in control block/D119 stop record/D186 ring/D202 codes/audit;
+  cause recorded before final state; one D119 stop path. D110/README "nothing else runs"
+  scoped to no new dispatch/no next instruction after stop word observed; OS ports have
+  bounded in-flight window (one step boundary or native-block return, bounded by D148/
+  D179) with bus egress quiesced; deterministic final stopped state only after join/D148
+  deadline per D153/D179; bare-metal step-boundary semantics unchanged. Control-block stop
+  phase/primary+secondary fields/APIs, D119 stop record kind/payload, egress-quiesce/test
+  hooks and fake-seam/OS-fixture tests are owed.
 - **Warm-update automatic preservation and manifest slot roles (D209, 2026-12-16).**
   D208 layout compatibility additionally requires the same per-slot forceability,
   direction, readback/status and safe-value target roles as the running image/manifest;

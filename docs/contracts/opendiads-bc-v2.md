@@ -229,3 +229,33 @@
 > - Compatibility checklist update, manifest/loader role validation, automatic preserve
 >   implementation, D202 slot-role errors, retirement of D199 preserve wording and full
 >   test matrix are owed.
+>
+> ## OS-port stop phases and cause arbitration (D210, normative direction; fields/APIs/tests owed)
+>
+> - Every controller stop (task fault, instruction bound, stuck task, host stop request) has
+>   explicit phases: stop-initiated (atomic CAS on controller stop/request word D177 records
+>   primary cause + trigger task/error/tick before any stop output action; no new release/
+>   dispatch); in-flight window (OS task threads check atomic stop word at every step
+>   boundary D177 and exit before next instruction; native blocks cannot be interrupted D114
+>   and are waited for return; host immediately quiesces bus input copy/egress per D153/D148
+>   so in-flight writes never reach physical outputs; in-flight writes may update live
+>   signals/counters/ring and are tagged as in-flight events, not final outputs; no thread
+>   kill D148/D179); stopped (after all thread join: D130/D153/D169/D189 unforced safe/zero
+>   fill, forced hold, one final port write/readback; on D148 deadline D179 branch: no host
+>   fill, no final port write/readback, port outer watchdog/hardware safe-state hook owns
+>   outputs, memory/control block/stacks held until reset; only status/fault/audit records
+>   after stopped).
+> - Primary stop cause/status is atomically won by the first CAS; later concurrent faults/
+>   requests do not overwrite it and are recorded as secondary causes/counters/trigger task+
+>   error+tick (control-block fields, D119 stop-without-fault record kind/D186, D202 codes,
+>   audit/status); simultaneous reports serialize via seam, no cause silently lost; cause
+>   recorded before final stop state; one D119 stop path.
+> - D110/README "nothing else runs" is scoped: no new task dispatch and no task executes a
+>   next instruction once it observes the stop word; OS ports acknowledge bounded in-flight
+>   window (one step boundary or native-block return, bounded by D148/D179) with bus egress
+>   quiesced and in-flight effects tagged; deterministic final stopped state only after join/
+>   D148 deadline per D153/D179; bare-metal step-boundary semantics unchanged.
+> - Stop phase/primary+secondary cause fields/APIs in D190/D200, CAS transitions, D119
+>   stop record kind/payload map, egress-quiesce ordering/test hooks, fake-seam/OS-fixture
+>   tests for concurrent faults/fault-vs-host-stop/native delay/in-flight writes/no egress
+>   leakage/D179 timeout/primary-not-overwritten/no thread kill are owed.

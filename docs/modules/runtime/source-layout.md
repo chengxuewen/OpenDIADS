@@ -226,6 +226,13 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D210 OS-port stop phases: stop-initiated atomic CAS primary cause/trigger task/error/tick
+  no new dispatch; in-flight window threads check atomic stop word each step, native block
+  waited, host quiesces bus egress so in-flight writes never egress; stopped after join
+  safe/zero fill+forced hold+final write/readback or D148 deadline D179 no fill/final
+  write/readback+watchdog safe state+memory held; primary cause single-winner CAS never
+  overwritten, secondary/concurrent/host-stop causes recorded; "nothing else runs" scoped;
+  fields/APIs/stop record kind/hooks/tests owed.
 - D209 warm-update auto-preservation: compatibility includes identical manifest slot roles
   (forceability/direction/readback/status/safe-target); compatible update auto-preserves
   whole signal array/force/LTIME pairs/tick/boot token/control fields with no per-slot
