@@ -610,3 +610,50 @@
 >   tests (slow slice/native block/OS preemption/paused/unscheduled/first pass/true infinite
 >   loop/ten releases/publish-request/ack timeout/native-hang D148-D179/D211 safe stop/
 >   accessor consistency/concurrent query-release/D203 RTA overhead) are owed.
+>
+> ## Debug access model: published views, paused snapshots and API-only mutation (D219, normative direction; APIs/tests owed)
+>
+> - RUNNING tasks: debugger/DAP/monitor reads only published views/API snapshots, never raw ctx
+>   fields/raw live signal array: D190 accessors + D218 `odi_task_state` consistent snapshots
+>   (state/control/progress/counters/generation/tick/stale tags), D213 published input
+>   snapshot views, and D214 force-overlaid authoritative signal views (marked slots return
+>   forced value with source/stale tags, never raw live as valid). Core read/snapshot API
+>   returns consistent copies with tick/generation/task state/source/staleness markers;
+>   cross-task/multi-slot strong consistency requires D140/D154 handshake or explicit pause/
+>   stop as documented.
+> - PAUSED/STOPPED authoritative snapshot: pause/resume/step/stop requests go through D191/
+>   D207 gateway and core APIs; pause/step takes effect at safe step boundary (D96/D111/
+>   D142; native blocks wait return/D148/D179; D89 pause affects owning task only unless
+>   controller stop D119/D210). After pause/stop ack/quiesce, debug snapshot API returns
+>   consistent copy of pc, flags, err, halted, 16-register block, breakpoint table/count,
+>   pause/state, task/ctx identity, tick/epoch and D218 task state/progress. Raw
+>   `odi_vm_ctx` offset reads are authoritative only when task suspended/stopped or
+>   controller stopped (D38/D198 offset view for that case); while running direct offset
+>   reads of ctx fields/raw signal slots are documented non-authoritative/prohibited
+>   (debugger/DAP/bindings use snapshot/published-view APIs). Step executes one instruction
+>   then pauses with D142 resume-skip; breakpoint add/remove/clear/list applies under
+>   D215 field-access/seam rules visible next step boundary; all privileged debug requests
+>   (allowed/denied) produce D207 durable audit (principal/role/session/source, target/
+>   result/reason, no secrets).
+> - API-only mutation: public core APIs + regenerated bindings/DAP for pause request,
+>   resume, single-step, controller stop request/status/cause (D119/D210), breakpoint
+>   add/remove/clear/list, consistent debug snapshot/read view, register/pc write, variable/
+>   signal write, required control/state accessors. Every API validates pointers, D176 exact
+>   pair, loaded/armed/task/index/bounds/state, returns D202 canonical errors, outputs only
+>   on success (D198). Register/pc/execution-state writes only while task PAUSED/STOPPED or
+>   declared safe quiescent point; signal/variable writes while running use D191/D214/D215
+>   privileged write/force observation rules (force overlay authority/audit), never direct
+>   raw memory writes by debugger/binding; D125 direct host control-face writes remain API-
+>   only. Warm-update/reset/epoch changes invalidate stale debug session snapshots/requests
+>   (D208/D206/D212): debugger refreshes epoch/state and re-acks; no blind write across
+>   epoch change.
+> - Concurrency/memory model: shared debug/accessor/snapshot fields follow D173/D215 field-
+>   access table (task-private never read directly by debugger; shared via seam atomic/
+>   short section; snapshots copied only under safe/paused state or from published atomic/
+>   seqlock-consistent copies with explicit staleness); debug APIs never race task execution/
+>   stop/warm-update; D216 coordinator supplies consistent tick/state; D213/D214/D218 are
+>   only running read paths; D196/D203 includes debug snapshot/API overhead if enabled in
+>   target profile; DAP/FFI/Rust/C bindings expose only safe APIs (no direct field writes;
+>   const reads only for suspended/stopped snapshots). API prototypes/coherence/source tags/
+>   pause-step ack/native-block wait/breakpoint atomic rules/write validation/epoch checks/
+>   gateway roles/audit/negative+concurrency tests owed.

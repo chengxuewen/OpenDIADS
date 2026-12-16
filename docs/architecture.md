@@ -174,6 +174,10 @@
 > task_count/caps); STUCK/STARVED judged by D216 coordinator from authoritative progress/
 > execution-state/publish-request confirmation, not stale shared snapshots; native-block/
 > paused/unscheduled tasks not falsely declared stuck.
+> Revised 2026-12-16 for D219: debug access splits into running online monitoring via
+> published views/snapshots, PAUSED/STOPPED authoritative debug snapshot via API, and
+> API-only mutation through D191/D207 gateway/audit; raw ctx/live-signal offsets are
+> authoritative only when task suspended/stopped; full debug API set defined.
 
 ## Overview
 
@@ -1147,6 +1151,45 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Debug access model: published views, paused snapshots and API-only mutation (D219,
+  2026-12-16).** While a task is RUNNING debugger/DAP/monitor reads only published views/
+  API snapshots, never raw ctx fields/raw live signal: D190 accessors + D218 `odi_task_state`
+  consistent snapshots (state/control/progress/counters/generation/tick/stale tags), D213
+  input snapshot views, D214 force-overlaid authoritative signal views (marked slots return
+  forced value with source/stale tags, never raw live as valid). Core read/snapshot API
+  returns consistent copies with markers; cross-task/multi-slot strong consistency needs
+  D140/D154 handshake or explicit pause/stop. Pause/resume/step/stop requests go through
+  D191/D207 gateway + core APIs; pause/step takes effect at safe step boundary (D96/D111/
+  D142; native block waits return/D148/D179; D89 pause affects owning task only unless
+  controller stop D119/D210). After pause/stop ack/quiesce, debug snapshot API returns
+  consistent pc/flags/err/halted/16-register block/breakpoint table+count/pause/state/
+  task-ctx identity/tick/epoch/D218 state+progress. Raw `odi_vm_ctx` offset reads are
+  authoritative only when task suspended/stopped or controller stopped (D38/D198 offset view
+  for that case); while running direct offset reads of ctx fields/raw signal slots are
+  non-authoritative/prohibited (debugger/DAP/bindings use snapshot/published-view APIs).
+  Step executes one instruction then pauses with D142 resume-skip; breakpoint add/remove/
+  clear/list applies under D215 field/seam rules visible next step boundary; all privileged
+  debug requests (allowed/denied) produce D207 durable audit (principal/role/session/source,
+  target/result/reason, no secrets). API-only mutation: public core APIs + regenerated
+  bindings/DAP for pause request/resume/single-step/controller stop request/status/cause
+  (D119/D210)/breakpoint add-remove-clear-list/consistent debug snapshot/register-pc write/
+  variable-signal write/required accessors; every API validates pointers/D176 pair/loaded/
+  armed/task/index/bounds/state, returns D202 errors, outputs only on success (D198).
+  Register/pc/execution-state writes only while task PAUSED/STOPPED or declared safe
+  quiescent point; signal/variable writes while running use D191/D214/D215 privileged write/
+  force observation rules (force overlay authority/audit), never direct raw memory writes
+  by debugger/binding; D125 direct host control-face writes remain API-only. Warm-update/
+  reset/epoch changes invalidate stale debug snapshots/requests (D208/D206/D212); debugger
+  refreshes epoch/state and re-acks; no blind write across epoch change. Shared debug/
+  accessor/snapshot fields follow D173/D215 field table (task-private never read directly
+  by debugger; shared via seam atomic/short section; snapshots copied only under safe/
+  paused state or published atomic/seqlock-consistent copies with explicit staleness);
+  debug APIs never race task execution/stop/warm-update; D216 coordinator supplies
+  consistent tick/state; D213/D214/D218 only running read paths; D196/D203 includes debug
+  snapshot/API overhead if enabled; DAP/FFI/Rust/C bindings expose only safe APIs (no direct
+  field writes; const reads only suspended/stopped snapshots). APIs/prototypes/coherence/
+  source tags/pause-step ack/native-block wait/breakpoint atomic/write validation/epoch/
+  gateway roles/audit/negative+concurrency tests owed.
 - **Per-task state storage and authoritative STUCK judgment (D218, 2026-12-16).**
   Public `odi_task_state` layout (D176 exact pair/version; exact fields/offsets/alignment/
   static assertions in v2/D171 table) is host/caller-owned array of `task_count` entries

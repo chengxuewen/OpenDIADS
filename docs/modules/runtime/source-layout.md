@@ -226,6 +226,13 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D219 debug access model: running monitor only published views (D190/D218/D213/D214
+  force-overlaid, tags); paused/stopped authoritative snapshot API (pc/flags/err/halted/
+  regs/breakpoints/state/tick/epoch) via D191/D207 gateway/audit; raw ctx offsets
+  authoritative only suspended/stopped; running raw reads prohibited; complete API-only
+  mutation (pause/resume/step/stop/breakpoint add-remove-clear-list/register-pc/variable-
+  signal write/snapshot) validation/D202/audit/epoch guards; field table/D215 seam;
+  bindings/DAP safe APIs; tests/API specs owed.
 - D218 per-task state/STUCK authority: caller/host-owned `odi_task_state` array
   (D176 exact pair/layout bounded by task_count/caps) via D200 runtime pointer;
   control word/counters/pending/state/local progress/publish-request-ack; task-private
