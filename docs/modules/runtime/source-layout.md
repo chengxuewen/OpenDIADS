@@ -226,6 +226,13 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D223 standard FBs/CALL/native/61499/CNC layers: FB instance state explicit in
+  variable/instance table, v2 opcodes/tick semantics; bounded image-local non-recursive
+  CALL/RET with caller/host-owned frames/depth/instruction-bound; native C ABI/build
+  registry/trusted unbounded admission requires D196/D203 bound or non-fitness profile;
+  61499 ECC compiled bytecode/host event routing/tables future extension; CNC motion
+  service host/L5 pass-external not VM CALL; lifecycle/RAM/warm/debug/error integration;
+  specs/compiler/tests owed.
 - D222 representation contract/helpers: supported C89 targets binary two's complement/no traps/
   exact widths/CHAR_BIT8; compile-time assertions + port/init check/negative build proof;
   centralized bit-pattern/sign-extension/INT_MIN/64-bit conversion helpers replacing

@@ -804,3 +804,73 @@
 >   future non-two's-complement targets require a separately ruled bit-pattern API/
 >   implementation; header helpers/assertions/port-init check/error ID/rewrites/matrix/tests/
 >   docs owed.
+>
+> ## Standard function blocks, bounded CALL/RET, native blocks and host layers (D223, normative direction; tables/opcodes/ABIs/tests owed)
+>
+> - Standard function blocks in v2 core: v2 defines SR, RS, R_TRIG, F_TRIG, CTU, CTD, CTUD, TP,
+>   TON, TOF and needed timer/counter/edge operations with explicit per-instance state layout
+>   (state bits/elapsed/edge/counter/output/status) held in the image variable/instance/state
+>   table or declared caller/host-owned instance-state region via signal slots (no hidden
+>   static mutable state; T-2/multi-instance); compiler declares instances/state slots;
+>   loader validates layout/types/caps; exact opcode/instruction IDs/encodings/operands/
+>   semantics and D202 error IDs fixed in v2 before implementation. Timer semantics use single
+>   controller tick and D180/D181 64-bit ceil/never-early helpers (threshold in ticks, preset
+>   0 first evaluated tick, elapsed low bits/wrap, TIME/LTIME/REAL D181/D183); input uses
+>   released/input-boundary snapshot D150/D213/D216 with deterministic update/edge per
+>   controller tick/task release; FB instance state visible to D219 debug snapshots/
+>   monitoring, reset/preserved per D221/D208/D209 lifecycle, counted in D192 RAM/D196/D203
+>   measurement; FB semantics separate from D194 task-event latch and D216 boundary event
+>   consumption.
+> - CALL/RET bounded image-local calls: v2 CALL/RET support only calls within validated
+>   image/code segments with explicit calling convention: static call graph acyclic/non-
+>   recursive (loader/compiler rejects recursion/calls to missing/out-of-range targets),
+>   bounded max depth/stack size/frame layout declared in v2/caps; call stack/frames caller/
+>   host-owned task/runtime/ctx storage (no core heap/global state; validated pointers/state
+>   D198/D176); parameters/results use defined registers/signal/constant/stack layout fixed
+>   by v2; every callee instruction counts toward task D80/D108/D121 instruction bound and
+>   D132 step check; CALL/RET never synchronously invoke host/native block/network/CNC motion/
+>   slow-ring function tables inside a VM pass; invalid/overflow/recursive/unloaded targets
+>   return D202 errors; exact opcode encodings/frame format/error IDs/stack caps fixed before
+>   implementation.
+> - Native function blocks: v2 defines a versioned C ABI (D176 pointer-passed structs/
+>   signatures for instance state, declared inputs/outputs, tick/context/error returns;
+>   instance state caller/host-owned or image-declared; reentrancy/thread/task/FPU context/
+>   save-restore per D135/D183/D198/D192) and a build-time static block registry mapping
+>   block ID/version/type/signature to linked C implementations (no runtime dynamic loading;
+>   loader rejects missing/incompatible/version-mismatched/unregistered block IDs and D41
+>   linked-build absence with D202 errors). Native blocks remain trusted code per D106 (may
+>   reach any memory) and have no default time bound D114: hard-real-time task admission
+>   requires target profile/case matrix declaring the block and measuring/analysing its
+>   worst-case execution/blocking contribution within D196/D203 C_i/response-time analysis
+>   (D215 bounded critical-section/blocking rules; D148/D179/D211 safety paths on hang/
+>   error); without declared/measured bound the block is not admitted to tasks requiring v2
+>   D196 fitness claim (explicit non-fitness/declared-risk profile only). Errors/returns stop/
+>   route via D94/D119/D202; interpreted and native implementation of same block share v2
+>   interface/state contract so build swaps implementation without program change; native
+>   block state/layout participates D221 lifecycle/D208 layout compatibility/D209/D219.
+> - 61499 layer: core never implements ECC execution/event routing/object tables. D25 ECC/
+>   algorithms compile via L1 into ordinary v2 bytecode/instruction stream; host/L5 (D21/D22
+>   event tier) owns event queues/routing and interacts with D194 task events through an
+>   explicit host adapter (no shared hidden state; D194 latches task events for D216 boundary
+>   consumption; 61499 event buffers/queues stay host/L5). 61499 FB type/instance/event/data-
+>   connection/ECC object tables are not v2 core tables; when concrete 61499 lands they are
+>   carried in separately ruled v3/extension schema (D188 TLV/extension or host/L5 config;
+>   not mixed into v1/v2 standard-FB variable-table rows) with own version/layout/validation/
+>   tests.
+> - CNC/G-code layer: D42 G-code motion-FB service calls are host/L5 hard-real-time thread/
+>   pass-external service calls (host function table/D43 slow-ring/event-ring rules or host-
+>   side service API), not VM synchronous CALLs inside a task pass; G-code compilation to
+>   bytecode + signal/service boundaries belongs to L1 opendiads-gcode/P3 CNC design with its
+>   own versioned service interface/table, unlocked with P3 CNC demand (currently deferred);
+>   core gains no CNC/network/motion opcodes or hidden host callback; CALL/RET remain image-
+>   local only; D43 external function tables remain host-side slow-ring/event-ring never
+>   inside hard-RT pass.
+> - Lifecycle/caps/evidence: all standard-FB/native/CALL state included in D221 state-
+>   transition matrix, D192 per-instance/per-block/call-stack RAM/caps tables, D208/D209 warm-
+>   update layout compatibility/preserve (FB instance counts/state layout/native table changes
+>   -> stop+full reload; compatible resets/preserves per matrix), D219 debug snapshots, D202
+>   errors and D196/D203 case matrix/RTA/measurement. FB state layouts/opcodes/semantics/
+>   tests; CALL/RET frame/stack/call-graph/cycle/depth/instruction-bound/compiler support;
+>   native ABI/registry/version/signature/state/thread-FPU/error/admission/WCET tests; 61499
+>   host adapter/extension deferral boundary; CNC service boundary/P3 unlock spec; compiler/
+>   bindings/toolchain/D192/D221/D208/D209/D219 docs/tests owed.
