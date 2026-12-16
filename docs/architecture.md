@@ -206,6 +206,11 @@
 > adds explicit timeline/epoch identity plus host-side tick-to-clock correlation, and
 > defines layered loss/drop accounting APIs for ring/truncation/reader-gap/pre-ring/export
 > drops.
+> Revised 2026-12-16 for D226: ruling-to-implementation/test traceability uses one
+> machine-readable ledger keyed by ruling IDs plus a `gate-traceability` consistency gate
+> (status, implementation pointers, tests/evidence, docs, deferred unlock conditions,
+> generated views) integrated with C0/C5, `check.sh` and CI; formal requirements tooling
+> stays deferred until a real certification/audit need exists.
 
 ## Overview
 
@@ -1179,6 +1184,46 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Ruling-to-implementation/test traceability (D226, 2026-12-16).**
+  Single machine-readable ledger keyed by ruling ID: every `## Dnnn` entry in decisions maps
+  to exactly one row/group keyed by stable ruling ID (sub-items only under that ID; no
+  second numbering system), with status enum (`ruled-not-built`, `deferred`,
+  `implemented`, `verified`, `superseded`), layer/slice, implementation pointers (files +
+  symbols/APIs/headers; empty only where status allows), test pointers (test file/case
+  names and/or command/gate leg), evidence (how verified/last gate/command identifier;
+  never secrets/large outputs), doc pointers, deferred unlock condition/reason (required
+  for `deferred`), supersedes/amends links; plain text YAML/TSV/JSON matching existing
+  Python-gate style, no external service/tool account. Status discipline/bidirectional
+  consistency: `ruled-not-built` may omit impl/tests but retains owed/decision/plan
+  pointer and cannot disappear; `deferred` must name its unlock condition; `implemented`
+  requires an existing implementation path/symbol and non-empty test pointer; `verified`
+  requires existing named test/command/evidence and named verification path; any document/
+  plan/decision claim of done/tested/implemented/verified must match a `verified` (or
+  applicable implemented) ledger row with real evidence (extends C5 wording checks); every
+  `## D` entry has exactly one ledger row; every ledger ruling ID resolves to an existing
+  D entry; `superseded` links to an existing successor; duplicates/orphans/unknown status
+  values fail the gate. Generated views/document reconciliation: ledger is source for a
+  generated/bot-checked traceability matrix and owed/deferred/defect summary view (e.g.
+  `docs/traceability.md` and/or generated PLAN/README regions), never hand-edited (C4);
+  traceability gate reconciles PLAN/status/README owed/defect/deferred summaries with the
+  ledger-generated view while `status.md` keeps its <8000-byte cap and links details to
+  ledger/plan; `gate-ruling-evidence`, `gate-doc-recon`, `gate-memory-digest` remain
+  complementary. Gate/workflow: add `scripts/gate-traceability.sh` (+ checker helper)
+  wired into `scripts/check.sh` and CI; first backfill classifies D1-D226 honestly
+  (`ruled-not-built` for v2 docs-only rules, `deferred` with unlock condition where
+  applicable, existing v1 implemented behavior/tests/code pointers where real, never
+  pretending v2 obligations are done); sabotage/negative fixtures observed red per C0
+  (missing row, orphan ID, fake impl/test path, implemented/verified without test/command,
+  deferred without unlock, contradictory done claim, duplicate row, generated view drift);
+  every new ruling lands with its ledger row; implementation slices update the row and
+  reference the ruling ID in commit/plan/test links; docs-only commits run affected fast
+  gates, code/test verification still runs real check.sh/CI test legs (static ledger check
+  does not replace test execution or certification-grade coverage); no external
+  requirements SaaS/ReqIF tooling now; ledger is export source if a real certification/
+  audit need appears later. Owed with explicit code/script approval: ledger schema/location,
+  D1-D226 backfill, checker/gate script, CI/check.sh wiring, generated matrix/summary
+  view, C5 extension/documentation, negative-proof fixtures/tests, plan/status/README
+  generated region/link reconciliation, process note for implementation commits.
 - **Diagnostic observability record kinds, timeline and loss APIs (D225, 2026-12-16).**
   Canonical append-only kind/domain/status/payload registry fixed in v2 contract/header
   before implementation: stable numeric IDs with reserved ownership partitions (core

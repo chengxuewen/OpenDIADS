@@ -226,6 +226,10 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D226 ruling traceability ledger/gate: machine-readable ruling-ID ledger with
+  status/impl/tests/evidence/docs/deferred-unlock fields, generated matrix/summary views,
+  gate-traceability wired into check.sh/CI, C0 sabotage negatives, honest D1-D226 backfill;
+  scripts/ledger/generated views/fixtures/process note owed; code unchanged.
 - D225 diagnostic observability kinds/timeline/loss: append-only kind/domain/status/payload
   registry with reserved partitions, timeline/lifecycle marker records/epoch identity,
   host-side tick-to-clock mapping metadata, layered ring/pre-ring/adapter loss counters and

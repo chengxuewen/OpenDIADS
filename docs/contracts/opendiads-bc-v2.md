@@ -940,3 +940,51 @@
 > - Timeline/epoch identity and host-side clock correlation: controller tick remains sole authoritative core logical time (core never reads wall clock D133/D180); timeline segment identity = D212 boot token/epoch + D208 image epoch + reset cause; host/coordinator writes reserved timeline/lifecycle marker record(s) (task_id=0, payload carrying epoch/version/cause; exact encoding fixed in v2) and/or snapshot metadata exposes current timeline identity so records surviving cold reset (tick zeroed), reload, warm commit, rollback or image epoch change are attributed to correct segment. Snapshot/export APIs return clock-mapping metadata: controller tick at snapshot, host monotonic-clock sample, optional wall-clock sample with source/monotonicity/calibration/skew/NTP-jump flags; host maps tick to host monotonic/wall time for display/MCAP/logs while preserving original tick/seq/timeline/epoch and recording mapping method; wall time never written as core time; privileged audit host-time+controller-tick correlation D207 uses same timeline identity and deployment-declared method.
 > - Layered loss/drop accounting and API: keep D186 ring definitions (written, overwritten, surviving window oldest/newest seq, truncated, per-reader gap from reader-owned last_seq, never shared unconsumed counter). Add D176 exact-pair snapshot metadata/status structures and accessors (D190/D218 style) exposing ring window/overwrite/truncation/seq range/current timeline identity/epoch and per-source/per-channel/per-reason pre-ring drops and adapter drops (disabled/zero-capacity ring, source queue full, coalescing/discard, snapshot-pool exhaustion, rate-limit/write-failure, host/OS/export/MCAP/DAP queue loss), with monotonic/saturating counter rules, lifecycle reset/retain per D221 and explicit diagnostic reset only (normal snapshots never mutate counters). Writes remain nonblocking, allocation-free, overwrite-oldest under D144/D215 short critical section; diagnostic loss counters/alerts/status queryable by host/tools/DAP/metrics, loss classes distinct (no double counting). Adapters preserve seq gaps/loss counters/timeline/epoch in exported data and report own drops back to diagnostic counters/status. Diagnostic channel remains droppable per D207 and never serves as privileged-audit evidence; privileged-audit loss/failure stays fail-closed per D207.
 > - Evidence/owed: tables/structures for kind/domain/status/payload/partitions, timeline marker encoding/ring descriptor/snapshot metadata/version rules, clock-correlation API and MCAP/DAP/log/FFI mapping, loss-counter/status/alarm/reset APIs; tests for exact record layout/LE/version/size, unknown-kind pass-through, assigned kind payload/domain/status, timeline markers across cold reset/reload/warm commit/rollback/image epoch/tick reset, clock mapping sample/monotonicity/NTP-jump/uncalibrated flags, ring overwrite/truncation/per-reader-gap/pre-ring drops/disabled-ring/multi-source multi-reason counters, counter saturation/retention/reset, D207 diagnostic-vs-audit isolation, D215 seam multi-producer/snapshot concurrency, adapter gap/epoch/loss preservation, D170/D196/D203 overhead measurement.
+
+>
+> ## Ruling-to-implementation/test traceability (D226, normative direction; ledger/gate/backfill owed)
+>
+> - Single repository-owned machine-readable ledger keyed by ruling ID: every `## Dnnn`
+>   entry in `.agents/memorys/decisions.md` maps to exactly one row/group keyed by the
+>   stable ruling ID (sub-items only under that ID; no second numbering system). Fields:
+>   ruling ID, title/summary pointer, status enum (`ruled-not-built`, `deferred`,
+>   `implemented`, `verified`, `superseded`), layer/slice, implementation pointers
+>   (files + symbols/APIs/headers; empty only where status allows), test pointers (test
+>   file/case names and/or command/gate leg), evidence (how verified/last gate/command
+>   identifier; never secrets/large outputs), doc pointers (contract/architecture/README/
+>   plan), deferred unlock condition/reason (required for `deferred`), supersedes/amends
+>   links where applicable. Plain text YAML/TSV/JSON in the repo's Python-gate style, no
+>   external service/tool account.
+> - Status discipline/bidirectional consistency: `ruled-not-built` may omit impl/tests
+>   but retains owed/decision/plan pointer and cannot disappear; `deferred` must name its
+>   unlock condition; `implemented` requires an existing implementation path/symbol and
+>   non-empty test pointer; `verified` requires existing named test/command/evidence and
+>   a named verification path; any document/plan/decision claim of done/tested/implemented/
+>   verified must match a `verified` (or applicable implemented) ledger row with real
+>   evidence (extends C5 wording checks). Every `## D` entry has exactly one ledger row;
+>   every ledger ruling ID resolves to an existing D entry; `superseded` links to an
+>   existing successor; duplicates/orphans/unknown status values fail the gate.
+> - Generated views/document reconciliation: ledger is the source for a generated/
+>   bot-checked traceability matrix and owed/deferred/defect summary view (e.g.
+>   `docs/traceability.md` and/or generated PLAN/README regions), never hand-edited (C4);
+>   traceability gate reconciles PLAN/status/README owed/defect/deferred summaries with
+>   the ledger-generated view while `status.md` keeps its <8000-byte resident cap and links
+>   details to the ledger/plan; `gate-ruling-evidence`, `gate-doc-recon`, `gate-memory-
+>   digest` remain complementary.
+> - Gate/workflow: add `scripts/gate-traceability.sh` (plus checker helper) wired into
+>   `scripts/check.sh` and CI; first backfill classifies D1-D226 honestly (`ruled-not-
+>   built` for v2 docs-only rules, `deferred` with unlock condition where applicable,
+>   existing v1 implemented behavior/tests/code pointers where real, never pretending v2
+>   obligations are done); sabotage/negative fixtures observed red per C0 (missing row,
+>   orphan ID, fake impl/test path, implemented/verified without test/command, deferred
+>   without unlock, contradictory done claim, duplicate row, generated view drift). Every
+>   new ruling lands with its ledger row; implementation slices update the row and
+>   reference the ruling ID in commit/plan/test links; docs-only commits run affected fast
+>   gates, code/test verification still runs real check.sh/CI test legs (a static ledger
+>   check does not replace test execution or certification-grade coverage); no external
+>   requirements SaaS/ReqIF tooling now; ledger is the export source if a real
+>   certification/audit need appears later.
+> - Owed with explicit code/script approval: ledger schema/location, D1-D226 backfill,
+>   checker/gate script, CI/check.sh wiring, generated matrix/summary view, C5 extension/
+>   documentation, negative-proof fixtures/tests, plan/status/README generated region/link
+>   reconciliation, process note for implementation commits.
