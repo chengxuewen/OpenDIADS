@@ -226,6 +226,13 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D220 stop-readback status capture: normal joined stop final output write then port
+  samples actual output/readback within declared max readback time -> dedicated one-shot
+  stop-readback status API/record (not normal input snapshot/D213 boundary): stop cause/
+  primary+secondary, tick/epoch, readback slots/targets, actual values incl LTIME pair,
+  safe/forced/actual, validity/success/timeout/failure/stale, passivation/supervisor status;
+  D153 status exception; D179 timeout no readback; failures recorded/remain stopped;
+  program stopped cannot read; ring/DAP/log/MCAP integration/tests owed.
 - D219 debug access model: running monitor only published views (D190/D218/D213/D214
   force-overlaid, tags); paused/stopped authoritative snapshot API (pc/flags/err/halted/
   regs/breakpoints/state/tick/epoch) via D191/D207 gateway/audit; raw ctx offsets

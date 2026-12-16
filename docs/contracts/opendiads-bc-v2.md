@@ -657,3 +657,44 @@
 >   const reads only for suspended/stopped snapshots). API prototypes/coherence/source tags/
 >   pause-step ack/native-block wait/breakpoint atomic rules/write validation/epoch checks/
 >   gateway roles/audit/negative+concurrency tests owed.
+>
+> ## Stop-readback status capture (D220, normative direction; API/record/hooks/tests owed)
+>
+> - Normal joined stop order: quiesce bus input copy/output egress -> stop/join tasks
+>   (D148/D179) -> unforced safe/zero values + forced hold -> one final port output write
+>   -> port samples actual output/readback after final write within declared max readback
+>   time/port time bound (if no readback declarations record no-readback status) -> write
+>   one-shot stop-readback status capture -> thereafter only status/fault/audit records;
+>   no program execution, normal bus egress or normal input writes after stopped.
+> - Dedicated stop-readback status API/record (not normal input snapshot/D213 generation):
+>   contains at least stop cause/primary+secondary causes (D210), tick/epoch, per readback
+>   slot/target output identity, sampled actual output/readback value (LTIME complete lo/hi
+>   pair; D182/D217), safe/forced/actual status, validity/success/timeout/failure/stale
+>   reason, max-readback-time/no-readback-configured status, port passivation/safety-
+>   supervisor status where applicable (D211). Not written into program-visible input
+>   snapshot as a running input boundary; programs stopped/cannot read; D110/D210 input
+>   snapshot zeroing and D213 running pool uncontaminated. Host/tool/DAP/MCAP/log read via
+>   stopped-status/debug snapshot API (D219) or ring/status/log record.
+> - D153 after-final-write status-only rule explicitly includes this single final stop-
+>   readback status capture as status/diagnostic record, not normal input update/bus write;
+>   no other input writes/egress/program steps; one-shot (no periodic updates while stopped;
+>   new stop/reset cycle may replace per declared rules).
+> - Failure/timeout/no-readback/join timeout: readback not reaching expected/safe/forced
+>   within declared max readback time or sampling/driver failure -> record failed/timeout/
+>   stale reason/status/ring/alarm (D202 error where applicable; port may passivate/trigger
+>   hardware safety supervisor per D211/declaration), remain stopped, no automatic restart/
+>   retry loop beyond declared one-shot sampling; D179 join timeout performs no readback
+>   (timeout cause/port watchdog/hardware safe state/status only); D167/pre-manifest boot
+>   failure uses port/hardware default safe state no manifest readback; running-cycle
+>   readback stays D189/D174 next-boundary behavior.
+> - Consistency/ownership: stop/readback status writes/reads use D143/D215 seam/bounded
+>   short section/field table; readback slots remain dedicated program-read-only/non-
+>   forceable input status slots (D189); LTIME/readback pairs complete atomic D182/D217;
+>   privileged stop/readback requests/authorization via D191/D207 gateway/audit; readback
+>   API returns consistent snapshot with validity/tick/epoch; D190/D218 task state remains
+>   post-mortem preserved (D119/D120/D195); D208 warm-update stop/rollback paths follow
+>   D210/D199; core no OS/crypto calls. Public API/record schema/D176 pair if pointer struct,
+>   port hooks/max-readback-time/passivation, D153/D110/D189/D210/D219 text updates, ring/
+>   MCAP/DAP/UI/audit integration and tests (normal/failure/timeout/no-readback/join-timeout/
+>   pre-manifest/LTIME pair/force/readback slot/port hardware interaction/D202 errors/D196-
+>   D203 if profile includes stop-readback) owed.
