@@ -226,6 +226,13 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D214 force observation points: raw live array working-only; force authoritative at
+  snapshot publish, egress/final write/readback, stop safe fill/final write, debug/monitor/
+  audit reads, D213 snapshot readers; host forced value->release barrier->mark ordering and
+  reverse clear; gateway serializes force ops with publish/egress/stop/commit; all marked
+  slots incl LTIME pairs overlaid no skip; per-SIG path lock-free; dropped-write counts
+  observed mask-set drops not race-past writes; raw reads non-authoritative; debug/monitor
+  source tags; tests/overhead owed.
 - D213 input-boundary snapshot pool: host-owned bounded pool of immutable complete signal
   snapshots + tick/generation metadata; pool sizing max pinned readers + publisher/spares
   into D192/platform/deployment validation; atomic publish via seam/barriers without

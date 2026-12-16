@@ -152,6 +152,10 @@
 > pool with tick/generation-tagged immutable buffers, atomic publication, reader pin/release
 > lifetime, never-overwrite-pinned reuse, and explicit loss/coalesce policy; bare-metal
 > single shared snapshot stays unchanged.
+> Revised 2026-12-16 for D214: per-SIG force filtering stays lock-free; live signal
+> array is a task working buffer, and force is authoritative at defined observation points
+> (snapshot publication, egress/final write/readback, stop safe write, debug/monitor/audit
+> reads) with host force overlay, gateway serialization and raw-live non-authority.
 
 ## Overview
 
@@ -1125,6 +1129,34 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Force observation points and raw-live non-authority (D214, 2026-12-16).** The signal
+  array written by SIG dir=1 is a task working buffer, not the authoritative view for
+  forced slots. A marked slot is authoritative only at force observation points: input-
+  boundary snapshot publication (D213/D153/D174/D150, host applies forced values to all
+  marked slots first); bus egress/one final port write/readback (D153/D174/D178/D189, host
+  re-applies immediately before egress/final write and readback samples resulting output);
+  stop safe/forced-hold fill/final write (D130/D169/D178/D189); debug/monitor/host/audit/
+  diagnostic reads of a marked slot (return forced value or mark live stale/non-
+  authoritative, never raw live as valid); D213 snapshot readers read force-overlaid
+  published snapshot. Host writes forced value (complete LTIME lo/hi under D182 short
+  section/seam), release barrier, then sets mark; clear/update reverse safe order so readers
+  never see inconsistent mark/value. All force ops go through D191/D206 gateway serialized
+  with snapshot publication/egress/final write/stop/commit; host applies forced values to
+  every marked slot incl complete LTIME pairs before each observation point/no marked slot
+  skipped. Per-SIG path remains lock-free (D178/D143/D173 atomic mask test+atomic slot
+  write; LTIME pair short section); D196/D203 includes it. dropped-write counts SIG writes
+  that observed mask set and were discarded; a write reading mask=0 before mark set is not
+  counted; optional race/secondary stats don't replace semantics; correctness doesn't
+  depend on undoing racing write because next observation overlay overwrites it and raw
+  live is non-authoritative. Raw direct reads not authoritative; DAP/monitor/ring/log/
+  audit/FFI/direct-host readers use forced overlay view or consult mark+forced value and
+  tag stale/forced source; new authoritative readers use overlay/API; caller-owned raw
+  arrays stay (D198), same-process tampering remains D100/D191 trust boundary. D209 validates
+  force roles/width/LTIME pairs; D210 in-flight writes never egress because bus quiesced
+  and final output overlaid; D213 snapshots overlaid before publication; D189 readback
+  slots remain separate non-forceable inputs; no writeback to readback/status. Overlay
+  helper/no-skip check, gateway serialization, debug/monitor source tags, raw-array docs,
+  counters/interleaving tests/overhead measurement owed.
 - **Input-boundary snapshot pool, reader pins and bounded loss policy (D213, 2026-12-16).**
   OS-port input boundaries use a host/caller-owned fixed bounded snapshot buffer pool
   (D198; core no alloc/free/copy): each buffer is a complete immutable signal snapshot of
