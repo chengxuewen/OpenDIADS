@@ -463,3 +463,59 @@
 >   concurrency/retry exhaustion/ABA/toggle-ack, LTIME/ring/accessor/control consistency,
 >   D196/D203 report inclusion of blocking/overhead terms are owed; C0/C5 require
 >   executable named tests; no timing flake without capture.
+>
+> ## Tick-boundary coordinator and boundary transaction (D216, normative direction; state machine/queues/APIs/tests owed)
+>
+> - Each controller (and each core when multi-core is enabled) has one tick-boundary
+>   coordinator (bare metal: host tick authority/pacing; OS ports: port tick authority/
+>   dispatcher thread/hook) exclusively owning tick advance (D180), input snapshot
+>   publication (D213), event pending consumption (D194), period release collection/
+>   ordering/coalescing (D195/D115/D172) and boundary counters.
+> - Boundary transaction order: (a) determine/advance boundary tick/generation (single
+>   64-bit tick authority; D213 generation/tick tag); (b) ensure host bus input copy and
+>   force overlay for the boundary are complete before publication (D153/D178/D214; data
+>   preparation may be outside short section but ordered before publish); (c) atomically
+>   publish D213 snapshot buffer/generation/tick (readers pin/read per D213); (d) in the
+>   same indivisible boundary transaction under D215 bounded-blocking short-section/seam
+>   rules (processing only per-task flags/bitmaps/queues/counters, not copying the signal
+>   snapshot): consume D194 event pending in task-table order (not-ready task: clear pending
+>   and get one event release; already ready/running/paused or same-boundary period release:
+>   clear pending and count discard; same-boundary period+event for same task coalesces to
+>   one ready), collect period release reports for this boundary, order by priority then
+>   task-table order (D115/D172), apply D84 busy-skip/D95/D111 pause-skip/D116/D129 stuck/
+>   starved/overrun and D194/D195 counters in dispatch-consistent order, record releases/
+>   ready/coalesced/discarded/overflow counters; (e) after transaction tasks become ready/
+>   dispatched per normal scheduling. Event/timer reports arriving after snapshot publish or
+>   during transaction belong to next boundary generation; report linearization point is
+>   atomically defined so no report is double-attributed or lost between snapshot publish
+>   and pending consume.
+> - OS per-task timers/external event sources/persona producers do not directly mutate
+>   ready/pending/counters; via D215 seam they register a release/event request (atomic
+>   pending bit/sequence/bounded queue entry with captured tick/generation or next-
+>   generation marker) that coordinator drains/applies at boundary. Repeated/duplicate
+>   reports follow D195 ordinary-release semantics; bounded queue/bitmap/coalescing
+>   capacity/overflow counters/errors/ring records declared. If D213 cannot publish (no
+>   free snapshot buffer), coordinator skips/coalesces boundary publication and D194 pending/
+>   timer requests persist to next successfully published boundary with lost/coalesced
+>   counters/alerts (no silent loss); D213 overflow and D194 pending/discard rules align.
+> - Determinism/ordering: boundary transaction is sole linearization point; same-boundary
+>   period+event coalescing and same-tick priority/task-table ordering are guaranteed by
+>   coordinator processing order, not wall-clock race order. Tick remains single 64-bit
+>   controller tick (D180) advanced only by authority; timer jitter/drift/late/skip/stuck
+>   per D84/D109/D116/D195; OS equal-priority peer time slicing/round-robin remains
+>   dispatch policy D172. Skipped boundary (D213 pool exhaustion) does not consume pending/
+>   period requests and leaves latest published boundary/tick-gap detectable; later
+>   successful boundary consumes requests with generation attribution.
+> - Stop/real-time/tests: D210 stop-initiated prevents new boundary publication/dispatch;
+>   pending/ready after stop follows D194 raises rejected/ignored and D111/D120/D210; D202
+>   errors for invalid report/status; D208 compatible warm update reuses coordinator/buffers;
+>   D213 reset/stop/reload releases pins; no task barrier for ordinary execution (only
+>   short boundary/state transaction; D174 stands). Coordinator dispatch latency, timer
+>   report enqueue/drain time, boundary transaction worst-case duration, queue/bitmap
+>   capacity, interrupt masking/blocking bounds (D215/D203) are declared and included in
+>   D196/D203 case matrix/RTA for tasks incl event tasks; D192 RAM includes queue/bitmap/
+>   coordinator metadata; bare-metal host-paced ticks implement same transaction order
+>   synchronously. Tests for concurrent timers/events before-after-during boundary/same-
+>   boundary period+event/tick wrap/D213 skipped boundary/queue overflow/priority+table
+>   order/stop/no duplicate-lost attribution/no task barrier/OS fixture priority inversion
+>   and APIs/state machine/queue/generation capture-clear/error IDs/ring records are owed.

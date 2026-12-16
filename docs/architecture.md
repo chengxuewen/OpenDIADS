@@ -161,6 +161,10 @@
 > case hold/block budgets included in D196/D203 RTA; opendiads_sync.h atomic/barrier
 > semantics and D173 field-access table are normative; seqlock/multi-word payload words use
 > seam atomics or short sections (no plain shared reads/writes/memcpy).
+> Revised 2026-12-16 for D216: one controller tick-boundary coordinator performs an
+> indivisible boundary transaction (tick advance, D213 snapshot publish, D194 pending
+> consume in task-table order, D195 period release collect/order/coalesce, counters); OS
+> timers/events only report via seam, later arrivals belong to next generation.
 
 ## Overview
 
@@ -1134,6 +1138,49 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Single tick-boundary coordinator and boundary transaction (D216, 2026-12-16).** Each
+  controller (each core in future multi-core) has one tick-boundary coordinator (bare
+  metal host tick authority/pacing; OS port tick authority/dispatcher thread/hook) owning
+  tick advance (D180), input snapshot publication (D213), D194 event pending consumption,
+  D195 period release collection/ordering/coalescing and boundary counters. Boundary
+  transaction fixed order: (a) determine/advance boundary tick/generation (single 64-bit
+  tick authority; D213 generation/tick tag); (b) host bus input copy + force overlay for
+  boundary complete before publication (D153/D178/D214; preparation may be outside short
+  section but ordered before publish); (c) atomically publish D213 snapshot buffer/
+  generation/tick; (d) same indivisible boundary transaction under D215 bounded-blocking
+  short-section/seam rules (per-task flags/bitmaps/queues/counters only, no signal
+  snapshot copy): consume D194 pending in task-table order (not-ready clear+one event
+  release; already ready/running/paused or same-boundary period release clear+discard
+  count; same-boundary period+event coalesce one ready), collect period release reports
+  for boundary, order priority then task-table (D115/D172), apply D84/D95/D111/D116/D129
+  busy/pause/stuck/starved/overrun and D194/D195 counters in dispatch-consistent order,
+  record releases/ready/coalesced/discarded/overflow; (e) tasks become ready/dispatched
+  normally. Events/timers arriving after snapshot publish or during transaction belong to
+  next boundary generation; report linearization point atomically defined so no double/
+  lost attribution between snapshot publish and pending consume. OS timers/external event
+  sources/persona producers do not directly mutate ready/pending/counters; via D215 seam
+  they register release/event requests (atomic pending bit/sequence/bounded queue entry
+  with captured tick/generation or next-generation marker) drained/applied at boundary;
+  duplicate reports D195 ordinary-release; bounded queue/bitmap/coalescing capacity/
+  overflow counters/errors/ring declared. D213 no-free-buffer skipped boundary postpones
+  D194 pending/timer requests to next successful boundary with lost/coalesced counters/
+  alerts, no silent loss; D213 overflow and D194 pending/discard align. Boundary transaction
+  is sole linearization point; same-boundary coalescing and same-tick priority/table
+  ordering guaranteed by coordinator order, not wall-clock race; tick stays single 64-bit
+  D180 authority; timer jitter/drift/late/skip/stuck per D84/D109/D116/D195; OS peer
+  time-slicing D172 remains dispatch policy; skipped boundary does not consume pending/
+  period requests and leaves tick/gap detectable; later successful boundary consumes with
+  generation attribution. D210 stop-initiated prevents new boundary publish/dispatch; stop
+  pending/ready follows D194/D111/D120/D210; D202 errors; D208 compatible warm update
+  reuses coordinator/buffers; D213 reset/stop/reload releases pins; no task barrier for
+  ordinary execution (only short boundary/state transaction; D174 stands). Coordinator
+  dispatch/timer enqueue-drain/boundary worst-case/queue-bitmap capacity/interrupt masking/
+  blocking bounds (D215/D203) declared and included in D196/D203 case matrix/RTA incl event
+  tasks; D192 RAM includes metadata; bare-metal host-paced ticks implement same order
+  synchronously. APIs/state machine/queue/generation capture-clear/error IDs/ring records/
+  tests (concurrent timers/events before-after-during boundary/same-boundary period+event/
+  tick wrap/D213 skip/overflow/priority+table order/stop/no duplicate-lost/no task barrier/
+  OS fixture) owed.
 - **Sync seam, bounded blocking and C89 memory model (D215, 2026-12-16).** `opendiads_sync.h`
   normatively defines 32-bit aligned single-copy atomic load/store, atomic RMW/test-and-
   set/CAS where required, release/acquire/full barriers (compiler+hardware), and short

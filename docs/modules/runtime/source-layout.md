@@ -226,6 +226,14 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D216 tick-boundary coordinator/transaction: single per-controller/per-core coordinator
+  owns tick advance, D213 snapshot publish, D194 pending consume (task-table order), D195
+  period release collection/order/coalesce (priority+table), counters; fixed boundary
+  transaction order; OS timers/events report via seam to bounded queue/bitmap with
+  captured tick/generation, later arrivals next generation no double/lost; D213 skipped
+  boundary postpones pending/reports with counters no silent loss; boundary sole
+  linearization point; stop/D208/D213 pin rules; latency/blocking bounds in D196/D203
+  RTA; tests/API/queue/generation capture-clear/error IDs/ring owed.
 - D215 seam/blocking/memory model: `opendiads_sync.h` atomic/barrier/short-section exact
   semantics; OS short sections bounded blocking (PI/ceil/bounded preemption/IRQ mask)
   declared hold/block budgets included in D196/D203 RTA; mandatory field-access table;
