@@ -148,6 +148,10 @@
 > stays only across explicit same-power-cycle reload; reset cause is honestly snapshotted/
 > cleared with hardware-ambiguous cases reported unknown; host/tool/UI clear stale force/
 > cache on change/unknown and use the token for D204/D205/D206 fencing.
+> Revised 2026-12-16 for D213: OS-port input boundary uses a host-owned bounded snapshot
+> pool with tick/generation-tagged immutable buffers, atomic publication, reader pin/release
+> lifetime, never-overwrite-pinned reuse, and explicit loss/coalesce policy; bare-metal
+> single shared snapshot stays unchanged.
 
 ## Overview
 
@@ -1121,6 +1125,39 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Input-boundary snapshot pool, reader pins and bounded loss policy (D213, 2026-12-16).**
+  OS-port input boundaries use a host/caller-owned fixed bounded snapshot buffer pool
+  (D198; core no alloc/free/copy): each buffer is a complete immutable signal snapshot of
+  declared slot shape/types (full LTIME lo/hi pairs) plus tick index/generation/epoch/
+  valid/loss metadata. Pool size = max concurrent pinned task readers (each task holds at
+  most one pin; <= task_count) + publisher working/latest/spare buffers, exact formula in
+  v2/D171 layout and D192/platform RAM budget/deployment validation; over-budget rejects. A
+  bare-metal single shared tick snapshot (D93/D117) stays unchanged (may reuse pool with one
+  shared reader/equivalent immutable snapshot). After bus copy + force overlay (D153/D178),
+  host fills a free buffer and atomically publishes latest index/generation/tick via
+  D143/D173 seam with release/acquire barriers, ordered with D150/D194 event boundary and
+  D189/D174 readback visibility; never blocks waiting for readers and never overwrites a
+  buffer with non-zero reader pin; only unpinned retired buffers reused. At release/
+  declared acquisition (D152/D174/D150/D194) a task atomically reads latest index/generation
+  and pins that buffer, reads/copies complete consistent immutable snapshot, releases at
+  end of pass/lifetime/next required tick boundary switch (D117 rule declared per port; max
+  one pin per task at a time) and on every fault/pause/stop/teardown/reload path; D210
+  stop-initiated quiesces further publication; in-flight readers finish/release; D208
+  compatible warm update reuses pool shape, incompatible topology stop+reload; pin/release/
+  publication overhead in D196/D203 measurement. If no free buffer exists when publishing,
+  host must not block or overwrite pinned buffers: it skips/coalesces that boundary per
+  declared policy and increments lost/coalesced counters/status/alarm/ring diagnostic
+  (D186/D202); pinned snapshots stay valid, latest published boundary remains previous,
+  D194 pending latch stays pending for next successfully published boundary (events not
+  lost solely from a dropped boundary), tasks detect tick/generation gap/stale boundary; a
+  dropped boundary alone does not fabricate fault/controller stop unless declared; normal
+  publication resumes when pins release. D194 consumes pending only after successful
+  publication; skipped boundary does not consume; D189 readback visible at next successful
+  input boundary; D117 pass-spanning tick refresh releases prior pin/acquires next at
+  declared boundary (max one pin/task; otherwise retains prior pinned snapshot); D150
+  event tasks read next successfully published boundary after change. Pool layout/pin APIs/
+  sizing formula/counters/errors/D194 interaction/release paths/tests/overhead measurement
+  owed.
 - **Protected boot token and reset cause (D212, 2026-12-16).** Every port provides a
   reset-surviving, application-software-unwritable/tamper-evident boot token/epoch source
   (protected monotonic boot counter/secure element/TPM NV counter/tamper-protected backup

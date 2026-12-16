@@ -336,3 +336,49 @@
 >   crypto-free (D24/D102/D191); port/trusted element owns token storage/reset capture/D211
 >   supervision/D167 key provisioning (N22 details owed). Port declarations/schema/host-DAP-UI
 >   integration/D204-D205-D206 field binding/tests owed.
+>
+> ## Input-boundary snapshot pool and reader pins (D213, normative direction; layout/APIs/tests owed)
+>
+> - Host/caller owns a fixed bounded snapshot buffer pool (D198; core no alloc/free/copy).
+>   Each buffer holds a complete signal snapshot of declared slot shape/types (full LTIME
+>   lo/hi pairs) plus tick index, generation/epoch, ownership/valid/loss metadata. Pool size
+>   is bounded and declared: maximum concurrent pinned task readers (each task holds at most
+>   one pin at a time; <= task_count) + publisher working/latest/spare buffers; exact sizing
+>   formula fixed in v2/D171 layout and added to D192/platform RAM tables/deployment
+>   validation (over-budget rejects). Bare-metal keeps its one shared read-only tick
+>   snapshot semantics (D93/D117) unchanged (may use the same pool with one shared reader or
+>   equivalent immutable snapshot).
+> - Publication: after bus input copy and force overlay (D153/D178), host fills a free
+>   buffer and atomically publishes latest buffer index/generation/tick via D143/D173 seam
+>   with release/acquire barriers; ordered with D150/D194 event boundary consumption and
+>   D189/D174 readback next-boundary visibility. Host publication never blocks waiting for
+>   readers and never overwrites/reuses a buffer with non-zero reader pin; only unpinned
+>   retired buffers are reused. Host I/O order bus copy -> force overlay -> snapshot
+>   publication -> tasks -> egress remains D153/D174.
+> - Reader lifetime: at release/declared acquisition (D152/D174/D150/D194) task atomically
+>   reads latest published index/generation and pins that buffer via seam; reads/copies
+>   complete consistent immutable snapshot; releases pin at end of pass/declared lifetime,
+>   at next required tick boundary snapshot switch (D117 pass-spanning rule declared per
+>   port; max one pin per task at a time), and on every fault/pause/stop/teardown/reload
+>   path. D210 stop-initiated/gateway action quiesces further publication; in-flight readers
+>   finish/release safely; D208 layout-compatible warm update reuses pool shape, incompatible
+>   topology uses stop+full reload. Pin/release/publication use D143/D173 atomics/seam with
+>   barriers; D196/D203 measurement/interference includes their overhead.
+> - Overflow/coalesce: if no free buffer exists when host needs to publish (all buffers pinned
+>   by slow/hung readers), host must not block real-time path and must not overwrite pinned
+>   buffers; it skips/coalesces that boundary publication per declared policy, increments
+>   lost/coalesced-boundary counters/status/alarm/ring diagnostic (D186/D202); already pinned
+>   snapshots remain valid; latest published boundary remains previous; D194 event pending
+>   latch stays pending for next successfully published boundary (events not lost solely due
+>   to dropped boundary); tasks detect tick/generation gap/stale boundary. A dropped boundary
+>   alone does not fabricate a task fault/controller stop unless port/profile declares it;
+>   publication resumes when pins release. Exact counters/status/errors/ring records owed.
+> - Event/readback/stop: D194 boundary consumption happens after successful publication; a
+>   skipped boundary does not consume pending; D189 readback publishes at next successful
+>   input boundary; D153/D174/D178 force overlay and D210 stop phases unchanged; D117
+>   per-tick refresh for a pass spanning ticks releases old pin and acquires next boundary at
+>   each declared tick boundary (max one pin per task at a time; a task not at a boundary
+>   keeps prior pinned snapshot until next acquisition); D150 event tasks read next
+>   successfully published boundary after the change. Pool/buffer layout, pin/refcount/
+>   generation APIs, sizing formula, overflow counters/ring/error codes, D194 interaction,
+>   all-path pin release, hosts/ports/tests and D196/D203 overhead measurement owed.

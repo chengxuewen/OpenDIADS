@@ -226,6 +226,14 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D213 input-boundary snapshot pool: host-owned bounded pool of immutable complete signal
+  snapshots + tick/generation metadata; pool sizing max pinned readers + publisher/spares
+  into D192/platform/deployment validation; atomic publish via seam/barriers without
+  blocking readers/never overwriting pinned buffers; task pin latest at release/declared
+  acquisition, release at pass end/next tick boundary/fault/pause/stop/teardown/reload (max
+  one pin/task); no free buffer -> skip/coalesce boundary with lost counters/ring/status,
+  D194 pending stays to next successful boundary, old pinned snapshot valid, task detects
+  tick/generation gap; D196/D203 measurement includes overhead; tests owed.
 - D212 protected boot token/reset cause: reset-surviving software-unwritable/tamper-evident
   hardware/trusted-element token/epoch source changing every cold/reset path, unchanged only
   explicit same-power-cycle reload; reset-cause snapshot/clear/classify with hardware-
