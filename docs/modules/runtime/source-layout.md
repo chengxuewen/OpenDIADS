@@ -226,6 +226,14 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D209 warm-update auto-preservation: compatibility includes identical manifest slot roles
+  (forceability/direction/readback/status/safe-target); compatible update auto-preserves
+  whole signal array/force/LTIME pairs/tick/boot token/control fields with no per-slot
+  preserve declaration; internals reset; rollback same preservation not snapshot rewind;
+  role/type/width/LTIME mismatch rejects prepare -> stop+full reload/compatible manifest;
+  never silently drop/remap force or force readback/status slots; explicit force clear via
+  D191/D206 audited (D207) then re-prepare; retire D199 preserve-declaration wording (D176
+  vs D188 roles separate; D90 retained vars deferred).
 - D208 warm-update layout/resources/epoch/rollback: layout-compatible only (topology
   changes reject -> stop+full reload); preallocated reusable task/thread resources (no
   alloc/creation after quiesce); D192 warm-update peak RAM (old+new images/tables +

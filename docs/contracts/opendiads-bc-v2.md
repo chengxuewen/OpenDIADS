@@ -200,3 +200,32 @@
 >   D205 trial state, D206 prepared capability/old-image fencing) to detect mixed views/stale
 >   capabilities. Task/thread park/reuse and preallocated join/recreate protocol, layout
 >   compatibility table, peak RAM formula, epoch/API and full test matrix owed.
+>
+> ## Warm-update automatic preservation and manifest roles (D209, normative direction; checks/tests owed)
+>
+> - D208 layout compatibility additionally requires the same per-slot forceability,
+>   direction, readback/status and safe-value target roles as the running image/manifest;
+>   code/constants/TLV extensions/layout-conforming values/safe-value contents may change
+>   only while those roles stay compatible. A forceable -> readback/status/non-forceable
+>   change, direction/readback/status role change, or type/width/LTIME pair layout change
+>   rejects prepare with a D202 canonical error and falls back to stop+full reload (or a
+>   compatible manifest).
+> - On a compatible update, preservation is automatic: no per-slot preserve declaration is
+>   needed; whole signal array values, all same-power-cycle force marks/values (validated
+>   against matching role/type/width and complete LTIME lo/hi pairs), controller tick,
+>   boot_token/reset_cause and applicable control-block fields are preserved (D180/D182/
+>   D197/D199/D208); task/program internals (pc/registers/flags/err/halted/breakpoints/
+>   pause/counters/event latches) reset per D111/D194. Rollback uses the same automatic
+>   preservation of current signals/force/tick/control fields (D205/D208), not snapshot rewind.
+> - Never silently drop/remap/coerce force state and never force readback/read-only/status
+>   slots (D189) or write past the new signal array; operator force clear must be an explicit
+>   D191/D206 gateway privileged operation durably audited (D207), then re-prepare.
+> - Retire D199 per-slot declared-retained-slots / D176-struct-in-TLV for v2 warm update:
+>   D176 applies to pointer-passed public API structs, D188 TLV applies to serialized image
+>   extensions; v2 warm update carries neither preserve declaration because compatible layout
+>   + compatible manifest roles auto-preserve the whole signal array/force state. Retained
+>   variables beyond signal slots remain D90 deferred; future layout-changing/state-migration
+>   online update requires a separate ruling with a proper D188 TLV or D176 API schema.
+> - Compatibility checklist update, manifest/loader role validation, automatic preserve
+>   implementation, D202 slot-role errors, retirement of D199 preserve wording and full
+>   test matrix are owed.
