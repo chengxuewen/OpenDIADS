@@ -226,6 +226,12 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D215 seam/blocking/memory model: `opendiads_sync.h` atomic/barrier/short-section exact
+  semantics; OS short sections bounded blocking (PI/ceil/bounded preemption/IRQ mask)
+  declared hold/block budgets included in D196/D203 RTA; mandatory field-access table;
+  seqlock payload words atomic via seam or short section, no plain shared reads/writes/
+  memcpy, version/PI/barrier/retry/ABA rules; fake seam/OS fixture/barrier sabotage/
+  priority-inversion/consistency tests and overhead measurement owed.
 - D214 force observation points: raw live array working-only; force authoritative at
   snapshot publish, egress/final write/readback, stop safe fill/final write, debug/monitor/
   audit reads, D213 snapshot readers; host forced value->release barrier->mark ordering and

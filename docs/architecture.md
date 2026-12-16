@@ -156,6 +156,11 @@
 > array is a task working buffer, and force is authoritative at defined observation points
 > (snapshot publication, egress/final write/readback, stop safe write, debug/monitor/audit
 > reads) with host force overlay, gateway serialization and raw-live non-authority.
+> Revised 2026-12-16 for D215: port short critical sections require bounded blocking
+> (priority inheritance/ceiling/declared bounded preemption control) with declared worst-
+> case hold/block budgets included in D196/D203 RTA; opendiads_sync.h atomic/barrier
+> semantics and D173 field-access table are normative; seqlock/multi-word payload words use
+> seam atomics or short sections (no plain shared reads/writes/memcpy).
 
 ## Overview
 
@@ -1129,6 +1134,40 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Sync seam, bounded blocking and C89 memory model (D215, 2026-12-16).** `opendiads_sync.h`
+  normatively defines 32-bit aligned single-copy atomic load/store, atomic RMW/test-and-
+  set/CAS where required, release/acquire/full barriers (compiler+hardware), and short
+  critical-section enter/exit with pairing/nesting/IRQ-or-task-context rules; sections
+  never block/allocate/call OS/host callbacks/span a VM step or pass. Ports declare
+  capabilities; a port unable to provide bounded-blocking sections/required atomics rejects
+  multi-thread/OS images needing them or explicitly runs declared single-task/non-
+  production mode (D202 error). OS port short critical sections must use provably bounded
+  blocking: priority-inheritance mutex, immediate/priority-ceiling protocol, or port-
+  declared bounded preemption-control mechanism (bounded preemption/scheduler lock or IRQ
+  masking with declared window); plain unprotected blocking mutex/semaphore is forbidden.
+  Ports declare (measure/analyze) each section's worst-case hold duration, worst-case
+  blocking bound including PI chains/ceiling blocking/preemption-disabled windows/IRQ
+  masking and nesting depth; D196/D203 case matrix/RTA includes blocking budgets and seam/
+  atomic/barrier/section overhead for every task; bounds failing R_i*1.20<=T_i make the
+  image/port not v2-fit. The D173 field-access table is mandatory before core/port use: it
+  classifies every shared field (control/stop words, tick, force mask/values, counters,
+  event latch, control block, accessors, ring descriptor/records, seqlock payload, LTIME
+  pairs etc.) as task-private/atomic-word/short-critical-section with owners/writers/
+  readers/task-or-IRQ context/alignment/width/call sites/order; all shared accesses follow
+  the table via seam; raw plain shared reads/writes forbidden in core/ports; 64-bit/LTIME
+  pairs use declared pair/short-section rules (D180/D182); core never calls OS/includes
+  opendiads_plat.h. Seqlock/multi-word memory model: every shared payload 32-bit word uses
+  seam atomic load/store (or entire copy inside short section); version RMW/odd-even uses
+  atomic RMW; writer order version-odd/claims/atomic payload stores/release barrier/even;
+  reader acquire version/atomic copy/barrier/re-check equal/finite retry/explicit stale;
+  no memcpy/plain struct copy/ordinary shared payload reads/writes; ABA/2^31 proof or
+  64-bit seq/toggle-ack (D185); LTIME pairs D182 short section; ring v2/shared ring
+  D144/D186; explicit barrier/atomic evidence required. Fake seam test double + bare-
+  metal/OS mappings; barrier/order sabotage tests, OS priority-inversion fixture (low task
+  in section preempted by medium while high waits bounded by ceiling/inheritance/budget),
+  nested/IRQ rules, seqlock/retry/ABA/toggle-ack, LTIME/ring/accessor/control consistency,
+  D196/D203 report inclusion of blocking/overhead terms owed; C0/C5 require executable
+  named tests (no timing flake without capture).
 - **Force observation points and raw-live non-authority (D214, 2026-12-16).** The signal
   array written by SIG dir=1 is a task working buffer, not the authoritative view for
   forced slots. A marked slot is authoritative only at force observation points: input-

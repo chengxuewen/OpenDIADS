@@ -421,3 +421,45 @@
 >   opcode and D178 lock-free path unchanged. Overlay helper/no-skip check, gateway
 >   serialization, debug/monitor API source tags, raw-array docs, counters and interleaving
 >   tests/D196-D203 overhead measurement are owed.
+>
+> ## Sync seam, bounded blocking and C89 memory model (D215, normative direction; field table/port mappings/tests owed)
+>
+> - `opendiads_sync.h` normatively supplies: 32-bit aligned single-copy atomic
+>   load/store, atomic RMW/test-and-set/CAS where required, release/acquire/full memory
+>   barriers containing compiler and hardware barriers, and short-critical-section
+>   enter/exit with pairing/nesting/interrupt-or-task-context rules. Atomics are 32-bit
+>   single-copy/alignment-declared; barriers prevent compiler+hardware reorder; sections
+>   never block, allocate, call OS/host callbacks, or span a VM step/pass. Ports declare
+>   primitives/capabilities; a port unable to provide bounded-blocking sections/required
+>   atomics rejects multi-thread/OS images needing them or explicitly runs declared
+>   single-task/non-production mode (D202 error).
+> - OS port short critical sections require provably bounded blocking: priority-inheritance
+>   mutex, immediate/priority-ceiling protocol, or port-declared bounded preemption-control
+>   mechanism (bounded preemption/scheduler lock or interrupt masking with declared window);
+>   plain unprotected blocking mutex/semaphore forbidden. Ports declare (measure/analyze)
+>   each section's worst-case hold duration, worst-case blocking bound including PI chains/
+>   ceiling blocking/preemption-disabled windows/IRQ masking and nesting depth.
+>   D196/D203 case matrix/RTA includes these blocking budgets and seam/atomic/barrier/section
+>   overhead for every task; if bounds cannot satisfy R_i*1.20<=T_i the image/port is not
+>   v2-fit.
+> - Mandatory D173 field-access table: every shared structure/field (control/stop words,
+>   tick, force mask/values, counters, event latch, control block, accessors, ring
+>   descriptor/records, seqlock payload, LTIME pairs, etc.) classified task-private/atomic-
+>   word/short-critical-section with owners/writers/readers/task-or-IRQ context/alignment/
+>   width/call sites/order; all cross-task/interrupt accesses follow the table via seam;
+>   raw plain shared reads/writes forbidden in core/ports; 64-bit/LTIME pairs use declared
+>   pair/short-section rules (D180/D182); core never calls OS/includes opendiads_plat.h
+>   (D173 single D24 exception).
+> - Seqlock/multi-word memory model: every shared payload 32-bit word uses seam atomic
+>   load/store (or entire copy inside a short section); version RMW/odd-even transitions use
+>   atomic RMW; writer order version-odd/claims/atomic payload stores/release barrier/even;
+>   reader acquire version/atomic load copy/barrier/re-check equal/finite retry/explicit
+>   stale; no memcpy/plain struct assignment/ordinary shared payload reads/writes; ABA/2^31
+>   proof or 64-bit seq/toggle-ack (D185); LTIME pairs D182 short section; ring v2/shared
+>   ring D144/D186 rules; explicit barrier/atomic evidence required.
+> - Fake seam test double + bare-metal/OS mappings; barrier/ordering sabotage tests, OS
+>   priority-inversion fixture (low task in section preempted by medium task, high task
+>   wait bounded by ceiling/inheritance/budget), nested/IRQ-context rules, seqlock
+>   concurrency/retry exhaustion/ABA/toggle-ack, LTIME/ring/accessor/control consistency,
+>   D196/D203 report inclusion of blocking/overhead terms are owed; C0/C5 require
+>   executable named tests; no timing flake without capture.
