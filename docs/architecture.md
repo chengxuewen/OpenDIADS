@@ -201,6 +201,11 @@
 > readback/debug validation contract across loader, compiler trust boundary, untagged VM
 > (D137), and typed APIs; signed/trusted production images vs explicit non-production
 > unsigned mode.
+> Revised 2026-12-16 for D225: diagnostic observability keeps the D186 32-byte record and
+> D207 audit/diagnostic split, fixes the append-only kind/domain/status/payload registry,
+> adds explicit timeline/epoch identity plus host-side tick-to-clock correlation, and
+> defines layered loss/drop accounting APIs for ring/truncation/reader-gap/pre-ring/export
+> drops.
 
 ## Overview
 
@@ -1174,6 +1179,56 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Diagnostic observability record kinds, timeline and loss APIs (D225, 2026-12-16).**
+  Canonical append-only kind/domain/status/payload registry fixed in v2 contract/header
+  before implementation: stable numeric IDs with reserved ownership partitions (core
+  runtime reserved, host/system, vendor/experimental extension, reserved) covering
+  existing PASS_BEGIN 0x01/PASS_END 0x02/FAULT 0x03/BUS 0x04, owed D119 no-fault stop kind,
+  timeline/lifecycle marker kind, and diagnostic events (stop-readback success/failure/
+  timeout D220, safety supervisor/watchdog D211/D179, dropped force writes D214/D178, event
+  latch/coalescing/discard D194, snapshot-pool exhaustion/coalescing D213, coordinator late/
+  skipped boundary D216, bus/protocol faults D141/D193, performance samples D170/D196,
+  readback failures D189). Each kind defines error_domain namespace, status bits/values,
+  payload_a/b meanings, task_id=0 host/controller rule, unused-field zeroing; D186 32-byte
+  layout/version/record_size unchanged; unknown kinds passed through/ignored by layer never
+  reinterpreted; structured details in fixed payload mappings or host-export schemas
+  (MCAP/DAP/log schema/channel), never variable-length/pointer data in the RT ring record.
+  Timeline/epoch identity and host-side clock correlation: controller tick remains sole
+  authoritative core logical time (core never reads wall clock D133/D180); timeline segment
+  identity = D212 boot token/epoch + D208 image epoch + reset cause; host/coordinator writes
+  reserved timeline/lifecycle marker record(s) (task_id=0, payload carrying epoch/version/
+  cause; exact encoding fixed in v2) and/or snapshot metadata exposes current timeline
+  identity so records surviving cold reset (tick zeroed), reload, warm commit, rollback or
+  image epoch change are attributed to correct segment. Snapshot/export APIs return
+  clock-mapping metadata: controller tick at snapshot, host monotonic-clock sample, optional
+  wall-clock sample with source/monotonicity/calibration/skew/NTP-jump flags; host maps tick
+  to host monotonic/wall time for display/MCAP/logs while preserving original tick/seq/
+  timeline/epoch and recording mapping method; wall time never written as core time;
+  privileged audit host-time+controller-tick correlation D207 uses same timeline identity
+  and deployment-declared method. Layered loss/drop accounting and API: keep D186 ring
+  definitions (written, overwritten, surviving window oldest/newest seq, truncated,
+  per-reader gap from reader-owned last_seq, never shared unconsumed counter). Add D176
+  exact-pair snapshot metadata/status structures and accessors (D190/D218 style) exposing
+  ring window/overwrite/truncation/seq range/current timeline identity/epoch and per-source/
+  per-channel/per-reason pre-ring drops and adapter drops (disabled/zero-capacity ring,
+  source queue full, coalescing/discard, snapshot-pool exhaustion, rate-limit/write-
+  failure, host/OS/export/MCAP/DAP queue loss), with monotonic/saturating counter rules,
+  lifecycle reset/retain per D221 and explicit diagnostic reset only (normal snapshots
+  never mutate counters). Writes remain nonblocking, allocation-free, overwrite-oldest
+  under D144/D215 short critical section; diagnostic loss counters/alerts/status queryable
+  by host/tools/DAP/metrics, loss classes distinct (no double counting). Adapters preserve
+  seq gaps/loss counters/timeline/epoch in exported data and report own drops back to
+  diagnostic counters/status. Diagnostic channel remains droppable per D207 and never serves
+  as privileged-audit evidence; privileged-audit loss/failure stays fail-closed per D207.
+  Evidence/owed: tables/structures, timeline marker encoding/descriptor/snapshot metadata/
+  version rules, clock-correlation API and MCAP/DAP/log/FFI mapping, loss-counter/status/
+  alarm/reset APIs; tests for record layout/LE/version/size, unknown-kind pass-through,
+  assigned kind payload/domain/status, timeline markers across cold reset/reload/warm
+  commit/rollback/image epoch/tick reset, clock mapping sample/monotonicity/NTP-jump/
+  uncalibrated flags, ring overwrite/truncation/per-reader-gap/pre-ring drops/disabled-ring/
+  multi-source multi-reason counters, counter saturation/retention/reset, D207 diagnostic-
+  vs-audit isolation, D215 seam multi-producer/snapshot concurrency, adapter gap/epoch/loss
+  preservation, D170/D196/D203 overhead measurement.
 - **Numeric fault policy and type-safety boundaries (D224, 2026-12-16).**
   Numeric faults remain strict fail-fast: integer division by zero latches
   ODI_BC_ERR_DIV_ZERO (0xA1) and follows D94/D119 controller stop; REAL->INT/DINT

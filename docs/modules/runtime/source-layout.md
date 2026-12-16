@@ -226,7 +226,17 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
-- D224 numeric fault policy/type-safety boundaries: strict fail-fast DIV0/REAL_RANGE stop\n  with no silent saturation; per-type bit-pattern/conversion table, BOOL noncanonical,\n  REAL NaN/Inf/sNaN, LTIME pairs, extensions; compiler/loader/untagged VM trust boundary,\n  typed debug/force/safe/readback APIs, signed trusted production vs explicit unsigned\n  non-production; tables/validators/tests/overhead owed; v1 frozen.\n- D223 standard FBs/CALL/native/61499/CNC layers: FB instance state explicit in
+- D225 diagnostic observability kinds/timeline/loss: append-only kind/domain/status/payload
+  registry with reserved partitions, timeline/lifecycle marker records/epoch identity,
+  host-side tick-to-clock mapping metadata, layered ring/pre-ring/adapter loss counters and
+  snapshot/accessor APIs; D186 32-byte layout and D207 audit/diagnostic split preserved;
+  tables/APIs/adapters/tests/overhead owed.
+- D224 numeric fault policy/type-safety boundaries: strict fail-fast DIV0/REAL_RANGE stop
+  with no silent saturation; per-type bit-pattern/conversion table, BOOL noncanonical,
+  REAL NaN/Inf/sNaN, LTIME pairs, extensions; compiler/loader/untagged VM trust boundary,
+  typed debug/force/safe/readback APIs, signed trusted production vs explicit unsigned
+  non-production; tables/validators/tests/overhead owed; v1 frozen.
+- D223 standard FBs/CALL/native/61499/CNC layers: FB instance state explicit in
   variable/instance table, v2 opcodes/tick semantics; bounded image-local non-recursive
   CALL/RET with caller/host-owned frames/depth/instruction-bound; native C ABI/build
   registry/trusted unbounded admission requires D196/D203 bound or non-fitness profile;
