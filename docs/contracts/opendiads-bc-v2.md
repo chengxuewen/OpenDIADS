@@ -767,3 +767,40 @@
 >   comment consistency and D87 deterministic load enforced by v2 APIs are owed; v1 old
 >   entry unchanged. Matrix/API prototypes/header/bindings/zeroing implementation/host.h-D87-
 >   D99-D220 sync/tests are owed.
+>
+> ## Representation contract and bit-pattern helpers (D222, normative direction; assertions/helpers/tests owed)
+>
+> - Supported C89 targets must satisfy: `CHAR_BIT == 8`; exact-width `odi_i8`/`odi_u8`,
+>   `odi_i16`/`odi_u16`, `odi_i32`/`odi_u32`; binary two's-complement signed representation
+>   with no trap representations for `odi_i16`/`odi_i32`/`odi_i8`; sign extension/negation/bit
+>   patterns matching two's complement; little-endian image/ring serialization independent of
+>   host byte order; no reliance on arithmetic right shift of negative signed values;
+>   supported compiler/target matrix documented (all current GCC/Clang/ARM/x86 and
+>   C23-conforming compilers expected); non-two's-complement hosts unsupported (no "every
+>   C89 host" promise).
+> - C89-compatible compile-time static assertions (typedef char/negative array-size constant
+>   expressions, no C11 `_Static_assert`) check widths and two's-complement representation
+>   (e.g., `-1 & 3 == 3` vs ones' complement/sign-magnitude) and constant-expressible bounds/
+>   trap assumptions; failing targets fail the build. A port/init runtime self-check helper
+>   returns a D202 canonical error/refuses initialization if assumptions fail; negative
+>   build/test cases simulate non-two's-complement checks and prove the C0 gate red.
+> - Centralized bit-pattern helpers provide unsigned<->signed reinterpretation, sign
+>   extension/narrowing, `ODI_I32_MIN`/mask constants, negation/division edge handling, and
+>   D175 two-word 64-bit arithmetic/compare/shift/convert with exact documented bit semantics.
+>   Replace implementation-defined conversions/assumptions in vm.c/sched.c/hal.c/ring.c/
+>   asm.c and tests with helpers: `ari_wrap`/`ari_add`/`ari_sub`/`ari_mul`/`ari_div` INT_MIN
+>   constant, `rd_i16`, comparisons/sign extension, REAL/typed ops D183/D162, constant-table
+>   decode D160/D184, tick/LTIME pair conversions D180/D182; no signed overflow/negative
+>   signed shift/out-of-range signed casts outside helpers.
+> - D26 wording is scoped to "every supported two's-complement C89 host satisfying this
+>   representation contract" (not every C89 host); v1 image/opcode/API/ABI remain frozen
+>   (clarification/helpers land in v2 spec/shared header/docs as applicable). Table-driven
+>   boundary/negative tests cover i8/i16/i32/u32 INT_MIN/0x80000000/-1/0xFFFF/0xFFFFFFFF,
+>   sign extension/narrowing, unsigned wrap, INT_MIN/-1 division, compare/order, 64-bit
+>   two-word carry/borrow/compare/shift/convert, REAL bit patterns/typed conversions, ring/
+>   image/constant decoding, helper optimization, compile-time non-two's-complement negative
+>   proof; D196/D203 measures helper overhead if not optimized away. Assembly literal
+>   parsing/emission/strtol range assumptions and C library/char-width assumptions audited;
+>   future non-two's-complement targets require a separately ruled bit-pattern API/
+>   implementation; header helpers/assertions/port-init check/error ID/rewrites/matrix/tests/
+>   docs owed.

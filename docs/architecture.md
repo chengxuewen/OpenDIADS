@@ -187,6 +187,10 @@
 > snapshots/readback status and execution/task state before arming, with defined force-
 > preserve/overlay ordering on same-power-cycle reload and explicit cold/reset/stop/timeout/
 > warm-update/rollback/fault semantics; host only provides valid storage/lifetime.
+> Revised 2026-12-16 for D222: supported C89 targets must satisfy an explicit 32-bit binary
+> two's-complement no-trap representation contract enforced by compile-time/init assertions;
+> bit-pattern/sign-extension/INT_MIN/64-bit conversions use centralized helpers; D26 exact
+> claim scoped to supported two's-complement C89 hosts with boundary and negative tests.
 
 ## Overview
 
@@ -1160,6 +1164,38 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **Representation contract and bit-pattern conversion helpers (D222, 2026-12-16).**
+  Supported C89 targets must satisfy: `CHAR_BIT == 8`; exact-width `odi_i8`/`odi_u8`,
+  `odi_i16`/`odi_u16`, `odi_i32`/`odi_u32`; binary two's-complement signed representation
+  with no trap representations for `odi_i16`/`odi_i32`/`odi_i8`; sign extension/negation/
+  bit patterns matching two's complement; little-endian image/ring serialization independent
+  of host byte order; no reliance on arithmetic right shift of negative signed values;
+  supported compiler/target matrix documented (all current GCC/Clang/ARM/x86 and C23-
+  conforming compilers expected); non-two's-complement hosts unsupported (no "every C89
+  host" promise). C89-compatible compile-time static assertions (typedef char/negative
+  array-size constant expressions, no C11 `_Static_assert`) check widths and two's-
+  complement representation (e.g., `-1 & 3 == 3` vs ones' complement/sign-magnitude) and
+  constant-expressible bounds/trap assumptions; failing targets fail the build; port/init
+  runtime self-check returns D202 error/refuses initialization if assumptions fail; negative
+  build/test cases simulate non-two's-complement checks and prove C0 gate red. Centralized
+  bit-pattern helpers provide unsigned<->signed reinterpretation, sign extension/narrowing,
+  `ODI_I32_MIN`/mask constants, negation/division edge handling, D175 two-word 64-bit
+  arithmetic/compare/shift/convert exact semantics; replace implementation-defined casts/
+  assumptions in vm.c/sched.c/hal.c/ring.c/asm.c/tests: ari_wrap/add/sub/mul/div INT_MIN
+  constant, rd_i16, comparisons/sign extension, REAL/typed ops D183/D162, constant-table
+  decode D160/D184, tick/LTIME pair conversions D180/D182; no signed overflow/negative
+  signed shift/out-of-range signed casts outside helpers. D26 wording scoped to "supported
+  two's-complement C89 hosts satisfying this representation contract" (not every C89 host);
+  v1 image/opcode/API/ABI remain frozen (clarification/helpers land in v2 spec/shared header/
+  docs as applicable). Table-driven boundary/negative tests cover i8/i16/i32/u32 INT_MIN/
+  0x80000000/-1/0xFFFF/0xFFFFFFFF, sign extension/narrowing, unsigned wrap, INT_MIN/-1
+  division, compare/order, 64-bit two-word carry/borrow/compare/shift/convert, REAL bit
+  patterns/typed conversions, ring/image/constant decoding, helper optimization, compile-
+  time non-two's-complement negative proof; D196/D203 measures helper overhead if not
+  optimized away; asm literal parsing/emission/strtol range assumptions and C library/
+  char-width assumptions audited; future non-two's-complement targets require separately
+  ruled bit-pattern API/implementation; header helpers/assertions/port-init check/error ID/
+  rewrites/matrix/tests/docs owed.
 - **Lifecycle state-transition matrix and core-enforced initialization (D221, 2026-12-16).**
   The v2 contract includes a normative matrix of state elements x lifecycle operations with
   exact actions: rows include signal array (all declared slots including complete LTIME

@@ -226,6 +226,11 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D222 representation contract/helpers: supported C89 targets binary two's complement/no traps/
+  exact widths/CHAR_BIT8; compile-time assertions + port/init check/negative build proof;
+  centralized bit-pattern/sign-extension/INT_MIN/64-bit conversion helpers replacing
+  implementation-defined casts/constants in vm/sched/hal/ring/asm; boundary/negative tests/
+  helper overhead; D26 scoped to supported two's-complement C89 hosts; v1 ABI frozen.
 - D221 lifecycle matrix/core zeroing: normative state-element/lifecycle-operation matrix;
   v2 load/init/reload/reset APIs clear caller register/signal arrays (incl LTIME slots),
   snapshots/readback/stop-readback validity, ctx/task execution state before arming;
