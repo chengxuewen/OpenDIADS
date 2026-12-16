@@ -165,6 +165,10 @@
 > indivisible boundary transaction (tick advance, D213 snapshot publish, D194 pending
 > consume in task-table order, D195 period release collect/order/coalesce, counters); OS
 > timers/events only report via seam, later arrivals belong to next generation.
+> Revised 2026-12-16 for D217: LTIME force uses two adjacent 4-byte signal slots with
+> both mask bits and both value words set/cleared/read/overlaid atomically as a complete
+> 8-byte lo/hi pair under D182/D215 short section; loader/API/debug/UI reject or flag
+> half-pairs; control block stays 1KB/256-slot mask.
 
 ## Overview
 
@@ -1138,6 +1142,35 @@ Ruled but unbuilt, with the gap named:
   path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
   explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
   commit/abort/rollback; core hooks/checker/declaration/tests owed.
+- **LTIME force pair storage and operations (D217, 2026-12-16).** D190 control block stays
+  1KB forced values (256 x 4-byte words indexed by 4-byte signal slot) + 256-bit force
+  mask (one bit per slot); no size/ABI pair growth. LTIME occupies two adjacent signal
+  slots (lo at base, hi at base+1; D175/D181/D182/D192); loader validates both slots exist/
+  adjacent/non-overlapping/in-range/typed LTIME; 256 slots means max 128 LTIME variables
+  (mixed layouts bounded by slots; D192 RAM per slot stays 4B, LTIME 8B across two slots).
+  LTIME force set/clear/read/overlay operates on complete 8-byte pair in one D182/D215
+  bounded short critical section/seam transaction: both mask bits and both 4-byte value
+  words atomic as pair; never one bit/word alone. Host writes forced lo/hi with release
+  order then sets both mark bits (or updates complete pair inside short section); clear/
+  update reverse safe order; no reader sees inconsistent mark/value. Core LTIME SIG write
+  filter checks both bits in same short section, treats pair as forced/drops whole LTIME
+  write and increments dropped-write once per attempted pair write if either/pair marked;
+  half-marked/half-valued pair is invalid state API/loader/overlay/accessor reject or
+  fail-closed protect (never produce; diagnostics flag). Force APIs target 4-byte scalar
+  slot or typed LTIME variable/base slot with pair width; invalid width/pair/adjacency/
+  misalignment/half-pair returns D202 error; loader/variable table identifies LTIME pairs.
+  Debug/monitor/FFI/UI on marked LTIME return complete 64-bit lo/hi or stale/non-
+  authoritative marker (D214), never torn half; UI pair force/clear uses pair op; safe/
+  readback remain 8-byte lo/hi pairs (D182/D189) same slot mapping; D213 snapshots/D214
+  overlays copy complete LTIME pairs atomically; D209 warm-update retention validates LTIME
+  type/width/pair adjacency/role and both mask/value words, rejecting/requiring explicit
+  clear on mismatch. dropped-write increments once per discarded LTIME pair write, optional
+  per-slot/race counters don't replace semantics; concurrent force/LTIME write/snapshot/
+  egress-stop overlay/debug/readback/warm-update serialized/atomic per D214/D215/D182;
+  fake seam tests prove no half-marked pair observable/no mixed lo-hi read on marked LTIME/
+  API-loader reject half targets/pair clear-set order/128-LTIME capacity/warm-update/
+  debug marker/D196-D203 overhead. Pair-index/alignment/helpers/loader/UI/D202 errors/
+  filter-overlay-accessor pair semantics/tests owed.
 - **Single tick-boundary coordinator and boundary transaction (D216, 2026-12-16).** Each
   controller (each core in future multi-core) has one tick-boundary coordinator (bare
   metal host tick authority/pacing; OS port tick authority/dispatcher thread/hook) owning

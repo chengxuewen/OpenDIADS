@@ -226,6 +226,11 @@ ports only report releases (D149). The independent re-review's later rulings add
   48/64 ctx layout, existing codes, both-width layout assertions, regenerated bindings/vendored
   copy) comes before any D143-D170 implementation slice; each later ruling syncs
   header/bindings/contract/tests in the same slice; unsettled v2 fields stay out of the header.
+- D217 LTIME force pair: control block stays 1KB/256-slot mask; LTIME two adjacent
+  slots/8B pair; both mask bits/both 4-byte value words atomic set/clear/read/overlay in
+  one D182/D215 short section; loader/API/debug/UI reject or flag half-pairs; debug marked
+  LTIME complete 64-bit or stale; safe/readback pair same mapping; D209 warm-update pair
+  validation; dropped-write once per pair write; tests/helpers owed.
 - D216 tick-boundary coordinator/transaction: single per-controller/per-core coordinator
   owns tick advance, D213 snapshot publish, D194 pending consume (task-table order), D195
   period release collection/order/coalesce (priority+table), counters; fixed boundary
