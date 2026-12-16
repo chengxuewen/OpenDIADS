@@ -252,7 +252,7 @@ not built, not measured or not designed. Every ruling is cited as `D<n>` and liv
 | `project.yaml` single file + `includes` (F-4) | one project entry point, no invented format |
 | Cross-platform runtime: freestanding core + compile-time shim + host personas (D24) | one VM on every platform; two ports are built today and nine more are planned (the status table below) |
 | The core interprets bytecode; it does not generate native code (D104) | one image on every platform with no toolchain on the device; a faulty interpreted program is bounded by construction; timing is bounded per instruction. The condition is that the longest pass fits its period on the target, and that is unmeasured (unlock: the first `task.c` measurement run) |
-| Two levels: an interpreted user level and a native environment level (D106) | native code reaches a program only as a function block linked at build time, used like a timer, and one block may have an interpreted and a native implementation behind one interface. A native block is trusted code with NO time bound (D114): it is admitted by code review, and an outer watchdog is owed |
+| Two levels: an interpreted user level and a native environment level (D106) | native code reaches a program only as a function block linked at build time, used like a timer, and one block may have an interpreted and a native implementation behind one interface. D223 rules the versioned C ABI/static build registry/caller-owned or image-declared instance-state direction and hard-RT admission (declared/measured bound inside D196/D203 or explicit non-fitness profile); trusted code has no default time bound (D114); D211 requires the independent hardware safety supervisor for real outputs; details/tests owed |
 | IEC 61131-3 alignment follows what the user can see (D105) | languages, the configuration hierarchy, global variables declared in a table that travels with the program (D123), cyclic and event-triggered tasks (D107), the monitor and force face. Not the execution model, scheduling or partitioning, which the standard does not prescribe. No conformance claim is made |
 | Partitioning belongs to the operating system, not to this runtime (D102) | space partitioning needs an MPU and time partitioning a clock-reading scheduler; the core has neither on purpose. The runtime owes a partitioning OS a bound on its execution time, unmeasured today |
 | The scheduler is split: the core decides who runs, a port supplies the switch (D103); on an OS port one OS thread per task and the OS preempts (D135) | `src/task.c` owns release and priority; a port supplies how execution moves between tasks. On an OS port each IEC task is an OS thread (D135). This is what a SylixOS port is: the four shim functions plus the switch |
@@ -325,11 +325,21 @@ linked at build time, with inputs, outputs and per-instance state, used exactly 
 timer (D18's shape). A block that the build did not link is refused at load, as D41 rules
 for an unregistered service. One block may have an interpreted and a native implementation
 behind one interface; a program names the block and the build chooses the implementation, so
-a block measured slow on the target can be rewritten in C without a program change. The
-interface itself (C signature, state layout, the build's list of linked blocks) is
-undesigned until the first real native block exists. A native block has NO time bound (D114): the runtime
-neither measures nor interrupts one, so a block is admitted to a build by code review, and an outer
-watchdog is owed with the first hardware port.
+a block measured slow on the target can be rewritten in C without a program change. D223
+rules the interface direction: a versioned C ABI (D176 pointer-passed structs, declared
+inputs/outputs, caller/host-owned or image-declared instance state, tick/context/error
+returns, reentrancy/thread/FPU rules), a build-time static block registry keyed by
+block ID/version/type/signature (no runtime dynamic loading; missing/incompatible/
+unregistered blocks rejected at load with D202 errors), and one shared interface/state
+contract between interpreted and native implementations. Exact ABI tables/header/registry/
+tests remain owed.
+A native block has NO default time bound (D114): the runtime neither measures nor interrupts
+one. Hard-real-time admission therefore requires the target profile/case matrix (D196/D203)
+to declare the block and measure/analyse its worst-case execution and blocking contribution
+inside `C_i`/response-time analysis; without such a bound the block is not admitted to a
+task making the v2 fitness claim (explicit non-fitness/declared-risk profile only). On a
+real-output port the independent hardware safety supervisor of D211 (with D148/D179
+join-timeout handoff) owns the outer watchdog/safe-state path; it is ruled, not yet built.
 
 Fusion integration (D44, remote-cockpit class): two planes, no second orchestrator --
 in-application the 61499 FB network (the node graph is native), cross-machine the
@@ -398,11 +408,13 @@ a gate yet), closing the roadmap risk "if the simulator ever gets its own engine
 becomes marketing".
 ```
 
-## Architecture after D102-D170
+## Architecture after D102-D226
 
 Diagrams of the ruled system. What each box is allowed to do is fixed by the ruling named in it;
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
-NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
+NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
+v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
+under Open (D129-D226).
 
 ### The stack: who owns what
 
@@ -432,19 +444,18 @@ NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code.
 |   | task.c        |  | sched.c        |  | vm.c       |  | ring.c          |                   |
 |   | WHO runs, WHEN|  | ONE pass       |  | 7 opcodes  |  | why it stopped  |                   |
 |   | period, event,|  | step boundary  |  | one switch |  | a record ring   |                   |
-|   | priority      |  | instruction    |  | dispatch   |  | (D35)           |                   |
-|   | (D76-D170)    |  | bound (D80)    |  |            |  |                 |                   |
-|   | not written   |  | written        |  | written    |  | written         |                   |
+|   | priority      |  | instruction    |  | dispatch   |  | (D35/D186/D225) |                   |
+|   | (D76-D226)    |  | bound (D80/132)|  |            |  |                 |                   |
+|   | not written   |  | DEFECT(budget) |  | written    |  | written         |                   |
 |   +---------------+  +----------------+  +------------+  +-----------------+                   |
 |                                                                                                |
 |   +--------------------------------+   +-----------------------------------------------+       |
-|   | STANDARD FUNCTION BLOCKS (D18) |   | NATIVE FUNCTION BLOCKS (D106)                 |       |
-|   | timers, counters, edges        |   | algorithms written in C and compiled in       |       |
-|   | native instructions, v2        |   | used exactly like a standard block            |       |
-|   | ruled, not built               |   | one block may ALSO exist as interpreted code  |       |
-|   | trusted code                   |   | the build picks; the program does not change  |       |
-|   |                                |   | trusted code with NO time bound (D114)        |       |
-|   |                                |   | admitted by code review; interface undesigned |       |
+|   | STANDARD FUNCTION BLOCKS       |   | NATIVE FUNCTION BLOCKS (D106)                 |       |
+|   | (D18/D223): SR..TOF + timer/   |   | versioned C ABI + static block registry D223  |       |
+|   | counter/edge ops with explicit |   | caller/host-owned instance state; trusted     |       |
+|   | instance state; v2 ruled,      |   | code; NO default time bound D114; hard-RT     |       |
+|   | not built                      |   | admission needs D196/D203 bound; D211        |       |
+|   |                                |   | supervisor owns real-output watchdog          |       |
 |   +--------------------------------+   +-----------------------------------------------+       |
 |                                                                                                |
 |   +---------------+                                                                            |
@@ -553,6 +564,33 @@ holds forced values, with one final port write and optional readback (D130, D153
 stop/join timeout hands off to the port outer watchdog (D148); and D104 evidence is an on-target
 worst-case measurement, not the Linux host run (D170).
 
+Second and third review amendments (D171-D226) refine this shape as follows. The v2 host I/O
+cycle is a single per-controller tick-boundary transaction (D174/D216): tick advance, bus
+copy plus D214 force overlay, atomic D213 bounded input-snapshot publish, and one indivisible
+D215-bounded boundary transaction (D194 event pending consume in task-table order, D195
+release collect/order/coalesce, counters) run before normal scheduling; events/timers reported
+after publish or during the transaction belong to the next generation. OS timers/external
+sources only report through the D173 `opendiads_sync.h` seam into bounded queues/bitmaps.
+D215 makes every shared field use seam atomics or a bounded short critical section (no plain
+shared reads/writes; field-access table normative; priority inheritance/ceiling or bounded
+preemption control; port capability reject if unavailable). D210/D211/D220/D221 govern stop,
+real-output supervision, stop-readback and lifecycle: stop has initiated/in-flight/stopped
+phases with atomic single-winner primary/secondary cause arbitration, bus quiesce and bounded
+join; normal joined stop does one final output write and one-shot stop-readback status
+capture (D220); join timeout does no host fill/final write/readback and hands off to the
+D211 independent hardware safety supervisor; D221 defines the authoritative lifecycle state
+matrix and core-enforced zeroing of valid caller-owned state before arming. D218 moves
+authoritative per-task state/progress into caller/host-owned `odi_task_state` under the D200
+`odi_runtime` link; D213 pins immutable snapshot buffers; D214 makes force authoritative at
+defined observation points while raw live is non-authoritative; D217 stores LTIME force as
+complete adjacent slot pairs. D200/D176/D190/D198/D221 fix ABI ownership, exact-pair
+versioning and zeroing; D222/D223/D224 fix the C89 representation contract, standard FB/
+bounded CALL/native/61499/CNC layers, and strict numeric-fault/type-safety rules. D219
+splits debug into published online views, authoritative paused/stopped snapshots and
+API-only gateway mutation; D225 fixes diagnostic record kinds/timeline/loss APIs; D226
+adds the ruling traceability ledger/gate. All are ruled direction; implementation is owed
+with D171 alignment first.
+
 ### Tailoring: what a build links
 
 ```
@@ -566,7 +604,7 @@ worst-case measurement, not the Linux host run (D170).
 |   |   vm.c   sched.c   hal.c     one program, one pass, one signal array      |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT HAS SEVERAL TASKS                                   |                |
-|   |   task.c     periods, priorities, events       (D76-D170)   not written |                |
+|   |   task.c     periods, priorities, events       (D76-D226)   not written |                |
 |   |                 nothing of it exists unless it is linked                  |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT IS DEBUGGED                                         |                |
@@ -574,8 +612,8 @@ worst-case measurement, not the Linux host run (D170).
 |   |                 a build without it pays nothing                           |                |
 |   +---------------------------------------------------------------------------+                |
 |   | LINK WHEN THE PROJECT USES THEM  --  function blocks                      |                |
-|   |   standard blocks   timers, counters, edges     D18, v2, not built        |                |
-|   |   native blocks     C algorithms, linked in     D106, interface not set   |                |
+|   |   standard blocks   SR..TOF/timer/counter/edge  D18/D223, v2, not built   |                |
+|   |   native blocks     C algorithms via C ABI      D106/D223; static registry|                |
 |   |   a program that uses a block this build did not link is REFUSED AT LOAD  |                |
 |   +===========================================================================+                |
 |   | AROUND the runtime, on the host side  --  never inside the core           |                |
@@ -604,13 +642,13 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 | runaway pass bound       NOT BUILT   D80         |  | priority from the period RULED   D92             |
 |   the count is per task, across                  |  | an event task states its priority                |
 |   preemptions               RULED   D108         |  |                         RULED   D113             |
-| call / return            RULED    D19 (v2)       |  | equal priorities run in                          |
-| real-number arithmetic   RULED    D19 (v2)       |  | task-table order        RULED   D115             |
-| timers, counters, edges  RULED    D18 (v2)       |  | event-triggered tasks    RULED   D107            |
-| native function blocks   RULED    D106           |  |   an event carries no data      D112             |
-|   no time bound; review      D114                |  | late release skipped     RULED   D84             |
+| bounded CALL/RET (image) RULED    D223 (v2)      |  | equal priorities run in                          |
+| IEEE binary32 REAL       RULED    D183 (v2)      |  | task-table order        RULED   D115             |
+| standard FBs/state ops   RULED    D18/D223 (v2)  |  | event-triggered tasks    RULED   D107            |
+| native function blocks   RULED    D106/D223      |  |   an event carries no data      D112             |
+|   no default bound D114; admission D203/D223     |  | late release skipped     RULED   D84             |
 | retained variables       DEFERRED D90            |  | stuck = no progress      RULED   D116            |
-| online change            HOST WARM-UP   D165     |  |   the host counts the skips                      |
+| warm update (compat)     RULED   D199/D208      |  |   the host counts the skips                      |
 +==================================================+  | the tick schedule        HOST     D109           |
                                                       | a paused task is out of the                      |
                                                       |   schedule until resumed     D111                |
@@ -628,7 +666,7 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 | sylixos               DEFINED, NOT               |  | force a variable      RULED   D37                |
 |                        WRITTEN    D103           |  |   it holds until released; a                     |
 | switch on bare metal: a pointer swap             |  |   program write is dropped    D118               |
-| OS port: one OS thread per task   D135           |  | debug adapter         BUILT; gateway D191        |
+| OS port: one OS thread per task   D135           |  | debug adapter BUILT; API D219/gateway D191        |
 +==================================================+  | authentication        HOST GATEWAY D191          |
                                                       |                       local-trust mode   D191    |
                                                       | resume: continue from the stopped                |
@@ -648,16 +686,16 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 |   a task fault                 D94               |  |   pass begin, pass end, fault                    |
 |   the instruction bound        D80               |  | ring reader in Rust   BUILT                      |
 |   a stuck task                 D116              |  | ring on bare metal    NOT WIRED                  |
-|   a stop the host asks for     D119              |  | task id in a fault record  MISSING               |
+|   a stop the host asks for     D119              |  | task id in a fault record  RULED   D186          |
 | ONE stop, for every cause      D110              |  | a record kind for a stop with                    |
-|   it takes effect at the step                    |  |   no fault              OWED     D119            |
+|   it takes effect at the step                    |  |   no fault              RULED    D119/D186       |
 |   where the cause is seen;                       |  | log file, MCAP export RULED   D50                |
-|   nothing else runs                              |  | audit of force, write MISSING      D37           |
-|   every signal and the input                     |  | a tick index on a record  MISSING                |
-|   snapshot go to 0; zero is a                    |  | a late-tick count        HOST, NOT               |
-|   DEFINED value, not a safe one   D100           |  |                         BUILT    D109            |
+|   nothing else runs                              |  | audit of force, write RULED, NOT YET BUILT D207 |
+|   unforced signals take declared safe/0,         |  | a tick index on a record  RULED   D186          |
+|   forced hold (D130/D169); zero is a             |  | a late-tick count        HOST, NOT               |
+|   DEFINED value, not proven safe  D100           |  |                         BUILT    D109            |
 |   the cause is recorded first                    |  | a per-task counter       RULED, NOT              |
-| a host stop: no grace period;                    |  |                         BUILT    D84             |
+| a host stop: no grace period;                    |  |                         BUILT    D195/D218      |
 |   a running pass is interrupted   D119           |  +==================================================+
 | STUCK: no instruction executed                   |                                                      
 |   across ten of its own releases   D116          |                                                      
@@ -665,7 +703,7 @@ DEFERRED means a ruling says not now. Each line names the ruling that owns it.
 |   finished pass while it still runs;             |                                                      
 |   recorded in the skip count, no stop            |                                                      
 | CPU fault handler     MISSING                    |                                                      
-| independent watchdog  OWED     D114              |                                                      
+| independent watchdog  RULED    D211/D179        |
 | per-signal safe value RULED    D169              |
 | no tidy-up pass before a stop      D110          |                                                      
 +==================================================+                                                      
@@ -716,6 +754,23 @@ manifest and slot/direction table (D193); event latch and coalescing (D194); sat
 counters and release-report API (D195); WCET acceptance profile and 20% margin (D196); all
 cold/reset paths clear force with reset cause and boot token (D197); read-only ctx view and
 caller ownership (D198); whole-controller tick-boundary atomic warm update (D199).
+
+Amended 2026-12-16 by the third independent review's adjudications (D200-D226): runtime
+ctx link and legacy v1 boundary (D200); v1 contract frozen and v2 normative home (D201);
+32-bit canonical errors with low-byte projection (D202); mandatory fixed-priority RTA
+acceptance (D203); signed deployment manifest (D204); trial-window anti-rollback floor
+(D205); warm-commit capability/fencing/durable audit (D206); two-channel audit split
+(D207); compatible-layout warm update/resources/rollback epoch (D208); automatic warm-update
+preservation and slot roles (D209); OS-stop phases and cause arbitration (D210); independent
+hardware safety supervisor (D211); protected boot token/reset cause fencing (D212); bounded
+input-snapshot pool/pins (D213); force observation points/live non-authority (D214); bounded-
+blocking seam/sync memory model and field-access table (D215); single tick-boundary coordinator
+transaction (D216); LTIME force pair storage (D217); task-state storage/authoritative STUCK
+(D218); debug views/snapshots/API-only mutation (D219); stop-readback status capture (D220);
+lifecycle state matrix/core-enforced zeroing (D221); C89 representation contract/bit-pattern
+helpers (D222); standard FB/bounded CALL/native/61499/CNC layers (D223); strict numeric-fault
+policy and type-safety boundaries (D224); diagnostic kinds/timeline/loss APIs (D225);
+ruling-to-implementation/test traceability ledger and gate (D226).
 
 ### Three scheduling models, and which one is ours
 
@@ -900,15 +955,115 @@ the dropped-write count, the controller-wide stop request/flag and stop cause, a
 controller-wide tick count advanced by the host/port tick authority (D151). Each program's
 context appends one pointer to it; every field in it follows the D143 field/access rule.
 
+### v2 runtime contracts added by D171-D226 (normative directions; implementation owed)
+
+**Authority chain, ABI and ownership.** D171 makes the minimal settled-ABI alignment the
+first slice; D157/D176 give pointer-passed public structs an exact `(abi_version, struct_size)`
+header/table (64-bit fields are pure C89 two-word types D175); D190 adds control-block
+layout/accessor API; D198 fixes `odi_vm_ctx` as a read-only execution-state view with all
+mutation through core APIs and caller-owned buffers; D200 appends one `odi_runtime *` link
+holding control block, snapshot, task-state/epoch links (legacy headerless v1 ctx only via
+explicit v1 entries); D218 puts per-task state in caller/host-owned `odi_task_state`;
+D221 adds the authoritative lifecycle state-transition matrix and makes v2 load/init/reload/
+reset zero valid caller-owned register/signal/snapshot/readback/execution/task state before
+arming, with force-preserve/overlay ordering on same-power-cycle reload. D212 adds protected
+boot token/epoch/reset cause; D208 adds image/version epoch. D222 requires supported C89
+targets to satisfy an explicit 32-bit binary two's-complement no-trap contract, checked by
+compile-time/init assertions and implemented with centralized bit-pattern/64-bit helpers;
+D26's bit-exact claim is scoped accordingly.
+
+**Execution, language and tasks.** D137/D161/D175/D181/D183 define BOOL/INT/DINT/REAL/TIME/
+LTIME slots and typed operations (REAL fixed IEEE binary32, soft-float reference, canonical
+qNaN, explicit conversions; TIME u32 ms/LTIME u64 ns pair). D188 strict TLV extensions and
+D184 whole-image checksum/constant table define v2 image extension/content rules; D159 caps
+code at 65535 instructions; D202 replaces the v2 error identity with a canonical 32-bit code
+whose low byte is the frozen `ctx->err` projection. D224 keeps integer DIV0 and REAL_RANGE as
+strict fail-fast D94/D119 controller stops (no silent saturation) and defines type/bit-pattern/
+conversion/force/safe/readback/debug validation boundaries (compiler/L1 trusted typed
+emission; loader validates tables/descriptors/typed operands; untagged VM enforces memory/
+bounds; production uses signed D167/D204 images, unsigned only non-production; typed APIs
+reject illegal values with D202 errors). D223 puts standard FBs (SR/RS/R_TRIG/F_TRIG/CTU/
+CTD/CTUD/TP/TON/TOF with explicit instance state in variable/instance tables or caller/host-
+owned regions, tick-based timer semantics, no hidden static state), bounded image-local
+non-recursive CALL/RET (static acyclic graph, caller-owned frames/depth, callee instructions
+count toward D80/D108/D121 bound, never synchronous host/native/network calls), versioned
+native-block C ABI/static registry/hard-RT admission, and 61499/CNC host/L5 layering in v2
+core. D203 keeps on-target D196 measurement as input and adds mandatory fixed-priority
+response-time analysis with `R_i * 1.20 <= T_i` per task including interference/blocking/
+native budgets; unbounded native blocks are not fit.
+
+**Time, scheduling and concurrency.** D180 makes the controller tick a 64-bit value in the
+control block; D174 aligns the host I/O cycle to the tick boundary; D215 makes the sync seam
+(`opendiads_sync.h`) normative for shared fields with bounded-blocking short critical
+sections (priority inheritance/ceiling or bounded preemption control; port capability reject;
+mandatory field-access table; seqlock/multiword rules); D213 replaces the single snapshot
+with a bounded caller/host-owned pool of immutable generation/tick-tagged snapshot buffers
+with reader pin/release and explicit lost/coalesced accounting; D216 makes one tick-boundary
+coordinator execute the indivisible boundary transaction (tick advance, D194 pending consume
+in task-table order, D195 release collect/order/coalesce, counters) with events arriving
+after publish going to the next generation; D218 makes task state/progress authoritative for
+STUCK/STARVED judgment; D223 separates 61499 event routing from D194 task-event latches via
+an explicit host adapter.
+
+**I/O, force, stop and safety.** D153/D174 fix host I/O order and stop quiescence; D189 fixes
+trusted-manifest-only safe values/readback timing; D193 defines bus manifest/heartbeat/stale
+rules; D214 makes force authoritative only at defined observation points (snapshot publish,
+egress/final write/readback, stop, debug/audit reads) while the raw live array is a working
+buffer, with gateway serialization and dropped-write semantics; D217 stores LTIME force as
+complete adjacent 4-byte slot pairs under one bounded short section (control block stays
+1KB/256-slot mask); D210 defines OS-port stop phases and atomic single-winner primary/
+secondary cause arbitration; D211 requires an independent clock/power-domain hardware safety
+supervisor on real-output ports (external watchdog/SBC/safe output stage) driving declared
+safe outputs on heartbeat/host/CPU/clock/power/native-block loss, with cause persistence and
+refusal to drive real outputs without it (not safety certification); D220 adds one-shot
+stop-readback status capture after the final output write via a dedicated stopped-status API/
+record (not a normal input snapshot; D179 timeout does no readback).
+
+**Lifecycle, update, security and audit.** D197/D212 require every cold/reset path to clear
+force, with boot token/epoch and reset cause from protected reset-surviving hardware storage
+(token changes on every reset, stays only same-power-cycle reload; ambiguous causes unknown;
+host/tool caches cleared and re-apply audited; stale debug/force fenced). D199/D208/D209
+limit warm update to compatible layouts/roles with preallocated resource reuse, image/version
+epoch, peak-RAM budget, automatic preservation of whole signal array/force/tick/boot token/
+control fields, pinning of old image during D205 trial, and stop+full reload for incompatible
+changes; explicit rollback is a controlled switch preserving current signals/force/tick, not
+snapshot rewind. D204 makes the deployment manifest a signed artifact bound to image hash/
+version/epoch through D167 trust; D205 adds independent security-version floor advanced only
+after persisted trial health confirmation (rollback only in trial window; old lower images
+rejected unless re-signed higher); D206 commits warm update through a single-use prepared
+capability with revalidation/fencing, gateway serialization, immutable staging, and durable
+write-ahead audit before swap/result after; D207 splits synchronous durable append-only
+tamper-evident fail-closed privileged audit (never dropped; disk/fsync failure blocks ops;
+host time + controller tick) from asynchronous RT-safe droppable diagnostic/telemetry (never
+audit evidence; explicit loss counters/alerts). D191 places all privileged operations behind
+the authenticated/authorized/replay-protected host gateway.
+
+**Errors, observability, debug and traceability.** D202 canonicalizes v2 errors; D224 fixes
+type boundaries; D186/D225 fix the 32-byte ring v2 record, append-only kind/domain/status/
+payload registry with reserved partitions, explicit timeline/epoch markers plus host-side
+tick-to-clock mapping metadata (core never reads wall clock), and layered loss accounting
+(ring overwrite/truncation, per-reader gap, pre-ring source/adapter drops) with D176 snapshot/
+accessor APIs; D207 keeps diagnostics separate from privileged audit. D219 splits debug access
+into running published views/snapshots, authoritative PAUSED/STOPPED snapshots via API, and
+API-only mutation through D191/D207 gateway/audit (raw ctx/live offsets authoritative only
+suspended/stopped; complete public API/bindings/DAP surface listed; typed validation D224).
+D226 adds one machine-readable ruling ledger keyed by D-ID plus `gate-traceability` with
+status/implementation/test/evidence/docs/deferred-unlock fields, generated views and C0
+negative proof, integrated with C0/C5/check.sh/CI; formal requirements tooling stays deferred.
+
 ## 61499 execution model (D25)
 
 ECC is a compile target, not a core mechanism. The compiler lowers each FB's ECC into the
 plain instruction stream (transitions = CMP/JZ/JMP; action bodies = sequential code;
 instance state = signal slots, the D18 precedent). The host scheduler routes events per
 the D21 connection tables: an event becomes "enter at the target state's entry label, run
-one pass to HALT" (M3 single-pass shape). The C89 core never grows ECC machinery; the
-MCU tier runs the same stream with a minimal bare-metal router — routing is execution, not
-a management plane, so D17 holds.
+one pass to HALT" (M3 single-pass shape). The C89 core never grows ECC machinery (D223 confirms the core never implements ECC
+execution/event routing/object tables); the MCU tier runs the same stream with a minimal
+bare-metal router — routing is execution, not a management plane, so D17 holds. D223 places
+61499 FB type/instance/event/data-connection/ECC object tables at host/L5 or a future
+separately ruled v3/extension schema (D188 TLV or host config), with host event queues/routing
+interacting with D194 task-event latches through an explicit adapter (no hidden shared
+state).
 Equivalence across the matrix is checked by cross-target goldens (R-5): the same `.hex`
 must produce identical output on every tier (today g003 has run on arm-cm under Renode; the
 script is not in a gate yet). "One program. Simulator and steel." is this
@@ -918,13 +1073,13 @@ mechanism, not a slogan: the simulator persona and the steel persona run the sam
 
 Words in this section have one meaning each: tick, core, release and insertion order (D115).
 
-Two schedulers, one per side of the line. The **core** scheduler (D76-D170, with D101 never
+Two schedulers, one per side of the line. The **core** scheduler (D76-D226, with D101 never
 minted; C, `src/task.c`) decides which program runs next inside one controller; the **host** event
 tier (D22, L5) decides which controller-level event runs next. The core scheduler is itself split
 (D103): `src/task.c` decides **who runs**, and a port may supply **how execution moves** from one
 task to another, because that differs between bare metal and an OS-backed port.
 
-### Core task scheduler (D76-D170)
+### Core task scheduler (D76-D226)
 
 Ruled, not yet built: `src/task.c` does not exist yet. `src/sched.c` still runs one program's pass
 from start to end; D93 item 5 ruled that it gains a step-limited loop, which `task.c` drives.
@@ -943,7 +1098,7 @@ Nothing in this section is code yet.
 | How a task becomes ready | two ways, and both are a RELEASE (D115): a period release, when its period has elapsed (D83), or an event release, when an event bound to it was raised (D107). Either way the task is then an ordinary ready task |
 | What an event carries | nothing (D112). An event is a trigger only. The task reads what happened from the signal array, so a change that raised an event is visible no earlier than the next input-image boundary snapshot (D150; the next tick on bare metal), and a signal that changes twice inside one tick shows only its last value |
 | An event while its task is ready, running or paused | counted and discarded, never queued and never kept until resume (D107; for a paused task, D111 item 3) |
-| Event latch and counters | Each event-bound task has one `pending` bit (D177 control/status word or D176 event-state field) plus `events_raised`/`events_coalesced`/`events_discarded` counters (D149/D190 accessors); raise when not ready/running/paused sets pending (or coalesces if already set), raise while ready/running/paused only counts discard; no event payload (D112) and no per-task queue. At each input-image boundary the host publishes the snapshot then atomically consumes pending in task-table order: not-ready task clears pending and gets one event release; already ready/running/paused (including same-boundary period release) clears pending and counts discard; same-boundary period+event release yields one ready; events raised after boundary snapshot latch to next boundary; reload clears pending/counters, pause never retains, stopped raises rejected/ignored, power cycle clears (D194) |
+| Event latch and counters | Each event-bound task has one `pending` bit (D177 control/status word or D176 event-state field) plus `events_raised`/`events_coalesced`/`events_discarded` counters (D149/D190 accessors); raise when not ready/running/paused sets pending (or coalesces if already set), raise while ready/running/paused only counts discard; no event payload (D112) and no per-task queue. At each input-image boundary the host publishes the snapshot then atomically consumes pending in task-table order: not-ready task clears pending and gets one event release; already ready/running/paused (including same-boundary period release) clears pending and counts discard; same-boundary period+event release yields one ready; events raised after boundary snapshot latch to next boundary; reload clears pending/counters, pause never retains, stopped raises rejected/ignored, power cycle clears (D194); the single D216 tick-boundary coordinator consumes pending atomically in task-table order during the boundary transaction with period releases; events arriving after publish/during the transaction go to the next generation; D223 keeps 61499 host event routing outside this latch |
 | **ORDER** | |
 | Priority | derived from the period by default (shorter period, higher priority); a declared number overrides it; **0 is highest**, range 0-48, out of range rejected rather than clamped (D92). An override forfeits the rate-monotonic bound, and the loader warns. On an OS port the port maps 0 to the OS's highest thread priority with lossless levels (D146) |
 | Priority of an event task | stated, never derived (D113). An event-triggered task has no period to derive from, so an empty priority field is a load error that names the task. The editor may suggest a value, but it is written into the task table; the runtime holds no default |
@@ -953,46 +1108,46 @@ Nothing in this section is code yet.
 | **RUNNING** | |
 | Preemption | at a **step boundary** (D93). Each task keeps ONE instruction count, per pass (D108 item 1); the steps since it was last dispatched are that count minus a mark written at dispatch (D121 item 2). When that difference reaches the quantum N the scheduler switches to a ready higher-priority task, or to the next ready equal-priority task in cyclic task-table order (D147; bare metal; OS ports use D172). Switching is choosing another `odi_vm_ctx`, so no assembly and no stack switch. N is a field of the task table (D121 item 4), a number of steps, and its value is not measured. Bare-metal shape; on an OS port the OS scheduler preempts at its own point and the quantum is not used (D135) |
 | The switch | the PORT's (D103). On bare metal and in a single-threaded host it is a pointer swap; an OS port runs one OS thread per IEC task and the OS scheduler switches (D135). Bare metal switches only at the step boundary |
-| What a running task reads | the host copies the 256-slot signal array into a read-only snapshot at tick start; a pass reads the snapshot and writes the live array (D93; OS ports: one snapshot per task at its release, D135, per-task I/O semantics with no default controller-wide frame, D152; the host publishes the input-image boundary after bus copy, D150). So a pass never sees a half-written input. Its outputs reach the other tasks at the next tick, never during a concurrent pass The promise is per TICK, not per pass: a pass that spans ticks reads each tick's snapshot, so a program that needs one input twice reads it once into a variable (D117) The contract's signal-concurrency paragraph says the same (D124) |
+| What a running task reads | the host copies inputs into an immutable D213 snapshot buffer from the bounded host/caller-owned pool at the tick boundary after bus copy and D214 force overlay (D150/D174/D213); each task pins the latest published generation at release and releases the pin at pass end/next required boundary/fault/pause/stop/reload; a pass never sees a half-written input. If no buffer is free, the boundary is skipped/coalesced with lost/coalesced counters/status/ring, pinned snapshots stay valid, D194 pending waits for the next successful publish; bare metal keeps the single D93 snapshot. On OS ports each task copies/pins at its own release with per-task I/O semantics and no default controller-wide frame (D135/D152); the promise is per TICK, not per pass (D117); forced slots are overlaid at observation points (D214), and a task stopped between output writes leaves a partial live frame (D100) unless the program uses the D140/D154 handshake |
 | What a running task writes | the live array, one signal at a time. Outputs are NOT made consistent by the snapshot: a task stopped between two output writes leaves a **partial frame** that other tasks read at the next tick (D100) Bus inputs: the host finishes copying the bus image before the snapshot; the latest value wins for every signal; the core defines no maximum input age (D139) A protocol persona reads this live array: one slot is single-store atomic, a multi-slot frame is not; a coherent frame is the program's handshake flag; a host output image is owed with the first bus persona that needs one (D140) |
 | Event order on one step | fault, then breakpoint or pause, then preemption (D93 addendum 2): a pause is observable by a person, a preemption is not, so the visible stop wins and the preemption waits one quantum |
 | Instruction bound | per task, per pass, and NOT reset by preemption (D108 item 1). Exceeding it sets `ODI_BC_ERR_WATCHDOG` and halts (D80, amending D27's time budget). It covers the whole pass, across all of a task's programs (D122 item 4), and is a last line against a task that never ends; the bound and the quantum are fields of the task table, and the loader rejects a bound that is not larger than the quantum N (D108 item 7, made checkable by D121 items 4-5). The bound is compared at EVERY step boundary, so the overshoot is zero; the quantum decides at the slice end (D132). On an OS port the quantum is not used and the bound is still checked at every step in the task's own thread (D135) |
 | Release while still in pass | skipped, never queued and never abandoned; counted, with the first pass exempt (D84). The task finishes its current pass and waits for its next release |
-| Stuck and starved | STUCK: across ten consecutive period releases of its own that do not find it paused, a task executed no instruction (D116, amended by D129). The HOST counts the releases and reads the task's per-pass instruction count at each one; if it has not grown, the task made no progress. At ten the controller stops through the fault path and names the task. A release that finds the task PAUSED is not counted and reads nothing; a RESUME restarts the count at zero; a task that is paused and never resumed is never stuck (D129). STARVED: a task released ten times or more without finishing its pass while it IS still executing. That is a fault of the schedule, not of the task: it is recorded in the skipped-release count (D84) and the controller keeps running. The first pass of a task is exempt from both. Ten is the reference runtime's number, not measured here, and becomes one task-table field |
+| Stuck and starved | STUCK: across ten consecutive period releases of its own that do not find it paused, a task executed no instruction (D116, amended by D129). The D216 coordinator judges progress from authoritative D218 task state/progress across releases rather than a stale snapshot; STUCK requires interpreted opportunity/state confirmation and no authoritative progress increase across ten consecutive non-paused first-pass-exempt releases, then D119/D94 stops and names the task. Inability to confirm within the bound records the cause/fault-safe path and never guesses. Paused, READY-not-dispatched and native-block tasks are not false-stuck; busy/starved/unscheduled are distinct (D218). A release that finds the task PAUSED is not counted and reads nothing; a RESUME restarts the count at zero; a task that is paused and never resumed is never stuck (D129). STARVED: a task released ten times or more without finishing its pass while it IS still executing. That is a fault of the schedule, not of the task: it is recorded in the skipped-release count (D84) and the controller keeps running. The first pass of a task is exempt from both. Ten is the reference runtime's number, not measured here, and becomes one task-table field; D218 authoritative task-state/state values READY/RUNNING/IN_NATIVE_BLOCK/PAUSED/STOPPED/UNSCHEDULED and publish-request/ack semantics apply |
 | **STOP AND FAULT** | |
 | What stops the controller | four causes: a task fault (D94), an exceeded instruction bound (D80), a stuck task (D116), and a stop the host requests (D119). The stop itself is one, and every cause takes the same path (D110, D119) |
-| One task faults | the controller stops on that tick, the task and its error code are recorded, and every signal goes to zero (D94, superseding D85 items 1-3). A fault is never isolated to one task. On an OS port a controller-wide stop flag is set; each thread stops at its next step; the host joins every thread, then zeroes (D135) |
-| The stop itself, for every cause | no new dispatch and no next-step execution after stop is observed (D110/D119, scoped by D210: OS ports have stop-initiated/in-flight-window/stopped phases, atomic primary/secondary cause arbitration, D153 bus quiesce so in-flight writes never egress, join/D179 final state). The tick ENDS at the step where the cause is observed: no other task is dispatched and a preempted task is not resumed. OS ports: another thread may execute further steps before it sees the stop flag; the end state is the same stopped state (D135). Then every signal AND the input snapshot go to zero, so nothing can write a pre-stop value back, and the cause is recorded before the zero. No tidy-up pass exists, and that is recorded as not ruled out |
+| One task faults | the controller stops on that tick, the task/error are recorded, and the D110/D210/D220 stop path runs: bus quiesce, stop/join (D148 deadline; D179 timeout leaves outputs to D211 supervisor), unforced signals take declared safe/zero + forced hold, one final write, one-shot stop-readback status (D220), then only status/fault/audit. A fault is never isolated to one task (D94, superseding D85 items 1-3). On an OS port a controller-wide stop flag is set; each thread stops at its next step; no thread is killed; host joins every thread (D135/D210) |
+| The stop itself, for every cause | no new dispatch and no next-step execution after stop is observed (D110/D119, scoped by D210: OS ports have stop-initiated/in-flight-window/stopped phases, atomic primary/secondary cause arbitration, D153 bus quiesce so in-flight writes never egress, join/D179 final state). The tick ENDS at the step where the cause is observed: no other task is dispatched and a preempted task is not resumed. OS ports: another thread may execute further steps before it sees the stop flag; the end state is the same stopped state (D135). D210 defines stop-initiated/in-flight-window/stopped phases, immediate bus quiesce, atomic single-winner primary/secondary cause arbitration, next-step thread exit/native-block return and join; normal joined stop quiesces, stops/joins, writes unforced safe/zero and forced hold once, then captures one-shot D220 stop-readback status (past-D153 explicit status exception) and allows only status/fault/audit afterward. D179 join timeout does no host fill/final write/readback and hands to D211 supervisor. Stopped input snapshot/D213 pool/per-task/ctx state validity follows D221; cause and post-mortem counters survive until explicit reload/reset (D119/D120/D195); no tidy-up pass exists |
 | A stop the host requests | the host asks between ticks; it takes effect at the first step of the next tick and no task runs in that tick. There is no grace period: a running pass is interrupted, because the core reads no clock (D83) and cannot wait. The hold time after the zero is decided when a port writes real outputs (D86 item 4, D119) |
 | What zero means | a controller stop writes every signal WITHOUT a force mark to its declared per-signal safe value, default zero through the existing fill function (D86, amended by D130, D169); a forced signal keeps its forced value through the stop and same-power-cycle reload (D130; a power cycle clears force D168). Zero is a **defined** value, not a proven safe one: whether it is safe belongs to the machine; v2 declares optional per-signal safe values and output readback in the manifest, applied by host/port (D100, D169) |
-| Load | zeroes every signal through `odi_hal_signal_init`, so one image starts identically everywhere (D87) |
+| Load | v1 zeroes every signal through `odi_hal_signal_init` (D87). v2 load/init/reload/reset APIs zero all valid caller-owned state before arming per D221 matrix: signal array declared slots incl complete LTIME pairs, 16-entry register block, D213 snapshot pool entries/pins/validity, running/stop-readback validity, ctx execution state (pc/flags/err/halted/breakpoints/pause) and D218 task state/counters/pending/progress/control bits; host provides valid storage/lifetime and no longer must pre-zero v2 load buffers; rejected load stays un-armed with no partial mutation (D198/D221); frozen v1 legacy behavior unchanged |
 | First pass | no mechanism; a program marks its own first pass with a signal that starts at 0 (D88). The first pass is exempt from the overrun count (D84) and from the stuck count (D108) |
 | **PAUSE AND DEBUG** | |
 | Breakpoint | pauses the task that hit it; every other task and the tick continue (D89). Its skipped releases go to a **separate** counter, never the overrun count, and only a resume clears `pause` (D95) After a hit and a resume the first step executes without a breakpoint check; the same address fires again only when pc leaves and returns (a pass start hits once per pass) (D142) |
 | A paused task | is out of the schedule until resumed (D111). It does not run, cannot preempt, and is not preempted. Its period releases and its events are counted and gone; none is kept until resume |
 | Resume | continues from the step where the task stopped, at its own priority, and finishes the pass it was in (D111). What it missed is not made up |
-| Reload | clears every breakpoint, the pause flag and every per-task counter (D111 item 5). A reload is a new run, and breakpoints set against the previous run are not carried over. The reload does NOT clear the diagnostic ring, and the host must not clear it when it reloads after a stop (D120 item 3) The force marks are NOT cleared: a forced signal stays forced across a reload until the host releases it (D126) |
-| Restart after a stop | the runtime never restarts itself. The controller stays stopped until the HOST reloads an image at an explicit request, which may come from a person or from the host's own policy; the runtime does not tell them apart. So whether a machine restarts by itself is a property of its host. A record that survives a power loss is owed with the first hardware port | D120 At power-up or reset the HOST loads the boot image (the last image loaded successfully) and starts it (D138); the storage is the port's, owed with the first real hardware port; D120 item 1 covers a stop within a power cycle |
+| Reload | clears every breakpoint, the pause flag and every per-task counter (D111 item 5). A reload is a new run, and breakpoints set against the previous run are not carried over. The reload does NOT clear the diagnostic ring/log/audit (D120/D221) and the force marks are NOT cleared: a forced signal stays forced across same-power-cycle reload until host releases it (D126/D130/D197); D221 resets signals/registers/execution state/counters/pending/snapshot/readback and host overlays forced values (complete LTIME pairs D217) before the first snapshot/egress. Warm update resets internals/counters but preserves whole signal array/force/tick/boot token/control fields when layout/roles match (D208/D209); boot token/epoch and reset cause come from protected storage and fence stale host caches (D212); power cycle/reset clears force and tick |
+| Restart after a stop | the runtime never restarts itself. The controller stays stopped until the HOST reloads an image at an explicit request, which may come from a person or from the host's own policy; the runtime does not tell them apart. So whether a machine restarts by itself is a property of its host. A record that survives a power loss is owed with the first hardware port | D120 At power-up or reset the HOST loads the boot image (the last image loaded successfully) and starts it (D138); storage is the port's, owed with the first real hardware port; D120 item 1 covers a stop within a power cycle; D221 defines cold/reset/reload/stop/timeout/fault/warm/rollback state transitions; D167/D204/D205/D212 govern signed boot, deployment manifest, anti-rollback floor and protected boot token/reset cause; D211 hardware supervisor keeps outputs safe until explicit reset/recovery, no auto restart (D120) |
 | **RULES THAT HOLD EVERYWHERE** | |
 | Where the scheduler lives | `src/task.c`, in the core, beside `sched.c`; never in a port (D76). It makes no OS call. On an OS port the OS scheduler chooses the preemption order while the task table supplies periods, priorities and the instruction bound (D135). The HOST reads what it needs for its duties through accessor functions the core supplies: the task count, each task's period, priority, instruction count and pause state, and the releases of a tick; a host never parses the image's task table and the core never calls back into a host (D131). |
 | Context layout | D157 header (`u32 struct_size`@0 + `u32 abi_version`@4) applies only to pointer-passed public ABI structs (ctx, control block, future public API option/request structs), with an exact `(abi_version, struct_size)` compatibility table: newer library accepts listed old pairs (known prefix, optional defaults, required-missing rejected), any unlisted/newer/larger/misaligned pair rejected with ABI error; serialized/storage/embedded structures (`odi_ring_record`, `odi_ring`, `odi_u64`/`odi_i64`) are excluded and keep their own format/value rules (D157, D176); D200 supersedes the D157 ctx sizes: the v2 ctx keeps this D157 header and fields, appends one `odi_runtime *runtime` pointer, and publishes exact new 32/64-bit sizes/offsets in the D171 layout table; runtime links (control block, input snapshot, per-task state/epoch) live in the separately versioned `odi_runtime` exact-pair struct; headerless v1 ctx is served only by explicit legacy v1 entries, never as a D176 pair; chosen by `target_pointer_width`; cross-width FFI out of scope (D38, D136, D157, D176, D200) |
 | Task counters | Core task layer owns all per-task counters as `odi_u32` saturating counters (increment stops at 0xFFFFFFFF, no wrap; never decrease except reset scope): releases, busy skips, pause skips, stuck/no-progress window, overrun/starvation, per-pass instruction count, dispatch mark, events_raised/coalesced/discarded (D194); core state/control-block fields under D176/D177/D190, readable only via D190 accessors (latest published snapshot). Release-report API called by host/port timer/tick once per due release with task validation, executed under D143/D173 short section/atomic rule: atomically increments releases and applies D84 busy-skip, D95/D111 pause-skip, D116/D129 stuck/starved/overrun and ready/pending updates in the same order as dispatch; same-boundary reports in priority then task-table order (D115/D172); duplicate reports ordinary releases; stopped/not-loaded reports rejected D187 and no counter change; scheduler/dispatch never race increments. Executing task keeps authoritative local per-pass instruction count (D80/D132 bound uses local); publishes delta/absolute to shared count under seam at dispatch/slice boundary (bare metal), pass end, pause/fault/stop, each controller tick boundary while running, and when release/accessor path sets publish-request bit (observed at next step boundary); dispatch writes mark at dispatch; per-pass count/mark reset each pass. Accessors return latest published snapshot (granularity bounded by current step/slice/native-block window D114). Reload resets all counters/marks/events/publish state via core reset path D111; stop preserves counters for post-mortem until reload D119/D120; power cycle/control-block reset clears D190/D168; host keeps tick schedule/late-tick/skipped-tick counts host-owned (D109/D149, D195) |
-| Control block | Public fixed layout under D176 (leading struct_size/abi_version exact pair): 64-bit `odi_u64` tick (D180), controller stop/request atomic word (D177), stop cause/status (D145/D179), dropped-write count u32, 256-bit force-mask bitmap (8 x u32 atomic), forced values for 256 signals (1KB, D178), reserved zero; one host-owned block per controller, reachable through the ctx's D200 runtime pointer (control block attached to the `odi_runtime` struct; D145/D176/D200); host allocates/zero-initializes/init header/attaches before run, block outlives run/stop/same-power-cycle reload/join-timeout (D179), reload keeps force/tick while per-task counters clear, power cycle/reset clears via init/reset; NULL allowed only legacy v1 single-program mode not using v2 features, invalid/NULL header returns D187 ABI error and is never dereferenced. Core accessor/mutator API in `opendiads_bc.h` (no heap/callbacks/varargs, u8 status codes): init/reset/validate, tick get/advance, force mask/value/dropped-count access, stop request/cause get/set, D131 task count/period/priority/instruction count/pause/counters/release queries, release reporting (D149); each call self-synchronizes via D143/D173 seam (short section/atomic, 64-bit pairs consistent), thread-safe, short section never spans VM step/pass, no host callback, outputs written only on success (D131, D145, D190) |
+| Control block | Public fixed layout under D176 (leading struct_size/abi_version exact pair): 64-bit `odi_u64` tick (D180), controller stop/request atomic word (D177), stop cause/status (D145/D179/D210), reset_cause + boot_token/boot_epoch (D197/D212), image/version epoch (D208), dropped-write count u32, 256-bit force-mask bitmap (8 x u32 atomic), forced values for 256 signals (1KB, D178), reserved zero; one host-owned block per controller, reachable through the ctx's D200 runtime pointer (control block attached to the `odi_runtime` struct; D145/D176/D200); host allocates/zero-initializes/init header/attaches before run, block outlives run/stop/same-power-cycle reload/join-timeout (D179), reload keeps force/tick while per-task counters clear, power cycle/reset clears via init/reset; NULL allowed only legacy v1 single-program mode not using v2 features, invalid/NULL header returns D187 ABI error and is never dereferenced. Core accessor/mutator API in `opendiads_bc.h` (no heap/callbacks/varargs, u8 status codes): init/reset/validate, tick get/advance, force mask/value/dropped-count access, stop request/cause get/set, D131 task count/period/priority/instruction count/pause/counters/release queries, release reporting (D149); each call self-synchronizes via D143/D173 seam (short section/atomic, 64-bit pairs consistent), thread-safe, short section never spans VM step/pass, no host callback, outputs written only on success (D131, D145, D190) |
 | Shared signal | one writing CPU core by default, rejected at load otherwise; protection, if ever needed, comes from an optional port pair. The runtime core itself holds no lock (D78, D99) |
 | Global variables | declared in a VARIABLE TABLE that is part of the image (format v2, with the task table). One row per global: name, type, signal index (the type code is one byte; the v2 list is BOOL, INT, DINT, REAL, TIME one 4-byte slot each plus LTIME two adjacent 4-byte slots/8-byte variable, D137 amended D161). The loader checks it in one pass: a name once, an index to one variable, a supported type. So two programs that put different variables on one index are refused at load. The debugger reads names from it; the core never reads it and keeps addressing signals by index (D123). The SIGNAL array stays host-owned and outside the image (D33): the table names its slots The contract lists the variable-table load rules as owed with format v2 (D124) |
-| Types | image v2 supports BOOL, INT, DINT, REAL, TIME (one 1-byte type code, one 4-byte slot each; TIME is unsigned 32-bit milliseconds) plus LTIME (unsigned 64-bit nanoseconds, two adjacent 4-byte slots/8-byte typed variable; pair/range/overlap load-checked; shared LTIME signal accesses copy both words under the short critical section D182) (D137, D161 amended D181, D182); 64-bit values (LTIME, ring sequence, wide constants) are pure C89 two-word `odi_i64`/`odi_u64` types (two u32 fields lo/hi, low word first, 4-byte aligned, core helper operations; D175); no runtime type checking; REAL is IEEE 754 binary32 in its 4-byte slot/32-bit register with explicit typed opcodes, fixed round-to-nearest-even, no traps, canonical qNaN `0x7FC00000`, subnormals/signed zeros per IEEE, IEEE ordered/unordered comparisons and IEC 60559 conversions with `ODI_BC_ERR_REAL_RANGE` on NaN/out-of-range, no bank/tag; core pure C89 soft-float reference, hardware FPU ports must be bit-identical and save/restore FPU context (D162, D183); LREAL, STRING, DATE/TOD/DT, bit strings, arrays, structures and enums are v3 |
-| Capacity and RAM budget | Structural maxima fixed in contract: task_count u16 (max 65535), program_count/ programs_per_task u16, variable_count u16 (<=256), signal slots u16 (max 256, LTIME=2 slots), constant_count u32 capped <=65536, extension_count u32, task/program IDs u16, priority 0-48, ring capacity u32 host/platform-declared. Public `odi_runtime_caps` struct under D176 (struct_size/abi_version exact pair; fields max_tasks/max_programs_per_task/max_programs/max_variables/max_constants/max_extensions/max_signal_slots/max_ring_records + port priority/peer capability declarations) is obtained by the host from port/platform declaration and passed to v2 load/init; core never calls port; NULL only legacy v1 load, invalid/above-structural caps rejected. Loader validates all task/program/variable/constant/extension/signal-slot counts and priority/peer rules against structural maxima and caps with distinct D187 zone errors before arming ctx; ring capacity checked by host/port/deploy against max_ring_records. Each port publishes measured fixed+per-item RAM table (README/platform): fixed core/control block (D190 ~1KB+ forced values), optional output image, per program ctx (48/64B), per task (bare-metal ctx+snapshot+shared stack; OS ctx+snapshot+measured thread stack/TCB/TLS/FPU context), per signal slot 4B (LTIME 8B), per constant 4B, per extension byte, per ring record 32B (D186), protocol buffers -- measured/tool-derived numbers, no ~1KB stack guess; old 20KB board count replaced by formula example. Host/deployment tool computes fixed+sum(per-item) from platform.yaml and rejects over-RAM-budget before deployment separately; core allocates nothing. 256-signal cap/TIME-slot rules stand (D163, D192) |
+| Types | image v2 supports BOOL, INT, DINT, REAL, TIME (one 1-byte type code, one 4-byte slot each; TIME is unsigned 32-bit milliseconds) plus LTIME (unsigned 64-bit nanoseconds, two adjacent 4-byte slots/8-byte typed variable; pair/range/overlap load-checked; shared LTIME signal accesses copy both words under the short critical section D182) (D137, D161 amended D181, D182); 64-bit values (LTIME, ring sequence, wide constants) are pure C89 two-word `odi_i64`/`odi_u64` types (two u32 fields lo/hi, low word first, 4-byte aligned, core helper operations; D175); no runtime type checking; REAL is IEEE 754 binary32 in its 4-byte slot/32-bit register with explicit typed opcodes, fixed round-to-nearest-even, no traps, canonical qNaN `0x7FC00000`, subnormals/signed zeros per IEEE, IEEE ordered/unordered comparisons and IEC 60559 conversions with `ODI_BC_ERR_REAL_RANGE` on NaN/out-of-range, no bank/tag; core pure C89 soft-float reference, hardware FPU ports must be bit-identical and save/restore FPU context (D162, D183); LREAL, STRING, DATE/TOD/DT, bit strings, arrays, structures and enums are v3. D224 keeps numeric faults strict fail-fast (integer DIV0 and REAL->INT/DINT NaN/Inf/out-of-range latch D202 errors and follow D94/D119 stop, no silent saturation) and fixes per-type valid values/conversions (BOOL canonical 0/1 handling, INT/DINT 2s-complement bit patterns, TIME u32, LTIME complete pairs, REAL any binary32 pattern preserving bits with canonical arithmetic qNaN, extension descriptors D188); loader validates tables/typed descriptors/slot widths/LTIME pairs/FB-native declarations/safe-readback-force types, typed debug/force/safe/readback APIs reject illegal values with D202 errors, untagged VM trusts signed/verified production images and trusted compiler (unsigned only explicit non-production simulation) |
+| Capacity and RAM budget | Structural maxima fixed in contract: task_count u16 (max 65535), program_count/ programs_per_task u16, variable_count u16 (<=256), signal slots u16 (max 256, LTIME=2 slots), constant_count u32 capped <=65536, extension_count u32, task/program IDs u16, priority 0-48, ring capacity u32 host/platform-declared. Public `odi_runtime_caps` struct under D176 (struct_size/abi_version exact pair; fields max_tasks/max_programs_per_task/max_programs/max_variables/max_constants/max_extensions/max_signal_slots/max_ring_records + port priority/peer capability declarations) is obtained by the host from port/platform declaration and passed to v2 load/init; core never calls port; NULL only legacy v1 load, invalid/above-structural caps rejected. Loader validates all task/program/variable/constant/extension/signal-slot counts and priority/peer rules against structural maxima and caps with distinct D187 zone errors before arming ctx; ring capacity checked by host/port/deploy against max_ring_records. Each port publishes measured fixed+per-item RAM table (README/platform): fixed core/control block (D190 ~1KB+ forced values), optional output image, per program ctx (48/64B), per task (bare-metal ctx+snapshot+shared stack; OS ctx+snapshot+measured thread stack/TCB/TLS/FPU context), per signal slot 4B (LTIME 8B), per constant 4B, per extension byte, per ring record 32B (D186), protocol buffers -- measured/tool-derived numbers, no ~1KB stack guess; old 20KB board count replaced by formula example. Host/deployment tool computes fixed+sum(per-item) from platform.yaml and rejects over-RAM-budget before deployment separately; core allocates nothing. 256-signal cap/TIME-slot rules stand (D163, D192); D213 adds snapshot-pool size (pinned readers <= task_count, max one pin/task, plus publisher working/latest/spares) declared/validated in D192/platform/deployment; D223 adds standard-FB instance state, native-block state/registry and bounded CALL stack/frame storage per caps/table; D208 adds warm-update peak RAM (old+new image/tables+staging/preserve buffers); all measured/per-item figures owed |
 | Format extension mechanism | Strict TLV extension section (D164, D188): type codes 0x01 BOOL, 0x02 INT, 0x03 DINT, 0x04 REAL, 0x05 TIME, 0x06 LTIME, 0x07-0x7F reserved standard scalars, 0x80-0xEF standard structured/extensions, 0xF0-0xFF vendor; v2 header `ext_off/ext_len/ext_count` (u32 LE, alignment 4, overflow-safe bounds/no-overlap, covered by image_sum, count/len consistent); records 4-byte aligned, sorted ascending unique tags, 8-byte header `tag u16 LE, flags u8=0, reserved u8=0, length u32 LE` (>=8, multiple of 4, total incl header), tag 0 reserved; unknown tag/type/version and undeclared vendor extensions rejected (vendor only via build/port registry with validator; no optional-skip in v2); base variable rows reference valid implemented extension descriptors; payload self-contained/no absolute pointers; D30 reserved opcodes stay rejected; D187 error codes; parser/registry/tests owed |
-| Boot integrity / secure boot | Real hardware boots only a signed boot container (image + version/anti-rollback counter + signature) verified by the port/bootloader with a hardware root of trust (OTP/secure element/TPM public-key hash); updates authenticate/verify before applying, write inactive slot and switch after success with A/B last-good fallback; verification/load failure stays STOPPED in port safe state, no auto-retry, failure recorded, explicit recovery only; FNV remains accidental-corruption only, core does no crypto/OS; explicit unsigned non-production simulation mode (D100, D138, D167); D205 adds independent security version/floor, persisted trial window, health-confirmation-only floor advance, trial-window rollback to previous known-good, post-confirm rejection of lower security versions unless re-signed higher |
-| Online change / warm update | Host/L4a-orchestrated whole-controller update, never a persistent mixed old/new version across tasks or programs: prepare validates new image/declarations while old image runs (D167 signature, D184 image_sum, D188 extension, D192 caps, D193 bus slot table, D187 errors, task/variable/type layout compatibility vs old image, auth/audit D191); any failure rejects with old image untouched (host may fallback stop+full reload). Commit at one controller tick/input boundary pauses new releases, quiesces/joins tasks at safe step/pass boundaries (D148 deadline), bus/egress quiesced, then swaps image/code/constants/variable/task tables/preserve state/image version epoch in one short seam critical section; commit boundary runs no pass (brief pause, not cycle-preserving), new image starts next tick; old image retained for explicit rollback/diagnosis. Preserve only declared state: signal array, same-power-cycle force marks/values (D130/D168/D197), applicable control-block fields, and declared retained signal slots in a versioned D176 struct/extension (slot/type/width/LTIME pair must match new variable table; unknown/mismatch/overlap/out-of-range rejected); all internal task/program state resets (pc/regs/flags/err/halted/breakpoints/pause/per-task counters/event pending per D111/D194); no mid-pass migration. Pre-commit failure aborts old state intact; quiesce/join deadline -> D148/D179 stop-safe path, no mixed state; post-commit new-image fault follows D94 stop, no auto-rollback/ping-pong; explicit rollback via prepare/commit or stop+reload authorized/audited D191. Host/bus quiesce/no half-switch egress; force overlay D130/D178 and D189 readback rules apply new manifest; D191 audit logs prepare/commit/abort/rollback (principal/session/versions/checksum/preserve/quiesce/result); core minimal hooks validate/swap/preserve-copy, no diff/symbol migration/diff compile; hooks/declaration/checker/tests owed (D17, D165, D199, D205, D208, D209) |
-| A forced signal | holds the value the host forced, until the host releases it. The host owns one force mark per signal and its forced value; a program's write to a marked signal is dropped and counted by the core SIG-write filter (256-bit atomic force-mask word in the D145 control block; D118, D178), never a fault; host applies forced values at input snapshot, before egress and at stop (D153, D174, D178). Audit of who forced what is still unbuilt (D100 item 5). A reload does not release a force (D126), and neither does a controller stop: the stop zeroes every signal without a mark and leaves a forced one at its forced value (D130) |
-| Force persistence | Every cold/reset path (power-on/power loss, external/hardware reset, watchdog reset, software reset, brown-out, controller restart) clears force marks/forced values via D190 control-block reset/init and starts with no force; only an explicit same-power-cycle image reload without control-block reset keeps force marks/values and continuous tick (D126/D168; per-task counters clear D111); stop holds forced outputs (D130); ports with retained/battery/NOV-RAM RAM still zero/reinit force storage on cold/reset (no persistence). Control block/D190 accessors expose port/init-provided `reset_cause` and `boot_token`/`boot_epoch` (unchanged across reload, changed on cold/reset; unknown/token mismatch -> conservative clear); host/tool compares token/reset cause and actual force mask on start/reconnect/periodic query, clears cached force UI/lists and requires explicit reapply via D191 gateway/audit, never auto-replays; D191 audit logs reset-induced clear and explicit reapply; no persistent force storage v2; retained/fallback config separate ruling (D168, D197) |
-| Per-signal safe value / readback | v2 manifest optional 4-byte safe value per signal (default 0, typed bit pattern, loader-validated) and optional output-readback slot/reference; LTIME safe value/readback are mandatory 8-byte lo/hi pairs (default {0,0}; single 4-byte entry rejected, D182). Trusted-manifest-only (D189): host applies manifest safe values only after the image passed D167 verification/load and manifest validation (normal joined stop, post-load fault stop, post-manifest boot failure); pre-manifest boot verification/load failure uses port/hardware default safe state and never trusts manifest safe values; join-timeout branch performs no host fill/final write (D179). Normal stop applies unforced safe/zero + forced hold under the short section for LTIME pairs, then port writes/holds final state once (D130/D153); no controller-wide instantaneous switch claim, single slots atomic and multi-slot frames use D154 coherence. Readback slots are dedicated input-direction status slots: host/port-written, program-read-only, cannot be forced or have a safe value (loader rejects at load, force overlay skips them); port samples actual outputs after egress/final write into readback slot/status/ring, published at the next input boundary (D150/D174) so no same-tick feedback; normal stop collects readback after final output write before only status/fault records; program reads readback as read-only LTIME/typed input; loader checks direction/overlap/duplicate/range/type; core safety-agnostic, not safety certification (D100, D114, D130, D150, D153, D167, D169, D174, D178, D179, D182, D187, D189) |
+| Boot integrity / secure boot | Real hardware boots only a signed boot container (image + version/anti-rollback counter + signature) verified by the port/bootloader with a hardware root of trust (OTP/secure element/TPM public-key hash); updates authenticate/verify before applying, write inactive slot and switch after success with A/B last-good fallback; verification/load failure stays STOPPED in port safe state, no auto-retry, failure recorded, explicit recovery only; FNV remains accidental-corruption only, core does no crypto/OS; explicit unsigned non-production simulation mode (D100, D138, D167). D204 makes the deployment manifest a separately signed artifact bound to exact image hash/version/epoch and verified through this trust chain before applying declarations (unsigned only explicit non-production simulation); D205 adds independent monotonic security-version floor in protected storage, persisted trial window, health-confirmation-only floor advance, trial-window rollback to previous known-good slot, post-confirm rejection of lower security versions unless re-signed higher; D212 requires protected reset-surviving boot token/epoch and reset cause fencing stale capabilities/caches (ambiguous cause unknown), with hardware safety supervisor D211 keeping real outputs safe until explicit reset/recovery; boot/manifest/floor/token tests and port implementations owed |
+| Online change / warm update | Host/L4a-orchestrated whole-controller update, never a persistent mixed old/new version across tasks or programs. D199/D208/D209: warm update is allowed only for layout/role-compatible images (same task/program/variable/signal/priority/stack/task-state/ctx layout, signal array shape/LTIME pair layout, compatible D193/D204 bus slot/direction table, same per-slot forceability/direction/readback/status/safe-target roles); incompatible topology/role rejects with a D202 error and falls back to stop+full reload (or explicit audited force clear), no per-slot preserve declaration. Prepare validates new image (D167 signature, D184 image_sum, D188 extension, D192 caps, D193/D204 manifest, D187 errors, auth D191) while old image runs; any pre-quiesce failure leaves old state untouched. Commit is a separate D191/D206 privileged request using a single-use prepared capability bound to image/manifest/old-image/version/epoch/boot-token/session/preserve/nonce/expiry, revalidating session freshness/revocation/replay/expiry and unchanged boot-token/old-image/epoch; gateway serializes privileged ops and blocks concurrent force/write/debug/stop/update; host/bus/ring/control are quiesced and a durable write-ahead `commit-intent` audit is confirmed before swap, `commit-result` after swap (failure enters stopped/port safe state). Resources are caller/host-owned and preallocated/reused (task slots/ctx/state/counters/event latches/register blocks/OS stacks/TBC/TLS/FPU contexts; no allocation/creation after quiesce); commit at one tick boundary pauses releases, quiesces/joins at safe step/pass boundaries (D148 deadline), swaps image/code/constants/variable/task/instance tables/state/image+version epoch in one short seam section; no pass at boundary; new image starts next tick. Compatible update automatically preserves whole signal array values, all same-power-cycle force marks/values (complete LTIME pairs), controller tick, boot_token/reset_cause and applicable control fields; task/program internals (pc/regs/flags/err/halted/breakpoints/pause/counters/event latches/D213 pool generation) reset; old image/tables pinned read-only through D205 trial/rollback decision. Pre-quiesce failure/abort leaves old untouched; quiesce/join timeout -> D148/D179/D211 stop-safe (no host fill/final write/readback, port/hardware supervisor owns outputs, memory held), not abort-to-old; post-commit fault follows D94 stop, no auto rollback; explicit rollback only in D205 trial window to previous known-good (or re-signed higher-security image) as another validated/fenced/audited controlled switch preserving current signals/force/tick/control fields, not snapshot rewind. D204 signed deployment manifest binds to exact image hash/version/epoch; D205 independent monotonic security floor advances only after persisted trial health confirmation, rejects lower-security old images unless re-signed higher; D212 boot token/epoch fences stale capabilities/caches. Core minimal hooks validate/swap/preserve-copy; hooks/declarations/checkers/peak-RAM formula/APIs/tests owed (D17, D165, D199, D204-D209, D212) |
+| A forced signal | holds the value the host forced, until the host releases it. The host owns one force mark per signal and its forced value; a program's write to a marked signal is dropped and counted by the core SIG-write filter (256-bit atomic force-mask word in the D145 control block; D118, D178), never a fault; D214 makes force authoritative only at defined observation points (snapshot publication, bus egress/final write/readback, stop safe fill/final write, debug/monitor/audit reads, D213 snapshot readers): host writes forced value (complete LTIME pair D217) then release barrier then mark, reverses clear ordering, overlays every marked slot (incl complete LTIME pairs) before each observation point; raw live array is a task working buffer, not authoritative for forced slots, and raw direct reads are non-authoritative. Dropped-write count increments once per dropped SIG write observing mask set (race-past writes not counted); host/gateway serializes force ops with snapshot/egress/stop/commit. D217 LTIME force uses two adjacent 4-byte slots with both mask bits and both value words set/cleared/read/overlaid atomically under one bounded D215 short section; control block stays 1KB/256-slot mask; loader/API/debug/UI reject/flag half-pairs. D191/D207 require authenticated gateway + durable synchronous privileged audit for every force/clear (allowed or denied) with host time/controller tick/timeline correlation (D212/D225), ruled not built; D219/D224 debug/force APIs are typed and validate values. A reload does not release force (D126); a controller stop zeroes every unforced signal to declared safe/zero and holds forced values (D130/D169); cold/reset clears force (D168/D197/D212) |
+| Force persistence | Every cold/reset path (power-on/power loss, external/hardware reset, watchdog reset, software reset, brown-out, controller restart) clears force marks/forced values via D190 control-block reset/init and starts with no force; only an explicit same-power-cycle image reload without control-block reset keeps force marks/values and continuous tick (D126/D168; per-task counters clear D111); stop holds forced outputs (D130); ports with retained/battery/NOV-RAM RAM still zero/reinit force storage on cold/reset (no persistence). Control block/D190 accessors expose port/init-provided `reset_cause` and `boot_token`/`boot_epoch` (unchanged across reload, changed on cold/reset; unknown/token mismatch -> conservative clear); host/tool compares token/reset cause and actual force mask on start/reconnect/periodic query, clears cached force UI/lists and requires explicit reapply via D191 gateway/audit, never auto-replays; D191/D207 durable audit logs reset-induced clear and explicit reapply; boot token/epoch and reset cause come from reset-surviving protected hardware/trusted-element storage and fence stale host/tool/debug caches and D204/D205/D206 capabilities (D212); ambiguous causes reported unknown, never guessed; software-only tokens only explicit non-production simulation; no persistent force storage v2; retained/fallback config separate ruling (D168, D197, D212) |
+| Per-signal safe value / readback | v2 manifest optional 4-byte safe value per signal (default 0, typed bit pattern, loader-validated) and optional output-readback slot/reference; LTIME safe value/readback are mandatory 8-byte lo/hi pairs (default {0,0}; single 4-byte entry rejected, D182). Trusted-manifest-only (D189): host applies manifest safe values only after the image passed D167 verification/load and manifest validation (normal joined stop, post-load fault stop, post-manifest boot failure); pre-manifest boot verification/load failure uses port/hardware default safe state and never trusts manifest safe values; join-timeout branch performs no host fill/final write (D179). Normal joined stop (D153/D210/D220): quiesce bus input/output egress, stop/join threads (D148 deadline), apply unforced declared safe/zero + forced hold under short section for LTIME pairs, port writes final state once, then port samples actual outputs/readback after the final write within declared max readback time and captures one-shot stop-readback status via dedicated stopped-status API/record (stop cause/primary+secondary, tick/epoch, per-slot target/output identity, actual output/readback incl complete LTIME pair, safe/forced/actual status, validity/success/timeout/failure/stale reason, max-readback-time/no-readback-configured status, D211 passivation/supervisor status); this is a D153 status-only exception, not a normal input snapshot/D213 boundary and never written into program-visible input snapshot; one-shot only, no periodic updates while stopped; timeout/failure records status/ring/alarm and may passivate/trigger supervisor; D179 join timeout performs no host fill/final write/readback (timeout cause, port watchdog/hardware safe state, status only); D167/pre-manifest boot failure uses port/hardware default safe state and never manifest readback. Running-cycle readback slots are dedicated input-direction status slots: host/port-written, program-read-only, non-forceable (loader rejects force overlay), sampled after egress/final write and published at next input boundary (D150/D174) so no same-tick feedback; D220 state/readback validity follows D221; program reads readback as read-only typed/LTIME input; loader checks direction/overlap/duplicate/range/type and D224 types; core safety-agnostic, not safety certification; D211 requires independent hardware safety supervisor on real-output ports (D100, D114, D130, D150, D153, D167, D169, D174, D178, D179, D182, D187, D189, D210, D211, D220, D221) |
 | Fitness evidence (D104/D170, acceptance D196) | Measured on-target only: declared target profile (MCU/board, clock, wait states/cache, compiler/flags, FPU/soft-float, RTOS/bare-metal, task table periods/priorities/quantum/bound, worst interrupt load); per-task/per-program worst-case case matrix covering every opcode/worst loop/DIV, max breakpoint table (8), per-step bound/quantum/stop checks, dispatch/switch, declared interrupt entry/exit/nesting, REAL soft-float/conversion when used, LTIME/SIG/constant/frame paths; measure each task's longest pass with DWT_CYCCNT (check NOCYCCNT/CYCCNTENA; optional 32-bit free-running, wrap accumulated in u64 via D175/D180 helpers) or port cycle counter, >=100 repetitions/case recording min/max/median, instrumentation overhead calibrated/included; convert max cycles with profile clock and require max_worst_case_time * 1.20 <= task_period_time for every task (>=20% engineering margin, stricter allowed never lower), no averaging/fastest-task masking; fail any task => D104 condition false. Linux host g001/g003 throughput reference only; Renode no timing evidence; no DWT requires port cycle counter or no v2 fitness claim; 20% is engineering margin not formal WCET/safety certification (formal static/hybrid WCET separate). tests/perf report stores commit/profile/case matrix/N>=100/overhead/max time/period/margin factor<=1.20/all tasks pass, validator checks fields; D203 adds mandatory system-level fixed-priority response-time analysis per core with declared interrupt/turn-quantum/critical-section/native-block blocking budgets and `R_i * 1.20 <= T_i` for every task (total utilization sanity only; unbounded native block makes task not v2-fit); report/validator records C_i, interference/blocking breakdown, R_i, period, utilization/margin; D104, D128 amended, D170, D196, D203 |
-| A bus fault | the PROTOCOL LAYER declares what its input slots hold (hold, zero or a configured substitute) and keeps one status/heartbeat slot so a program can see the fault; a new append-only ring kind `ODI_RING_BUS` (0x04) records bus/slave id and error code, written by the HOST; the ring's single writer is per source (D141) |
+| A bus fault | the PROTOCOL LAYER declares what its input slots hold (hold, zero or a configured substitute) and keeps one status/heartbeat slot so a program can see the fault; a new append-only ring kind `ODI_RING_BUS` (0x04) records bus/slave id and error code, written by the host; D144 makes one shared ring with writes serialized by the bounded D215/D173 short critical section, so multiple producers share one global order (D141/D215) |
 | Bus status slots | Manifest is versioned host/deployment config (deployment.yaml/platform.yaml or referenced bus-manifest file), not image: schema fields bus/device id, persona/protocol, slot indices/direction, status/heartbeat + optional per-slave/group slots, refresh period (us or controller ticks), stale threshold (ticks/refresh periods), heartbeat encoding, fault/substitute values, ODI_RING_BUS settings (D193). Host validator checks schema, uniqueness/no-overlap/range/direction, image variable table, D192 caps (<=256 slots, LTIME=2), D163 capacity, D189 readback/safe rules, non-forceability, then emits compact D176 slot/direction table passed as v2 load parameter; core never parses YAML, mechanically validates table entries and rejects program SIG/variable writes to read-only status slots with D187 errors (empty/absent table allowed for no-bus images). Host/protocol sole writer; program reads via snapshot; refresh/status written in bus copy before tick boundary snapshot (D153/D174). Heartbeat u32 increments mod 2^32 on successful refresh; liveness via change/modulo-delta/successful-refresh sequence, not equality; first refresh before any success is stale/not-ready; reset sets declared initial value/stale; stale threshold in controller ticks (D180 u64 delta via D175 helpers) sets stale/fault bits and applies persona fault/substitute behavior/ring record; recovery per persona declaration. Persona README declares refresh/heartbeat/stale/fault/ring; tests/schema/validator/table/core checks owed (D139, D141, D155, D193) |
-| Diagnostic ring record | Fixed 32-byte self-describing v2 record (little-endian, 4-byte alignment): seq u64@0, tick u64@8, task_id u16@16, kind u8@18, error_domain u8@19, status u8@20, version u8@21 (=2), record_size u16@22 (=32), payload_a u32@24, payload_b u32@28; ring descriptor carries format_version=2/record_size=32 plus written/overwritten; overwrite-oldest retains newest; snapshot under the D144 short section returns chronological newest window plus oldest/newest seq, truncated count and overwritten total; per-reader loss is the seq gap from its last_seq; v2/(v1 16-byte adapter) dispatch by version/size, unknown rejected; kinds append-only, per-kind payloads fixed in contract/header (D156, D186) |
-| A native function block | has NO time bound (D114). The runtime neither measures nor interrupts one, so a block is admitted to a build by code review, and an outer watchdog is owed. On an OS port the OS may preempt a native block; the block is written to be safe when preempted, or the port raises the thread's priority around the call (D135) |
+| Diagnostic ring record | Fixed 32-byte self-describing v2 record (little-endian, 4-byte alignment): seq u64@0, tick u64@8, task_id u16@16, kind u8@18, error_domain u8@19, status u8@20, version u8@21 (=2), record_size u16@22 (=32), payload_a u32@24, payload_b u32@28; ring descriptor carries format_version=2/record_size=32 plus written/overwritten; overwrite-oldest retains newest; snapshot under the D144/D215 short section returns chronological newest window plus oldest/newest seq, truncated count and overwritten total; per-reader loss is seq gap from reader-owned last_seq; v2/(v1 16-byte adapter) dispatch by version/size, unknown rejected. D225 fixes append-only kind/domain/status/payload registry with reserved partitions (covering PASS_BEGIN/PASS_END/FAULT/BUS, D119 no-fault stop, timeline/lifecycle marker and diagnostic events), timeline/epoch identity (D212 boot token/epoch + D208 image epoch + reset cause) so records surviving resets/reloads/warm updates/rollback are attributed correctly, host-side tick-to-clock mapping metadata (controller tick at snapshot, host monotonic sample, optional wall-clock with source/calibration/skew/NTP-jump flags; core never reads wall clock D133/D180), and layered loss/drop accounting (D186 ring formulas plus pre-ring source/queue/coalescing/snapshot-pool/export adapter drops by source/channel/reason with monotonic/saturating counters and explicit diagnostic reset only; snapshots never mutate counters). Structured detail stays in fixed payload mappings or host-export schema (MCAP/DAP/log), never variable-length/pointer data in the RT record. Diagnostic channel is droppable per D207 and never privileged-audit evidence; D207 privileged audit is separate synchronous durable fail-closed tamper-evident storage with host time+controller tick (D156, D186, D207, D225) |
+| A native function block | has NO default time bound (D114); trusted code D106. D223 defines a versioned C ABI (D176 pointer structs/signatures, caller/host-owned or image-declared instance state, declared inputs/outputs, tick/context/error returns, reentrancy/thread/FPU context rules per D135/D183/D198/D192) and build-time static block registry (block ID/version/type/signature to linked C implementation, no runtime dynamic loading; missing/incompatible/version-mismatched/unregistered/not-linked blocks rejected at load with D202 errors); interpreted and native implementations share one interface/state contract so build swaps implementation without program change; errors route through D94/D119/D202. Hard-real-time task admission requires target profile/case matrix declaring the block and measuring/analysing its worst-case execution/blocking inside D196/D203 `C_i`/RTA; without declared bound it is not admitted to tasks making v2 fitness claim (explicit non-fitness/declared-risk profile only). On an OS port the OS may preempt a native block; block must be safe when preempted or port raises priority around the call (D135). Outer watchdog/safe-output supervision on real-output ports is provided by the independent D211 hardware safety supervisor with D148/D179 join-timeout handoff; ABI tables/registry/tests owed |
 Not measured, therefore not drawn: the quantum N (how many steps a task runs before a switch is
 allowed; the bare-metal knob only, D135), the stuck threshold (ten is the reference runtime's
 default, D108 item 6), the late-tick tolerance (D109 item 3), and the instruction bound's value. All
@@ -1016,7 +1171,7 @@ host tier, where alarms, state machines and 61499 chains are queued as events.
 | Tier | Model | Real-time |
 |---|---|---|
 | Hard real-time | dedicated thread, PREEMPT_RT | bounded jitter, never the event scheduler |
-| Event | priority queue: alarms, state machines, 61499 chains — ordered by (priority, insertion order), a total order (D22) | best effort |
+| Event | priority queue: alarms, state machines, 61499 chains — ordered by (priority, insertion order), a total order (D22); host/L5 owns 61499 events/tables and bridges to D194 task-event latches via an explicit adapter (D223) | best effort |
 
 ## Documents
 
@@ -1026,7 +1181,7 @@ This file is the single entry point of the `docs/` tree.
 |---|---|
 | Product positioning, scenarios, phasing | [`plans/product-roadmap/PLAN.md`](plans/product-roadmap/PLAN.md) |
 | Bytecode contract v1 (frozen) | [`contracts/opendiads-bc.md`](contracts/opendiads-bc.md) |
-| Bytecode contract v2 (normative home; content consolidation owed) | [`contracts/opendiads-bc-v2.md`](contracts/opendiads-bc-v2.md) |
+| Bytecode contract v2 (normative home; ruling index D157-D226 + direction bodies D202-D226; earlier bodies consolidation owed) | [`contracts/opendiads-bc-v2.md`](contracts/opendiads-bc-v2.md) |
 | RTE Phase-1 execution plan | [`plans/rte-phase1/PLAN.md`](plans/rte-phase1/PLAN.md) |
 | Agent governance layer | [`plans/agent-governance-port/PLAN.md`](plans/agent-governance-port/PLAN.md) |
 | Plant simulation and steel-target plan | [`plans/sim-plant-steel/PLAN.md`](plans/sim-plant-steel/PLAN.md) |
@@ -1060,7 +1215,7 @@ directory's `README.md`; the full index is [`modules/README.md`](modules/README.
 Ruled, for the record: `odi_vm_ctx` keeps the register file as a pointer to a caller-provided
 array (D23, superseding D4's inline form); the MCU tier executes programs and carries no
 management plane, network or hot update (D17, superseding D6); the core task scheduler's shape
-is D76-D170 (above).
+is D76-D226 (above).
 
 Ruled but unbuilt, with the gap named:
 
@@ -1073,16 +1228,22 @@ Ruled but unbuilt, with the gap named:
   fire there, but it is the wrong bound (D80 item 2). (2) `src/sched.c:23` clears `pause` at every
   pass boundary, against D89 item 1 (D95 item 2 names it). (3) The caller-provided register block is
   never zeroed at load (D99 item 4).
-- **The ring's threading rule is settled, not built** (D144): one shared ring per controller;
+- **The ring's threading rule is settled, not built** (D144, D215): one shared ring per controller;
   scheduler, host (bus fault records D141) and task threads may write; every write and snapshot
-  takes the port's short critical section (D143). The seam calls and a concurrent multi-writer
-  reader test are owed with `src/task.c`; a future multi-core target may split per-source rings.
-- **The ring record v2 is ruled, not built** (D156, layout/accounting D186): fixed 32-byte
-  self-describing record with seq/tick u64, task_id u16, kind/error_domain/status/version bytes,
-  record_size u16=32 and two u32 payloads; ring descriptor format_version=2/record_size=32;
-  overwrite-oldest and newest-window snapshots with written/overwritten/truncated/seq-gap loss
-  accounting; v1 16-byte adapter and unknown-version rejection. The old 16-byte record is what
-  runs today.
+  takes a bounded port short critical section under the D173/D215 `opendiads_sync.h` seam with
+  the normative D173 field-access table; plain shared reads/writes are forbidden. The seam calls,
+  bounded-blocking port/PI/ceiling declarations and a concurrent multi-writer/snapshot test are
+  owed with `src/task.c`; a future multi-core target may split per-source rings.
+- **The ring record v2 is ruled, not built** (D156, layout/accounting D186, kinds/timeline/loss
+  D225): fixed 32-byte self-describing record with seq/tick u64, task_id u16, kind/error_domain/
+  status/version bytes, record_size u16=32 and two u32 payloads; ring descriptor
+  format_version=2/record_size=32; overwrite-oldest and newest-window snapshots with written/
+  overwritten/truncated/seq-gap loss accounting; v1 16-byte adapter and unknown-version
+  rejection. D225 adds the append-only kind/domain/status/payload registry with reserved
+  partitions, timeline/epoch marker records plus host-side tick-to-clock mapping metadata, and
+  layered pre-ring/source/export drop counters with snapshot/accessor APIs; D207 keeps
+  privileged audit separate (synchronous durable fail-closed, never dropped). The old 16-byte
+  record is what runs today; kind table/timeline/loss API/tests are owed.
 - **Not measured.** The quantum N (bare-metal only, D135), the stuck threshold (ten is the
   reference default, D108 item 6), the late-tick tolerance (D109 item 3), and the instruction
   bound's value wait on a measurement run once `src/task.c` exists. D104's target-fitness question
@@ -1092,22 +1253,37 @@ Ruled but unbuilt, with the gap named:
   g001/g003 run is a throughput/relative reference only, not a target cycles-per-instruction
   figure (D128 amended by D170). Renode cannot supply these numbers: it runs instructions at the
   host's pace and its virtual time is a cycle count, not a target's clock (D128). Until the
-  on-target run exists and meets the period with margin, D104's condition is unproven; formal
-  static WCET analysis is deferred to a safety-certification phase (D170).
-- **Undesigned, each with its trigger.** The native function block interface (D106): C signature,
-  state layout, the build's list of linked blocks; unlock, the first real native block. Event
-  bindings in the task table (D107): how a task names its releasing event; settles with D79 step
-  2. The SylixOS port code (D135 fixes the switch shape: one OS thread per task; its priority
-  mapping is port-defined): unlock, a SylixOS target.
+  on-target run exists and meets the period with margin, D104's condition is unproven; D203 adds
+  mandatory fixed-priority response-time analysis per core (interference, OS peer turn, declared
+  interrupt/short-section/ring/accessor/native-block blocking budgets; `R_i * 1.20 <= T_i` every
+  task; utilization sanity only; an unbounded native block makes the task not v2-fit) and D223
+  requires native-block ABI/registry/declared bound for hard-RT admission; formal static WCET
+  analysis is deferred to a safety-certification phase (D170).
+- **Ruled direction, implementation owed (D223 and friends).** D223 fixes the native-block
+  contract direction: versioned C ABI, caller/host-owned or image-declared instance state,
+  build-time static block registry/version/signature/error rules, trusted code with no default
+  time bound but hard-RT admission via D196/D203 measurement/analysis (or explicit non-fitness
+  profile), interpreted/native interface equivalence, and D211 hardware supervisor for real-
+  output hang/join-timeout cases. Exact ABI tables/header/registry/tests remain owed; unlock is
+  the first implementation slice after D171 alignment. Event bindings in the task table (D107)
+  still settle with D79 step 2; D194/D216 define the pending latch and boundary transaction
+  consumption, D223 separates host/L5 61499 event routing via an adapter. The SylixOS port code
+  (D135 fixes the switch shape: one OS thread per task; its priority mapping is port-defined)
+  unlocks with a SylixOS target.
 - **The I/O image is unbuilt** (D105 item 3): D93 gives each tick an input snapshot (on an OS port
   each task copies its own at release, D135), but the copy from and to the physical devices,
   which mainstream PLCs copy at task start, belongs to the host and does not exist. Unlock: the
   first port that drives real hardware.
-- **No outer watchdog exists** (D114 item 3): a native function block that does not return stops its
-  task, and through it the controller, and nothing in the runtime detects it. A watchdog outside the
-  core is owed. Unlock: the first port that drives real hardware. D148 requires it before an OS port
-  drives real outputs and hands a stop/join timeout to it instead of zero-filling while a thread is
-  unjoined.
+- **The independent hardware safety supervisor is ruled, not built** (D211, with D148/D179/D114):
+  a native function block that does not return still stops its task/controller and the core
+  runtime itself does not detect a hung block. D211 requires every real-output port (bare metal
+  or OS) to provide an independent clock/power-domain supervisor (external watchdog/SBC/safe
+  output stage/safety relay) that drives declared safe outputs on heartbeat/host/OS/CPU/clock/
+  power/native-block loss, declares safe states/max time bound/hardware-safeable outputs/refresh/
+  self-test, refuses real outputs if missing/failed, and persists causes across reset until
+  explicit recovery; the host D148/D179 hook is an early/idempotent trigger only. D223 requires
+  a declared/measured bound for hard-RT native-block admission. Implementation/port schema/tests
+  are owed; unlock is the first real-output port.
 - **Security gateway boundary and audit (D191, 2026-12-15).** The core remains security-agnostic
   (no crypto/OS/accounts); all high-privilege operations (force/clear, variable write,
   pause/resume/step/breakpoints, stop/restart, reload, D165/D199 warm update, D167 boot update/switch)
@@ -1118,11 +1294,16 @@ Ruled but unbuilt, with the gap named:
   controls, default-deny exposure; local same-process/stdio may use an explicit declared
   local-trust profile; unsigned/unauthenticated simulation mode is an explicit non-production
   flag. Every privileged operation (allowed or denied) produces an append-only host audit record
-  (principal/role/session/source, action, target/before/after, time/tick, result/reason) separate
-  from/correlated with diagnostics; remote privileged writes fail closed when audit cannot be
-  written; no secrets logged; D167 signature verification stays port/bootloader-owned. Gateway
-  interface/config schema, role matrix, DAP/zenoh/L4a integrations, audit implementation and
-  tests are owed. A native function block is trusted code outside the D104 bound (D106 item 6).
+  (principal/role/session/source, action, target/before/after, host time + controller tick/
+  timeline identity, result/reason) on the synchronous durable append-only tamper-evident
+  fail-closed privileged-audit channel (D207: never dropped; disk/full/fsync/retention failure
+  blocks operations and alarms; async droppable logs are diagnostics only and never audit
+  evidence); warm-update commit uses D206 single-use prepared capability/fencing and durable
+  commit-intent before swap/commit-result after; D204 signed manifest verification and D212
+  boot token/cause fencing apply; no secrets logged; D167 signature verification stays port/
+  bootloader-owned. Gateway interface/config schema, role matrix, DAP/zenoh/L4a integrations,
+  audit implementation/schema/retention/tests are owed. A native function block is trusted code
+  outside the D104 bound (D106 item 6).
 - **Six gaps the third panel found that need work, not a ruling (2026-12-14).** Each is a fact about the
   present state, and each has a home where it is fixed. (1) `odi_vm_ctx` has no instruction-count field, so
   D80, D108 and D121 cannot be built without appending one to the frozen layout, which means a
@@ -1131,12 +1312,14 @@ Ruled but unbuilt, with the gap named:
   stop-record kind of D119 item 7. (3) The main repo's gate runs the sub-repo's `check.sh` through
   `scripts/gate-p1-batches.sh` but discards its output, so skips inside the sub-repo gate are not
   counted and look green; the vendored copy and pin are checked separately. Owed: propagate the
-  sub-repo skip/ok counts rather than hiding them. (4) The bare-metal
-  start-up does not zero `.bss` (`ports/arm-cm/none/gnu/start.c`, its own comment), so on bare metal the
-  signal array and the register block hold whatever RAM held; D87's "zeroed at load" is therefore false on
-  that port until a zeroing loop is written. (5) The simulator and the C core share no scheduling code and
-  no test compares them on scheduling; owed with `task.c`. (6) Every multi-core ruling (D77, D78, D82,
-  D99) is untestable until a multi-core target exists; registered, not actionable.
+  sub-repo skip/ok counts rather than hiding them. (4) The bare-metal start-up does not zero
+  `.bss` (`ports/arm-cm/none/gnu/start.c`, its own comment), so on bare metal static signal/
+  register storage holds whatever RAM held; D87's "zeroed at load" is false on that port until a
+  zeroing loop is written (D221 makes v2 load/init/reload/reset explicitly zero valid caller-owned
+  state before arming, but the port startup fix is still owed). (5) The simulator and the C core
+  share no scheduling code and no test compares them on scheduling; owed with `task.c`. (6) Every
+  multi-core ruling (D77, D78, D82, D99) is untestable until a multi-core target exists; D166
+  reserves the core-id field but accepts core 0 only; registered, not actionable.
 - **Owed from the 2026-12-15 rulings (D129-D170).** Host accessors (D131); the shim clock unit
   change (D134); the two execution shapes in `src/task.c` (D135); the 32-bit `abi_frozen` table
   (D136); the v2 type list (D137); the boot image storage (D138); the host's bus-copy order
@@ -1175,15 +1358,19 @@ Ruled but unbuilt, with the gap named:
   atomically swaps image/tables/preserve-state/image version epoch in one short seam critical
   section; commit boundary runs no pass (brief pause, not cycle-preserving), new image starts next
   tick, old image retained for explicit rollback/diagnosis, no mixed-version tasks/programs.
-  Preserve only signal array, same-power-cycle force marks/values, applicable control-block
-  fields and declared retained signal slots (versioned D176 struct/extension; new-layout slot/
-  type/width/LTIME pair match, unknown/mismatch/overlap/range rejected); reset all task/program
-  internals (pc/regs/flags/err/halted/breakpoints/pause/per-task counters/event pending, D111/
-  D194), no mid-pass migration; force overlay/readback follow new manifest (D130/D178/D189).
-  Pre-commit failure aborts old image/state intact; quiesce/join timeout -> D148/D179 stop-safe
-  path (no mixed state); post-commit fault follows D94 stop, no auto-rollback/ping-pong;
-  explicit rollback via prepare/commit or stop+reload through D191 auth/audit. Audit logs prepare/
-  commit/abort/rollback; core hooks/checker/declaration/tests owed.
+  D199's original preserve-declaration shape is superseded/extended by D204-D209/D212 below:
+  compatible layout/roles automatically preserve whole signal array/force/tick/boot token/
+  control fields, incompatible changes fall back to stop+full reload, commit requires the
+  D206 single-use prepared capability/fencing/durable write-ahead audit, D204 signed manifest
+  and D205 trial floor/rollback apply, D208 adds peak-RAM/epoch/resources, D212 fences boot
+  token/cause. Internals (pc/regs/flags/err/halted/breakpoints/pause/per-task counters/event
+  pending, D111/D194) reset; explicit rollback is a controlled switch preserving current
+  signals/force/tick, not snapshot rewind. Pre-commit failure aborts old state intact; quiesce/
+  join timeout -> D148/D179/D211 stop-safe path (no mixed state); post-commit fault follows D94
+  stop, no auto-rollback/ping-pong; hooks/checkers/tests owed.
+The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
+normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
+traceability ledger is authorized, and no code/header change lands without explicit approval.
 - **Ruling-to-implementation/test traceability (D226, 2026-12-16).**
   Single machine-readable ledger keyed by ruling ID: every `## Dnnn` entry in decisions maps
   to exactly one row/group keyed by stable ruling ID (sub-items only under that ID; no
@@ -1889,8 +2076,8 @@ Ruled but unbuilt, with the gap named:
   mixed state; recorded/audited); successful swap -> new image next tick, old pinned
   read-only, new-image fault D94 stop no auto rollback; explicit rollback (D205 trial window
   or authorized re-signed higher-security version) is another validated/fenced/audited
-  switch, not snapshot rewind: signals/force/tick/control fields/declared retained slots
-  keep current values, task/program internals/counters/event latches reset (D111/D194/
+  switch, not snapshot rewind: whole signal array values, force, tick and control fields
+  keep current values when layout/roles are compatible (D209), task/program internals/counters/event latches reset (D111/D194/
   D199), prior side effects remain; obeys D204/D205/D206/D148/D179; no auto rollback. Add
   public image/version epoch in D190 control block/D200 runtime exact layout, updated in
   the same short seam critical section as successful swap/rollback, readable/compared by

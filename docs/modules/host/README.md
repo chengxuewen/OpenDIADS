@@ -20,14 +20,17 @@
 | Each extension is its own crate under `crates/` | yes | roadmap §6 L5; full inventory: [`crates.md`](../crates.md) |
 | Extensions enter through the L3 capability table; no reverse dependency on L3 internals | yes | this module's boundary (T-2 spirit) |
 | Modbus on real hardware is the P1 proof; the rest are P3 | yes | roadmap §7 P1/P3 |
-| DAP debugging is a host L5 extension; the core exposes four primitives only (step, ctx read/write, pc-equality breakpoint, pause flag); debug info is compiler-emitted metadata | yes | R4, 2026-12-09 (D24 corollary) |
+| DAP debugging is a host L5 extension; v2 exposes public core debug APIs/snapshots and API-only mutation through the D191 gateway/durable audit (D219), not direct raw core writes; raw ctx offsets are authoritative only suspended/stopped; compiler emits debug metadata | yes, supersedes four primitives sketch | R4/D24 corollary, D198, D219 |
+| High-privilege host operations (force/clear, write, pause/resume/step/breakpoints, stop/restart, reload/warm update/boot switch, security/deployment config) go through the authenticated/authorized/replay-protected security gateway with synchronous durable append-only tamper-evident fail-closed privileged audit; diagnostic/telemetry logs are async/droppable and never audit evidence (D191/D206/D207) | yes, owed | D191, D206, D207 |
+| Host I/O duties: one tick-boundary coordinator/I/O order, bounded D213 snapshot publication, D214 force overlay, bus quiesce, stop/join/readback, D220 one-shot stop-readback status, D211 hardware supervisor early trigger, D212 protected boot token/reset cause reading, D225 host clock correlation/loss reporting; host reads task data via D131/D190 accessors, never parses image tables | yes, owed | D131, D148, D153, D174, D190, D210-D213, D220, D225 |
+| Host/L5 owns 61499 event routing/object tables via explicit adapter to D194 task-event latches; CNC/G-code motion service sits host/L5 hard-RT/pass-external; VM never synchronously calls host/native/network/slow-ring tables (D223) | yes, direction ruled; concrete 61499/CNC P3 specs owed | D25, D42, D43, D223 |
 | Distributed layer (61499, zenoh transport, cross-node clock sync) is deferred | F-3, F-6 | decisions D2 |
 
 ## What is missing, and what unlocks it
 
 | Gap | Blocking? | Unlocked by |
 |---|---|---|
-| The shape of the L3 capability table (what an extension actually binds to) | **yes, for every extension** | the `odi_vm_ctx` / capability decision in L3 (runtime README open question 1/3) |
+| The shape of the L3 capability table (what an extension actually binds to) | **yes, for every extension** | v2 capability surface is ruled as D171 exact-pair public headers/APIs (ctx/runtime/caps/control-block/debug/snapshot/readback), D192 caps, D219 debug API and D223 native-block registry; concrete header/binding slices owed after explicit approval |
 | Extension discovery: compile-time registration vs runtime loading | no | lean: compile-time; a ruling when the second extension lands |
 | Per-protocol design (modbus register mapping, hart burst, zenoh key space) | no | the extension's own crate; not an architecture blocker |
 | Agent's relationship to the runtime (control plane vs peer) | no | P3; the reference design calls it a supervisor |

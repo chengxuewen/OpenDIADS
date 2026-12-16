@@ -1,9 +1,11 @@
 # L3 — Source Layout
 
-> Status: design doc, partially out of date as history. Lists the files the RTE repo owns.
-> Written against the RTE Phase-1 task graph (T3–T8); §1, §5, §8 and §9 reflect D75-D90 and the
-> plant-and-steel work that landed after it. The submodule is wired and pinned (S-1 resolved
-> 2026-12-10).
+> Status: design doc; the file list below records the committed v1 surface and is partially
+> out of date as history. Written against the RTE Phase-1 task graph (T3–T8); §1, §5, §8 and
+> §9 reflect D75-D90 and later rulings through D226. The submodule is wired and pinned
+> (S-1 resolved 2026-12-10). §9 and the D-ruling notes at the end of §9 record the v2
+> implementation surface/contract directions that remain owed (no code/header changes in
+> rulings D143-D226); `docs/contracts/opendiads-bc-v2.md` is the v2 normative home.
 
 ## 1. Files
 
@@ -203,7 +205,7 @@ The build selects the shim at compile time; the core sources never see a platfor
 never include `opendiads_plat.h`. A new platform = a new shim directory + build config, never
 a core edit (the QP/C lesson).
 
-## 9. The task scheduler (D76-D170, D101 never minted) — ruled, not written
+## 9. The task scheduler (D76-D226, D101 never minted) — ruled, not written
 
 `src/task.c` does not exist yet. What it owns is settled: the OS-port seam of D143 supplies
 atomic word/barrier primitives plus a short critical section; a stop join has a bounded deadline
@@ -725,9 +727,27 @@ ports only report releases (D149). The independent re-review's later rulings add
 
 Landing in two steps (D79): the in-memory table first, the image format class second.
 
+### 9.1 v2 implementation surface owed (D143-D226; no code/header changed yet)
+
+| Surface | Owning rulings | Responsibility (owed) |
+|---|---|---|
+| `include/opendiads_sync.h` | D143, D173, D177, D215 | port-provided 32-bit atomics/RMW/CAS, release/acquire/full barriers, bounded short critical-section enter/exit; mandatory D173 field-access table; capability declarations and rejection rules |
+| `include/opendiads_bc.h` v2 | D157, D171, D176, D190, D198, D200, D202, D208, D218, D221 | exact-pair public structs (ctx/runtime/control block/caps/snapshot/task-state/stop-readback/status), canonical 32-bit error registry, typed APIs, zeroing lifecycle hooks, read-only ctx view; D222 compile-time/init representation checks/helpers |
+| `src/task.c` scheduler/coordinator | D76-D135, D143-D195, D203, D210, D213-D218, D221 | core scheduler + single tick-boundary coordinator/transaction, D213 snapshot pool/pins, D218 task_state/progress/STUCK, D194 pending consume, D195 counters/release API, D210 stop phases/join; port task switch seam |
+| `src/sched.c` / `src/vm.c` | D80/D132/D222/D223/D224 | fix v1 bound/pause/zeroing defects; D222 helper conversions; v2 typed opcodes/REAL/TIME/LTIME/standard FB/timer/counter/edge ops, bounded image-local non-recursive CALL/RET/frames; strict numeric faults/type rules |
+| `src/hal.c` / signal/force/snapshot accessors | D169, D178, D189, D213, D214, D217, D220 | D214 force observation overlays, D217 LTIME force pairs, D213 snapshot pool, D189 trusted safe/readback, D220 stop-readback capture; no hidden state/heap |
+| `src/ring.c` / `include/opendiads_ring.h` | D35, D141, D144, D156, D186, D207, D225 | shared ring under bounded seam section, 32-byte v2 self-describing record, append-only kind/domain/status/payload registry, timeline/epoch markers, loss/drop counters + snapshot/accessor APIs; D50/MCAP/DAP/FFI adapters; privileged audit stays host/gateway durable D191/D206/D207 |
+| host/port boundary `opendiads_host.h` + personas | D131, D148, D153, D170, D174, D179, D189, D191-D225 | host tick authority/I/O cycle/force overlay/quiesce/join/stop-readback, gateway auth/privileged ops/audit, D211 hardware safety supervisor contract, D212 protected boot token/reset cause, D204-D209 update orchestration, D219 debug API, D223 native registry/admission, D225 clock correlation/loss reporting, D226 traceability ledger/gate (host/tool side) |
+| bindings/FFI/Rust crates | D171, D198, D200, D219, D222, D226 | regenerate from D171 exact layout; safe typed API/ownership borrows; stop/debug/snapshot/ring v2/readback adapters; traceability ledger backing gate/CI; tests and sabotage negatives |
+
+These surfaces are ruled direction only; exact tables/opcodes/headers/bindings/validators/
+measurements/tests remain owed and are tracked by the D226 machine-readable ledger once
+authorized. D171 minimal settled-ABI alignment is the mandatory first slice.
+
 ## 10. What is NOT here
 
 - No protocol drivers (L5).
-- No event tier, no WCET (deferred).
+- No event tier in the core (host/L5 owns event tier; D194/D216/D223 define the adapter/
+  boundary). No WCET certification; D196/D203 measurement/RTA evidence is target-owned.
 - No MCU-specific fork: a port is a build configuration, never a source fork.
 - No retained variables across a power loss (D90, deferred with an unlock condition).

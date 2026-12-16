@@ -4,13 +4,19 @@
 > lives in the separate `OpenDIADS-RTE` repo, wired as a pinned submodule (S-1 resolved
 > 2026-12-10).
 
-## Our design docs (L3)
+## Design docs and ruling-sync overlays (L3)
 
 | File | What it covers |
 |---|---|
-| [`design-rationale.md`](design-rationale.md) | Why the runtime is split from the toolchain; the T-2 invariant |
-| [`machine-model.md`](machine-model.md) | Registers, `odi_vm_ctx`, address space, `odi_vm_step` |
-| [`source-layout.md`](source-layout.md) | The T3–T8 files the RTE repo will own |
+| [`design-rationale.md`](design-rationale.md) | Why the runtime is split from the toolchain; T-2/no-heap/ownership/v2 representation contract |
+| [`machine-model.md`](machine-model.md) | Registers, `odi_vm_ctx`/`odi_runtime`, address space, `odi_vm_step`, v2 types/errors/step rules |
+| [`source-layout.md`](source-layout.md) | The T3–T8 v1 files and the v2 implementation surface/source notes (D129-D226) |
+| [`observability-design.md`](observability-design.md) | Donor host observability reference + OpenDIADS ring/kind/timeline/loss/audit ruling overlay |
+| [`audit-logging-design.md`](audit-logging-design.md) | Donor audit persistence reference + D191/D206/D207/D225 two-channel overlay |
+| [`upgrade-strategy.md`](upgrade-strategy.md) | Donor upgrade reference + D199/D204-D209/D212 warm-update/security/rollback overlay |
+| [`ipc-security-design.md`](ipc-security-design.md) | Donor IPC security reference + D191/D204/D206/D207/D212 gateway/audit overlay |
+| [`hardware-requirements.md`](hardware-requirements.md) | Donor host hardware reference + D192/D196/D203/D204/D205/D211/D212 target/safety overlay |
+| [`panel-architecture-design.md`](panel-architecture-design.md) | Donor external panel reference + D191/D207/D212/D219/D221/D224/D225 overlay |
 
 ## Ported reference docs (8)
 
@@ -25,23 +31,28 @@
 | [`recipe-management-design.md`](recipe-management-design.md) | 40 | TOML recipe, signal mapping |
 | [`upgrade-strategy.md`](upgrade-strategy.md) | 282 | SemVer, hot-swap, brownout, rollback |
 
-All eight are full translations (brand normalised to OpenDIADS).
+All eight are full translations (brand normalised to OpenDIADS). The six runtime design docs listed above carry OpenDIADS ruling overlays synchronized to D129-D226; where donor text conflicts with a ruling, the D-rulings and v2 contract win.
 
-**Reference placement (D24/M4)**: the panel and observability docs are reference
-input for the simulator persona's P2 observation UI (never a separate engine — the
-simulator runs the same C89 core, D24). The audit/ipc/hardware/upgrade/alarm/recipe docs
-describe the reference design's Linux edge-management persona, not this repo's runtime core.
+**Reference placement (D24/M4, overlay D191/D207/D211/D212/D213/D216/D219/D225)**: the
+panel/observability/audit/ipc/hardware/upgrade/alarm/recipe docs describe host/L5 or Linux
+edge-management reference material, not the C89 runtime core (the simulator runs the same
+core, D24). OpenDIADS core observability uses the shared D144/D215 ring with D186/D225
+v2 records/kinds/timeline/loss APIs; privileged audit follows D191/D207 fail-closed durable
+channel; real outputs require the D211 independent hardware safety supervisor; boot token/
+reset cause use D212 protected storage; lifecycle/reset/update follow D204-D212/D221;
+debug follows D219. Ruling overlays at the top of those docs govern any donor conflict.
 
 ## Machine model (summary)
 
 | Item | Value |
 |---|---|
-| Registers | 16, `r0`..`r15`, each `i32` |
-| Register file | lives in `odi_vm_ctx`, never in file-scope mutable state |
-| Signals | host-owned in-process array; 8-bit index |
-| Program counter | instruction index, not byte offset |
-| Iteration | `odi_vm_step` executes one instruction; no recursion |
-| Startup | single-threaded first (D3); thread pool deferred to L4/L5. OS ports run one OS thread per IEC task and the OS preempts (D135) |
+| Registers | 16, `r0`..`r15`, each `i32`; pointer to caller-provided 16-entry block, never file-scope mutable state (T-2, D23, D200 D171 layout table) |
+| Context | v1 ctx header D157; v2 keeps header/fields, appends `odi_runtime *` link (control block/snapshot/per-task `odi_task_state`/epoch; D190/D200/D208/D218); read-only execution view, API-only mutation (D198); exact `(abi_version, struct_size)` pairs D176 |
+| Signals | host-owned in-process array; max 256 slots; v2 variable table types BOOL/INT/DINT/REAL/TIME (4-byte slot) + LTIME (two adjacent 4-byte slots/8-byte pair; D137/D161/D175/D181/D182); D213 immutable snapshot pool + pins; D214 force observation points; D215 seam/field table |
+| Program counter | u16 instruction index; code segment capped at 65535 instructions / 262140 bytes (D159) |
+| Iteration | `odi_vm_step` executes one instruction; v1 no recursion/tail call; v2 D223 allows bounded image-local non-recursive CALL/RET with caller-owned frames/depth, callee instructions counted in D80/D108/D121 bound, never synchronous host/native/network calls |
+| Startup / execution | v1 single-threaded first (D3); D135 OS port runs one OS thread per IEC task and OS preempts; D216 single tick-boundary coordinator with D174 host I/O order, D194 event pending transaction, D195 counters; D210/D211/D220 one stop path + D211 hardware supervisor + D220 stop-readback; D221 lifecycle matrix/core zeroing; D224 strict numeric faults/type boundaries |
+| Errors / timestamps | v2 errors are D202 canonical 32-bit codes with frozen one-byte `ctx->err` low-byte projection; core time is 64-bit controller tick only (D180), never wall clock (D133); REAL TIME/LTIME/typed conversions follow D183/D224/D222 |
 
 ## Rulings
 

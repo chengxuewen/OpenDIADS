@@ -2,7 +2,23 @@
 
 > Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
 
-> OpenDIADS ruling note (D191/D206/D207): the privileged-audit and async/fsync parts of this donor design are superseded for the OpenDIADS runtime by the two-channel rule: privileged audit is synchronous durable append-only tamper-evident fail-closed and never dropped; this file's generic diagnostic-logging ideas remain reference input only.
+> OpenDIADS ruling overlay (D191/D206/D207/D212/D225): the privileged-audit and async/fsync
+> parts of this donor design are superseded for the OpenDIADS runtime by the two-channel rule.
+> **Privileged audit (D191/D206/D207)** is a synchronous durable append-only tamper-evident
+> channel: every privileged operation (allowed or denied) produces its required audit record
+> (D206 warm-update commit uses durable write-ahead `commit-intent` before swap and
+> `commit-result` after swap) before it takes effect/completes; records are never overwritten/
+> dropped/truncated while unarchived; disk-full/fsync/retention failure blocks new privileged
+> operations and raises an explicit alarm; records carry principal/role/session/source,
+> action, target/before/after, host time + controller tick + timeline/epoch identity
+> (D180/D186/D212/D225), result/reason and no secrets; read-only access for authorized
+> auditors; storage/keys/tamper-evidence/anchoring/retention/backend are host/gateway-owned.
+> **Diagnostic/telemetry logs (D207/D225)** are the asynchronous RT-safe droppable channel:
+> batched fsync, sampling/rate limiting, buffered drops with explicit loss counters/alerts
+> are allowed here, but they can never serve as privileged-audit evidence. The donor
+> JSONL/SQLite/syslog/UI backend material below remains reference input for that diagnostic
+> channel or host management plane; any conflict is resolved by the D-rulings and
+> `docs/contracts/opendiads-bc-v2.md`. This design is not the privileged-audit implementation.
 
 
 > Generated: 2026-07-20
@@ -13,8 +29,8 @@
 
 ## Design Principles
 
-1. **Tamper-evident**: once an audit log is written, it cannot be modified or deleted afterwards — meets IEC 62443-3-3 SR 2.8
-2. **Never block the RT path**: log writes never enter the RT thread (SCHED_FIFO); they complete asynchronously
+1. **Tamper-evident**: once an audit log is written, it cannot be modified or deleted afterwards — meets IEC 62443-3-3 SR 2.8; for privileged audit this is D207 tamper-evident + fail-closed + never dropped, not donor retention cleanup
+2. **Do not block the RT path; split the channels (D207)**: privileged-audit durability is synchronous with the privileged gateway operation (the operation fails closed if the durable record cannot be committed), while only diagnostic/telemetry logging is asynchronous and droppable with loss counters
 3. **Gradual evolution**: Phase 1 is lightweight JSONL + hash chain, Phase 2 upgrades to SQLite WAL, without changing the AuditLog trait
 4. **Compatible with the existing architecture**: the `runtime-common::AuditLog` trait stays stable; the persistence implementation is a replaceable backend
 
@@ -160,7 +176,12 @@ struct SqliteStorage { /* Phase 2 */ }
 
 Rotation **does not create a new hash chain** — the chain runs from the first entry to the last, across file boundaries. The `.hash` file stores the last hash value; the new file loads the `.hash` file and continues extending the chain.
 
-### 3.3 Disk Space Guard
+### 3.3 Disk Space Guard (diagnostic telemetry only; D207 privileged audit is fail-closed)
+
+> D207 rule: this deletion/"do not block the Runtime" behavior applies only to the droppable
+diagnostic channel. Privileged-audit records are never deleted while unarchived without a
+declared retention/archive rule; disk-full/retention failure blocks new privileged operations
+and raises an explicit alarm.
 
 When `max_total_size` is reached:
 1. Delete the oldest compressed logs (even if younger than 90 days)
@@ -340,7 +361,10 @@ Every LockLevel change (D17) should be audited:
 
 ## 7. Performance Design
 
-### 7.1 Asynchronous Writes
+### 7.1 Asynchronous Writes (diagnostic telemetry only; superseded for privileged audit)
+
+> D207/D206 rule: privileged-audit writes are synchronous/durable with the gateway operation
+> and are never dropped; the asynchronous writer below is the diagnostic telemetry channel only.
 
 Audit log writes must be asynchronous and **never block an RT cycle**:
 
@@ -356,7 +380,7 @@ RT thread                  audit writer thread
     │  next cycle...            │  └─ update .hash file
 ```
 
-### 7.2 Ring Buffer
+### 7.2 Ring Buffer (diagnostic telemetry only; privileged audit never drops)
 
 Use `crossbeam::channel` or the `ringbuf` crate as the write buffer:
 
@@ -378,10 +402,10 @@ struct AsyncAuditWriter {
 **Capacity planning**:
 - Ring buffer capacity: 1024 events
 - In the worst case (10ms RT cycle + 100 events/cycle) the buffer is filled within 100ms
-- Policy when the buffer is full: drop the oldest events + write a `system.audit_buffer_overflow` alert — **losing audit logs is unacceptable; increase the buffer capacity**
+- Policy when the buffer is full (diagnostic telemetry only, D207): drop oldest events + increment explicit loss counters/write alert; for privileged audit this donor "drop oldest" policy is forbidden — privileged audit fails closed instead of dropping
 - Recommended configuration: buffer capacity = max_event_rate × max_io_latency_ms × 2
 
-### 7.3 Writer Thread fsync Policy
+### 7.3 Writer Thread fsync Policy (diagnostic telemetry only; privileged audit is durable per D207)
 
 | Policy | Latency | Reliability | Use case |
 |------|------|--------|---------|
@@ -389,11 +413,11 @@ struct AsyncAuditWriter {
 | Batched fsync (every 100ms) | ~0.01ms/entry | High | Ordinary configuration changes |
 | Batched fsync (every 1s) | ~0.001ms/entry | Medium | High-throughput Info level |
 
-Phase 1 defaults to **batched fsync (every 100ms)** — balancing reliability and performance. Critical-level events are fsynced immediately.
+For diagnostic telemetry the donor Phase 1 default (batched fsync every 100ms) is reference input; for privileged audit D207/D206 forbid batched-loss semantics: the required durable record must be committed before the privileged operation takes effect/completes (D206 warm-update commit uses `commit-intent` before swap and `commit-result` after swap; post-swap append failure enters stopped/safe state).
 
 ---
 
-## 8. Retention and Cleanup
+## 8. Retention and Cleanup (diagnostic telemetry; privileged audit follows declared D207 retention/archive rules)
 
 ### 8.1 Retention Policy
 
@@ -473,6 +497,12 @@ self.audit.log(AuditEvent {
 
 ### 9.3 Auditing the Audit Log
 
+> D207/D225 note: the durable privileged-audit channel records privileged audit operations
+> (allowed or denied) with host time + controller tick + timeline/epoch identity and no
+> secrets through the D191 gateway; diagnostic-channel drops/overflow are counted/alarmed on
+> the droppable channel and are never privileged-audit evidence. Timeline/epoch and clock
+> mapping follow D212/D225.
+
 Operations of the audit log system itself also need auditing (self-auditing):
 
 | Operation | Audit action |
@@ -503,7 +533,7 @@ Operations of the audit log system itself also need auditing (self-auditing):
 
 ---
 
-## 11. Design Decision Record
+## 11. Design Decision Record (donor reference for diagnostic telemetry; privileged audit superseded by D191/D206/D207)
 
 | Decision | Rationale |
 |------|------|

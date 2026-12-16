@@ -1,6 +1,17 @@
 # Compiler — L1 Toolchain
 
 > Status: reference ported. Source -> L2 bytecode; the producer of diagnostics.
+>
+> v2 ruling sync (D157-D226): output remains L2 bytecode only (L1 never executes); v2
+> normative direction lives in `docs/contracts/opendiads-bc-v2.md` (v1 frozen D201). D223
+> rules the v2 core standard FB/timer/counter/edge instance states/opcodes, bounded image-
+> local non-recursive CALL/RET and native-block ABI/static registry/host/L5 61499/CNC
+> layering; L1 compilers declare FB instances/state slots/typed variable tables and emit
+> type-correct typed operand sequences; loader validates tables/descriptors/typed operands
+> (D224); D222 requires supported C89 representation contract/helpers on the runtime side
+> and D171 exact ABI alignment governs bindings. Exact opcode/bytecode/compiler slices are
+> owed after explicit code approval; donor compiler-pipeline/HAL-IR docs below remain
+> reference designs, not local ruling surface.
 
 ## Documents
 

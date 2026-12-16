@@ -1,6 +1,21 @@
 # Panel Architecture Design (Contract Reference — former OpenDIADS AUDEDeck)
 
 > Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+>
+> OpenDIADS ruling overlay (D119/D191/D207/D212/D219/D221/D224/D225): this donor panel
+> contract is external/host/L5 reference input only (D119 froze studio/ld-editor references).
+> All panel privileged operations (force/clear, variable write, pause/resume/step/breakpoints,
+> stop/restart/reload/update) pass through the D191 security gateway with D207 synchronous
+> durable fail-closed privileged audit and never become direct raw core writes (D125 API-only).
+> Panel monitoring/values use the D219 debug model: running online views/snapshots carry
+> tick/generation/state/source/stale tags with D214 force-overlaid authoritative values;
+> authoritative consistent snapshots exist only through the public debug API when the task/
+> controller is PAUSED or STOPPED; raw frozen ctx/live offsets are used only suspended/
+> stopped; typed variable/force/safe/readback validation follows D224/d202. Diagnostic
+> timelines, epochs and loss counters follow D212/D225; panel/log/MCAP adapters preserve
+> seq gaps/timeline/loss and never claim privileged-audit evidence from diagnostic records.
+> D221 lifecycle resets/invalidation of debug/UI snapshots applies on reset/reload/warm
+> update/rollback.
 
 
 > ⛔ **D117 (2026-09-23)**: This document is a **contract-side** document. AUDEDeck and the Studio HMI designer have been removed from the repository; the Panel implementation is maintained by an **external project**, and this document serves as its implementation reference. The contract-side constraint on this repository is in `the donor's hmi-spec (not ported; donor-only reference)` (IPC 0x16/0x17/0x18 + Config Barrier + Role::Hmi).
@@ -561,7 +576,7 @@ The Transport layer is no longer exposed as an independent interface — each Si
 
 ---
 
-## 7. Integration with IPC Server
+## 7. Integration with IPC Server (donor reference; D191/D207/D219/D224/D225 overlay above governs)
 
 ### 7.1 Panel usage of existing IPC methods
 
@@ -690,7 +705,7 @@ impl IpcServer {
 - If the same signal changes multiple times within a cycle, only the final value is pushed
 - Per-connection max subscriptions 500 (prevents operator mistakenly subscribing to all signals)
 
-### 7.4 Permission matrix extension
+### 7.4 Permission matrix extension (donor reference; D191 gateway roles/audit overlay governs)
 
 | Operation | Runtime | Agent | HMI (new) | Debug |
 |------|:----------:|:----------:|:---:|:-----:|

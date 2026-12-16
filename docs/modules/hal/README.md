@@ -27,7 +27,14 @@
 | [`scan-barrier-design.md`](scan-barrier-design.md) | 191 | Double barrier, atomic output publish |
 | [`thread-scheduling-design.md`](thread-scheduling-design.md) | 467 | Four-system comparison + hybrid model |
 
-All nineteen are full translations (brand normalised to OpenDIADS).
+All nineteen are full translations (brand normalised to OpenDIADS). They are donor
+reference designs, not local ruling surface; post-D129 OpenDIADS rulings supersede their
+core-facing assumptions: v2 core types/extension table (D137/D161/D181/D183/D188/D224,
+not donor FlatBuffers HalValue), bounded sync seam/field-access table and short critical
+sections (D143/D173/D215), single tick-boundary coordinator and snapshot pool (D174/D213/
+D216), independent hardware safety supervisor and protected boot/reset storage (D211/D212),
+signature/manifest/anti-rollback (D167/D204/D205), and strict fail-fast numeric faults
+(D26/D94/D224).
 
 ## Placement under the D24 platform matrix (2026-12-09, ruling M2 = A)
 
@@ -38,7 +45,7 @@ D24 three layers (freestanding core / platform shim / host persona) each doc fam
 |---|---|---|---|
 | Primitives + amw | `hal-protocol-design.md`, `amw-middleware-design.md` | Signal semantics already live in the C89 core's signal array; RPC/discovery/factory are host-persona extensions | semantic split, not wholesale |
 | I/O mapping + drivers | `io-mapping-design.md` | host persona (L5 armor); the yaml shape is the edge-tier deploy-artifact precedent for the V5 binding (program stops at the 8-bit index) | drivers never enter the C89 core |
-| Scan/config barriers | `scan-barrier-design.md`, `config-barrier-design.md` | **candidate for the C89 core boundary** — the atomicity discipline multi-VM (D23) needs | deferred to contract v2 design (blocked on v2 shape) |
+| Scan/config barriers | `scan-barrier-design.md`, `config-barrier-design.md` | **candidate for the C89 core boundary** — the atomicity discipline multi-VM (D23) needs | superseded direction: D143/D173/D215 bounded sync seam/field table, D174/D216 tick-boundary coordinator, D213 snapshot pool; donor design remains referencee) |
 | RT memory + threads | `rt-memory-and-scheduling.md`, `thread-scheduling-design.md` | Linux persona configuration (mlockall, PREEMPT_RT, RMS) | outside the core; host config |
 | 14-type system + multilang | `iec-type-system-design.md`, `multi-language-strategy.md`, `protocol-spec-yaml.md` | contract v2 input (D19 typed bindings) | FlatBuffers encoding never enters the contract (M1) |
 | Comparison/porting/QoS/safety/error | `hal-comparison-analysis.md`, `porting-strategy-design.md`, `implementation-roadmap.md`, `latency-validation.md`, `functional-safety-design.md`, `error-model-design.md`, `industrial-qos-design.md` | pure reference (how the reference project did it) | read for ideas, adopt nothing wholesale |
@@ -52,8 +59,11 @@ D24 three layers (freestanding core / platform shim / host persona) each doc fam
 
 ## What we defer
 
-- 14-type `HalValue` system (Phase 1 is `i32` only; typed bindings enter contract v2, D19).
-- Full `amw` middleware, `HalQoS` triple, config barrier.
+- 14-type `HalValue` system (v1 is `i32` only; v2 core defines BOOL/INT/DINT/REAL/TIME/LTIME
+  slots and strict typed rules in D137/D161/D181/D183/D188/D224 — not the donor 14-type
+  FlatBuffers value system; FlatBuffers stays outside the contract per M1).
+- Full `amw` middleware, `HalQoS` triple, config barrier; D215's `opendiads_sync.h` seam and
+  D211 hardware safety supervisor are the OpenDIADS core/port contracts, not donor middleware.
 
 ## Dependencies
 

@@ -46,5 +46,13 @@ provenance pointers, never local rulings.
 
 ## Authority
 
-Architecture: [`../architecture.md`](../architecture.md).
-Bytecode authority: [`../contracts/opendiads-bc.md`](../contracts/opendiads-bc.md).
+Architecture: [`../architecture.md`](../architecture.md) (synchronized through D226).
+Bytecode authority: v1 frozen [`../contracts/opendiads-bc.md`](../contracts/opendiads-bc.md);
+v2 normative home [`../contracts/opendiads-bc-v2.md`](../contracts/opendiads-bc-v2.md) (D201).
+Local rulings live in `.agents/memorys/decisions.md`; v2 implementation is owed with D171
+alignment first. Runtime-focused design docs (`runtime/observability-design.md`,
+`audit-logging-design.md`, `upgrade-strategy.md`, `ipc-security-design.md`,
+`hardware-requirements.md`, `panel-architecture-design.md`, plus our own `machine-model.md`,
+`design-rationale.md`, `source-layout.md`) carry OpenDIADS ruling-sync notes/overlays so
+donor material is never mistaken for a local ruling surface. Reference docs under
+`docs/reference/` are frozen external evidence and are excluded from this synchronization.

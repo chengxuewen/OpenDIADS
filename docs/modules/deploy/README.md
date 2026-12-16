@@ -17,12 +17,16 @@
 | "One program. Simulator and steel." holds only if one VM runs both | risk noted | roadmap §8 |
 | L4b executes programs on the C89 VM; no 61499 management plane, no network, no hot update | yes | D17 (supersedes D6) |
 | Cross-target golden (x86 vs STM32) is Phase 2, needs hardware or Renode CI (D39) | R-5 | decisions D2 |
+| v2 deployment manifest is a separately signed artifact bound to exact image hash/version/epoch, verified through the D167 trust chain before applying declarations; unsigned only explicit non-production simulation (D204) | yes, owed | D204 |
+| v2 anti-rollback uses an independent monotonic security version/floor in protected storage advanced only after trial health confirmation; rollback only in trial window (D205) | yes, owed | D205 |
+| v2 warm update is host/L4a-orchestrated, layout/role-compatible only, with preallocated resources, image/version epoch, peak-RAM budget, D206 commit capability/fencing/write-ahead audit, automatic D209 preservation, incompatible fallback to stop+full reload (D199/D208/D209) | yes, owed | D199, D208, D209 |
+| Real-output ports require the independent D211 hardware safety supervisor, protected D212 boot token/epoch/reset cause, D192 measured RAM budget, and D196/D203 target measurement/RTA evidence | yes, owed | D192, D196, D203, D211, D212 |
 
 ## What is missing, and what unlocks it
 
 | Gap | Blocking? | Unlocked by |
 |---|---|---|
-| MCU memory budget per tier (VM + scheduler + HAL + N instance ctxs) | **yes, before MCU code lands** | a measured map on one real board, not an estimate |
+| MCU memory budget per tier (VM + scheduler + HAL + N instance ctxs + D213 snapshot pool + FB/native/call-stack state) | **yes, before MCU code lands** | each port's measured fixed+per-item D192 RAM budget table; platform/deployment check before load/deploy, not a ~1KB guess (D163/D192/D223) |
 | Packaging form for L4a (process layout, init system, config file shape) | no | a small ruling at P1 exit |
 | The reduced-form capability-degradation list and who maintains it | no | lean: generate from the L3 capability table, do not hand-write |
 | Smoke-test contract ("both tiers run hello, outputs match") | no | `deploy/smoke.sh` when P2 starts |

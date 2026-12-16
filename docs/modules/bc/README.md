@@ -1,15 +1,18 @@
 # L2 — Bytecode Contract
 
-> Status: spec written; implementation not started. The hub of the five-layer split.
+> Status: v1 spec written and frozen (D201); v2 normative direction in the v2 contract; v2
+> implementation not started. The hub of the five-layer split.
 
 ## The two artifact kinds
 
 | Kind | Home | Nature |
 |---|---|---|
-| **Normative spec** (the bytes) | [`docs/contracts/opendiads-bc.md`](../../contracts/opendiads-bc.md) | Frozen. Single source of authority. Gate greps here. |
-| **Design docs** (the why) | this directory | Informative. Explains and justifies; never restates normative values as a second copy. |
+| **Normative v1 spec** (the bytes) | [`docs/contracts/opendiads-bc.md`](../../contracts/opendiads-bc.md) | Frozen as v1-only (D201). Single source of authority for version 1; gate greps here. |
+| **Normative v2 contract** | [`docs/contracts/opendiads-bc-v2.md`](../../contracts/opendiads-bc-v2.md) | Sole v2 normative home (D201): ruling index D157-D226 + direction bodies D202-D226; earlier direction-body consolidation owed. |
+| **Design docs** (the why) | this directory | Informative (v1 encoding/golden walkthroughs below); never a second copy of normative values. |
 
-If the two ever disagree, the contract wins (T-1: never two hand-written copies).
+If a design doc and the contract disagree, the contract wins (T-1: never two hand-written
+copies). v2 rules are never appended to the frozen v1 contract.
 
 ## Design documents
 
@@ -34,7 +37,7 @@ signal reference (contract sections 3-6). No second copy is restated here (T-1).
 
 - No execution semantics (L3).
 - No optimization or profile data (L1 internals).
-- No compatibility beyond version 1: version 1 or reject.
+- Compatibility is versioned: v1 is frozen and served as v1-only; v2 is specified by the separate v2 contract; unsupported versions are rejected with explicit errors (D201).
 
 ## Dependencies
 

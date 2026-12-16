@@ -1,6 +1,28 @@
 # OpenDIADS Runtime Upgrade Strategy
 
 > Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+>
+> OpenDIADS ruling overlay (D191/D199/D204-D212/D221/D225): this donor upgrade/hot-swap
+> material is host/L5 reference input only and is superseded where it conflicts with the
+> v2 rulings. D199/D208/D209 replace in-place hot-swap with a whole-controller tick-boundary
+> prepare/commit/abort restricted to layout/role-compatible images; incompatible layouts
+> require stop+full reload; preallocated resources are reused; compatible updates
+> automatically preserve signal array/force/tick/boot-token/control fields while resetting
+> per-task/program/module internals and D213 pool generation; image/version epoch changes.
+> D204 makes the deployment manifest a separate signed artifact bound to the exact image
+> hash/version/epoch through the D167 trust chain; D205 adds an independent monotonic
+> security-version floor advanced only after persisted trial-window health confirmation
+> with rollback only to previous known-good in the trial window (old lower-security images
+> rejected unless re-signed higher); D206 requires a single-use prepared capability bound to
+> image/manifest/old image/epoch/boot token/session/nonce/expiry, commit-time revalidation/
+> fencing, gateway serialization, immutable/staged verification, and durable write-ahead
+> audit commit-intent before swap/commit-result after (post-swap audit failure => stopped/
+> safe state, no mixed image); D212 protected boot token/epoch/reset cause fences stale
+> capabilities/caches; D207 privileged audit is synchronous durable fail-closed and never
+> dropped (donor async batched audit here is diagnostic-only); D225 timeline/clock mapping
+> and loss counters apply to diagnostic telemetry. D94/D148/D179/D211 govern post-commit
+> fault/join-timeout/safety-supervisor paths; no automatic rollback/ping-pong after a
+> post-swap fault. Exact schemas/APIs/checkers/tests/port implementations remain owed.
 
 
 > Generated: 2026-07-15
@@ -126,7 +148,7 @@ The migration pipeline guarantees idempotency — the same version is not execut
 
 ---
 
-## 4. Runtime Hot-Swap
+## 4. Runtime Hot-Swap (donor reference; superseded by D199/D208/D209 overlay above)
 
 The controller is the Runtime's execution unit (funct_list + config context). hot-swap replaces the running Runtime without restarting the process.
 
@@ -190,7 +212,7 @@ Manual Agent `resume` command → reload from the last good checkpoint. Rollback
 
 ---
 
-## 6. Device Firmware OTA
+## 6. Device Firmware OTA (donor reference; D167/D204/D205/D211/D212 overlay above governs)
 
 The Runtime pushes firmware updates to HAL devices over StreamChannel, transferring in chunks to avoid blocking the RT cycle.
 
@@ -220,7 +242,7 @@ A/B Flash partitioning is supported (at least 2× firmware size), and the watchd
 
 ---
 
-## 7. Rollback Strategy
+## 7. Rollback Strategy (donor checkpoint snapshot reference; D205/D208/D209 controlled-switch rollback overlay governs)
 
 After every successful upgrade (hot-swap / OTA / config migration), the Runtime saves a snapshot under `runtime/checkpoints/`:
 
@@ -251,7 +273,7 @@ At most 3 checkpoints are retained (disk space control). No rollback across MAJO
 
 ---
 
-## 8. Upgrade Event Audit
+## 8. Upgrade Event Audit (donor diagnostic file reference; D191/D206/D207 durable audit overlay governs)
 
 All upgrade, rollback, and brownout events are written to `runtime/audit/upgrade-events.log`:
 

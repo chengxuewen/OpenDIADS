@@ -1,6 +1,21 @@
 # OpenDIADS Runtime Observability Design
 
 > Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+>
+> OpenDIADS runtime ruling overlay (D35/D50/D144/D156/D186/D207/D225): the C89 core
+> diagnostic ring is one shared ring serialized through the bounded `opendiads_sync.h`
+> short critical section (D144/D215), with a fixed 32-byte self-describing v2 record
+> (D186), overwrite-oldest/newest-window retention, append-only kind/domain/status/payload
+> registry with reserved partitions, explicit timeline/epoch marker records plus host-side
+> controller-tick-to-monotonic/wall-clock mapping metadata (core never reads wall clock),
+> and layered loss/drop accounting (ring overwrite/truncation, per-reader seq gap, pre-ring
+> source/queue/coalescing/snapshot-pool and export-adapter drops) with D176 snapshot/accessor
+> APIs (D225). The diagnostic/telemetry channel is asynchronous RT-safe and droppable with
+> explicit loss counters/alerts and can never serve as privileged-audit evidence; privileged
+> audit is the separate synchronous durable append-only tamper-evident fail-closed channel
+> of D191/D206/D207 with host time + controller tick + timeline identity. The donor health/
+> metrics/alerting/UI material in this file remains host/L5 reference input only; where it
+> disagrees with the D-rulings, the rulings and `docs/contracts/opendiads-bc-v2.md` win.
 
 
 > Generated: 2026-07-15
@@ -535,25 +550,36 @@ impl<T: Copy, const N: usize> RingBuffer<T, N> {
 }
 ```
 
-**C89 translation (D35, 2026-12-10)**: in the RTE core this ring is a fixed-size array of
-fixed-size records + wrap index + write count -- no locks, no atomics (C89), no heap on the
-RT path; single-writer structure discipline replaces the atomics. Every record's first field
-is a monotonically increasing sequence number; readers live host-side (Rust L5) and
-snapshot into preallocated buffers, discarding records whose sequence jumps or is
-discontinuous (tear-discard, the LTTng rule). The writer is O(1) unconditionally and never
-blocks on a reader.
-**Acceptance criterion (D35, command lands with the S-1 ring implementation)**: two ring
-snapshots taken back-to-back MUST show the write count monotonically non-decreasing; a
-torn record (sequence jump) MUST be discarded by the reader -- both assertable in one
-RTE-side unit test once the ring exists.
+**C89 translation (D35, amended D144/D156/D186/D225)**: the donor Rust single-writer
+sketch above is superseded for the RTE core. The core ring is one shared controller ring
+written by the scheduler, host bus-fault path and task threads; every write and snapshot
+takes the bounded port short critical section through `opendiads_sync.h` (D144/D215), so
+there are no locks/heap on the RT path and writes are O(1)/nonblocking. Each record is the
+fixed 32-byte self-describing v2 record (seq/tick u64, task_id u16, kind/error_domain/
+status/version/record_size, payload_a/b; D186) stored little-endian with 4-byte alignment;
+retention is overwrite-oldest and snapshots return the chronological newest window with
+written/overwritten/truncated/window-seq metadata and reader-owned seq-gap loss accounting.
+D225 fixes the append-only kind/domain/status/payload registry with reserved ownership
+partitions, timeline/epoch marker records plus snapshot clock-mapping metadata (controller
+tick at snapshot + host monotonic sample + optional calibrated wall clock with source/skew/
+NTP-jump/uncalibrated flags), and layered pre-ring/export drop counters/APIs. Unknown
+version/size is rejected/adapted; unknown kinds pass through/ignore by layer and are never
+reinterpreted. Readers live host-side (Rust L5) and snapshot into preallocated buffers.
+**Acceptance criterion (D35/D144/D186/D225)**: two ring snapshots taken back-to-back MUST
+show written monotonically non-decreasing; overwrite/truncation/per-reader-gap formulas
+MUST match D186; a torn/sequence-jump record MUST be discarded by the reader; unknown
+version/size rejected; D215 concurrent multi-writer/snapshot tests and D225 kind/timeline/
+clock-mapping/loss tests are owed with the ring v2 implementation.
 
-**Drain face (V14, 2026-12-10)**: the ring drains host-side (Rust L5 tooling); v1's drain
-is the minimal one — a ring snapshot to text/JSON with a symbol sidecar. The container
-format (MCAP interop vs ULog-style self-describing stream) is ruled later, when a consumer
-exists (P2 panel/Foxglove need). The five-profile reference set (`docs/reference/`:
-ulog, rtedbg, trice, mcap, blackbox) is the ammunition for that ruling; their common
-discipline is already law here: raw records + ID + timestamp on the target, all
-formatting/compression/rendering on the host. The core gains nothing over the D35 ring.
+**Drain face (V14, updated by D50/D186/D225)**: the ring drains host-side (Rust L5 tooling);
+the own format is the source of truth (D50), with a symbol sidecar and host-side export to
+MCAP/CSV/text. Exporters dispatch on record `(version, record_size)`, map the v2 32-byte
+fields/kind tables to MCAP schemas/channels, preserve sequence gaps, loss counters and
+timeline/epoch identity, record the host clock-mapping method (D225), and report their own
+drops to diagnostic counters/status; diagnostic exports are never privileged-audit
+evidence (D207). Raw records + ID + timestamp discipline stays; all formatting/compression/
+rendering is host-side; the core gains nothing over the ring beyond the D225 record kinds/
+timeline markers/loss counters.
 
 **Transport and mapping (V34, 2026-12-10)**: each tier rides its own pipe -- the MCU
 tier reuses the D34 GDB-stub serial channel (framed record stream; realtime carries the
@@ -600,17 +626,22 @@ dumps post-mortem; desktop = full realtime.
 - `docs/modules/runtime/upgrade-strategy.md` — versioning strategy for metrics and alert rules
 - `docs/modules/hal/thread-scheduling-design.md` — RT thread scheduling and cycle measurement
 
-## The `.odiag` dump format (D50 layer 1, landed P2-5)
+## The `.odiag` dump format (D50 layer 1, landed P2-5; v2 export per D186/D225)
 
-The binary form of a ring dump, implemented in `crates/opendiads-diag/src/odiag.rs`.
+The binary host dump implemented in `crates/opendiads-diag/src/odiag.rs`. The landed ODG1
+form is the v1 16-byte ring adapter:
 
 ```text
 header:  magic "ODG1" (4) | record_count (u32 LE) | reserved (u32, must be 0)
 record:  seq (u32 LE) | kind (u8) | pad (u8) | pad (u16) | a (u32) | b (u32)
 ```
 
-A record is 16 bytes, matching the C struct's shape, so a dump is close to a memcpy of the
-ring -- which is the point of owning the format rather than adopting one.
+A v1 record is 16 bytes matching the old C record shape; v2 ring records are the D186
+32-byte self-describing layout (LE/4-byte aligned, per-record version=2/record_size=32)
+and exports must dispatch by version/size, preserve seq/tick/gaps, timeline/epoch and
+loss metadata (D186/D225), never reinterpret unknown fields. D225 timeline/clock-mapping
+and loss-counter APIs plus v2 `.odiag`/MCAP mapping tests are owed; the donor text below
+describes the v1 ODG1 round-trip/streaming properties.
 
 Three properties the format exists to provide:
 

@@ -1,6 +1,27 @@
 # OpenDIADS Runtime Hardware Requirements
 
 > Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+>
+> OpenDIADS ruling overlay (D100/D128/D167/D170/D192/D196/D203/D204/D205/D211/D212): this
+> donor Linux-host hardware/PREEMPT_RT material is host/L5 reference input, not a target
+> fitness or safety-certification claim. D24's platform matrix separates freestanding C89
+> core + port shim + host persona; D192 requires each port to publish a measured fixed+per-
+> item RAM budget table and platform/deployment checks before load/deploy; D196/D203 require
+> declared target profiles and on-target worst-case measurement plus mandatory fixed-priority
+> response-time analysis with 20% margin (`R_i * 1.20 <= T_i`) for every task, not Linux host
+> throughput numbers (D128/D170); D223 native blocks require declared/measured bounds for
+> hard-RT admission. Real hardware boots only a D167 signed container verified by the
+> port/bootloader with hardware root of trust, dual-slot/A-B fallback and stopped-safe
+> failure; D204 signed deployment manifest binds to exact image identity; D205 independent
+> monotonic security floor lives in protected storage and advances only after trial health
+> confirmation; D212 boot token/epoch and reset cause live in reset-surviving protected
+> hardware/trusted-element storage. D211 requires every real-output port (bare metal or OS)
+> to have an independent clock/power-domain hardware safety supervisor (external watchdog/
+> SBC/safe output stage/safety relay) driving declared safe outputs on heartbeat/host/OS/
+> CPU/clock/power/native-block loss, declaring safe states/max time bound/refresh/self-test,
+> refusing real outputs if missing/failed, persisting causes across reset and requiring
+> explicit recovery; the host D148/D179 hook is only an early/idempotent trigger. None of
+> this is safety certification (D100/D211).
 
 
 > Generated: 2026-07-15
@@ -171,7 +192,7 @@ vm.max_map_count = 1048576
 
 ---
 
-## 4. Certified Profile (Production Deployment)
+## 4. Certified Profile (Production Deployment — donor Linux host reference; not an OpenDIADS target fitness/safety certification claim)
 
 ### 4.1 Whole-Machine Specifications
 

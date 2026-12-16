@@ -1,7 +1,9 @@
 # L2 — Design Rationale
 
 > Status: design rationale. Explains why the bytecode contract exists; it does not restate
-> the normative bytes. The bytes live in [`../../contracts/opendiads-bc.md`](../../contracts/opendiads-bc.md).
+> the normative bytes. v1 bytes live in [`../../contracts/opendiads-bc.md`](../../contracts/opendiads-bc.md)
+> (frozen, D201); v2 normative direction lives in
+> [`../../contracts/opendiads-bc-v2.md`](../../contracts/opendiads-bc-v2.md).
 
 ## 1. Why a bytecode contract at all
 
@@ -32,8 +34,9 @@ halves — not the reference projects' lines.
 ## 3. Single source of authority
 
 The contract is the only place that states the normative values: header layout, opcode
-numbers, instruction encoding, loader rules. The design docs here explain and justify
-those values; they never restate them as a second copy.
+numbers, instruction encoding, loader rules. v1 values stay frozen in the v1 contract; v2
+values live only in the separate v2 contract (D201), never appended to v1. The design docs
+here explain and justify those values; they never restate them as a second copy.
 
 If a design doc and the contract disagree, the contract wins. This is rule T-1: never two
 hand-written copies of the same bytes. A copy that drifts is a bug that compiles fine.

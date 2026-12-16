@@ -1,6 +1,23 @@
 # OpenDIADS Runtime IPC Security Design
 
 > Provenance: reference-port from the donor corpus (see `PROVENANCE.md`); donor design, not an OpenDIADS ruling surface.
+>
+> OpenDIADS ruling overlay (D191/D204/D206/D207/D212): this donor IPC-security design is
+> host/gateway reference input, not the OpenDIADS security ruling surface. D191 requires all
+> privileged operations (force/clear, variable write, pause/resume/step/breakpoints, stop/
+> restart, reload, D165/D199/D206/D208 warm update, D167 boot update/slot switch, security/
+> deployment configuration changes) to pass through an authenticated/authorized/replay- and
+> freshness-protected host/transport gateway with least-privilege roles, secure channel/
+> integrity, default-deny exposure, explicit local-trust/non-production simulation mode, and
+> fail-closed behavior; the core stays crypto-free/security-agnostic. D207 splits privileged
+> audit (synchronous durable append-only tamper-evident fail-closed, never dropped, allowed
+> and denied operations, host time + controller tick + timeline identity, no secrets) from
+> asynchronous droppable diagnostic/telemetry logs (loss counters/alerts, never privileged
+> audit evidence). D204 signed deployment manifest and D205 anti-rollback floor bind to the
+> D167 hardware-root boot chain; D206 warm-update commit capability/fencing/serialization/
+> durable write-ahead audit; D212 protected boot token/epoch/reset cause fences stale
+> sessions/caches/capabilities. Exact role matrix/token/transport configs and implementations
+> remain host/L5 work pending explicit code authorization.
 
 
 > Generated: 2026-07-15
@@ -280,7 +297,7 @@ fn verify_peer_cert(cert: &x509::Certificate) -> Result<()> {
 
 ---
 
-## 5. ConfigCommand authorization model
+## 5. ConfigCommand authorization model (donor reference; D191 gateway/replay/roles overlay above governs)
 
 Every configuration command sent over RPC (`loadComponent`, `configureComponent`, `linkPin`, etc.) must pass an authorization check. The authorization model is based on RBAC (Role-Based Access Control); the permission matrix is:
 
@@ -351,7 +368,7 @@ fn check_domain(cmd: &ConfigCommand, node_domain: &str) -> Result<()> {
 
 ---
 
-## 6. Audit event model
+## 6. Audit event model (donor reference; D191/D206/D207/D225 channel split/durability overlay above governs)
 
 Every security-sensitive operation (authentication success/failure, authorization denial, configuration change, session revocation) must record an audit event. The audit log cannot be modified and cannot be deleted.
 

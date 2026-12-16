@@ -32,7 +32,11 @@ Family projects live under `3rdparty/` as manually-wired submodules.
 
 Early product: the C89 runtime core runs one program on x86 and on a Cortex-M3 under Renode, and
 the Rust toolchain has a working ST-to-bytecode path with a simulator and a DAP debugger
-(eight crates). The task scheduler is ruled (D76-D128) and not yet written. See
+(eight crates). v1 contract/ABI are frozen; the task scheduler and the v2 runtime rules are
+ruled and not yet written (D76-D226; third independent review closed, docs only, D171 minimal
+ABI alignment is the first implementation slice). Three committed v1 code defects remain open
+(D80 bound, pause clearing, register block zeroing). Architecture and design docs are
+synchronized to the rulings; see `docs/architecture.md`, `docs/contracts/opendiads-bc-v2.md` and
 `.agents/memorys/status.md` (loaded every turn) for the present state.
 
 ## Getting started

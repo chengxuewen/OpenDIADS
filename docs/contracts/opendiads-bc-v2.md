@@ -1,10 +1,9 @@
 # The OpenDIADS bytecode contract v2
 
-> Status: **normative home established (D201); normative content consolidation owed.**
+> Status: **normative home established (D201); direction bodies D202-D226 recorded; D157-D201 direction bodies consolidation owed.**
 > This file is the sole authoritative home for the complete version-2 byte-level and
-> runtime contract (D157-D200 plus later third-review rulings). It is intentionally a
-> scaffold now: no v2 values are invented here, and unsettled fields are never guessed
-> (D171).
+> runtime contract (D157-D226). It is intentionally a scaffold now: no v2 values are invented
+> here, and unsettled fields are never guessed (D171).
 >
 > Version map (D201): image/runtime version 1 uses the frozen v1 contract
 > [`opendiads-bc.md`](opendiads-bc.md); version 2 uses this file. A v3 opens another
@@ -25,8 +24,96 @@
 > - control block, accessors, force, counters, events, tick, stop/join hooks;
 > - bus manifest slot/direction table, heartbeat/stale rules, safe values and readback;
 > - ring v2 record/descriptor, seqlock payload protocols, error-code identifiers and zones;
-> - warm update, state-preserve declarations, version epoch, boot/security boundaries;
-> - host/port duties and test/acceptance evidence required by this contract.
+> - warm update, automatic preservation/layout/roles, version epoch, boot/security boundaries;
+> - host/port duties and test/acceptance evidence required by this contract;
+> - standard function blocks, bounded CALL/RET, native-block ABI/registry/admission,
+>   61499/CNC host/L5 layering (D223);
+> - numeric fault policy, type-safety boundaries and C89 representation helpers (D222/D224);
+> - diagnostic observability kinds, timeline/clock mapping and loss APIs (D225);
+> - ruling-to-implementation/test traceability ledger and gate (D226).
+>
+> ## Ruling index (D157-D226)
+>
+> This index identifies every v2 ruling; the direction bodies for D202-D226 are written
+> below, while D157-D201 section bodies remain to be consolidated from the accepted
+> decisions/architecture notes without inventing unsettled values (D171 alignment first).
+> Section-body references are given where present; `decisions.md D<n>` plus the matching
+> architecture direction note remain normative until these bodies are consolidated.
+>
+> | Ruling | Subject | Contract location |
+> |---|---|---|
+> | D157 | ABI struct_size/abi_version header on exported structs | direction recorded; body consolidation owed |
+> | D158 | categorized v2 load/error-code zones | direction recorded; body consolidation owed |
+> | D159 | 65535-instruction code-segment cap | direction recorded; body consolidation owed |
+> | D160 | read-only constant table and LOADK instruction | direction recorded; body consolidation owed |
+> | D161 | v2 scalar types incl. LTIME two-slot nanoseconds | direction recorded; body consolidation owed |
+> | D162 | IEEE 754 binary32 REAL and typed conversions | direction recorded; body consolidation owed |
+> | D163 | per-port capacities and RAM budget table | direction recorded; body consolidation owed |
+> | D164 | extensible partitioned type/extension mechanism | direction recorded; body consolidation owed |
+> | D165 | v2 reserves host-orchestrated warm-update hooks | direction recorded; body consolidation owed |
+> | D166 | v2 task-table core-id multi-core reservation | direction recorded; body consolidation owed |
+> | D167 | signed boot container, anti-rollback, dual-slot fallback | direction recorded; body consolidation owed |
+> | D168 | force cleared on power cycle, same-cycle reload keeps | direction recorded; body consolidation owed |
+> | D169 | manifest safe values and output readback slots | direction recorded; body consolidation owed |
+> | D170 | on-target worst-case measurement as D104 evidence | direction recorded; body consolidation owed |
+> | D171 | minimal settled-ABI alignment-first implementation order | direction recorded; body consolidation owed |
+> | D172 | OS-port equal-priority peer time slicing; strict distinct levels | direction recorded; body consolidation owed |
+> | D173 | dedicated opendiads_sync.h seam and field-access table | direction recorded; body consolidation owed |
+> | D174 | host I/O cycle at tick boundary; per-task snapshots | direction recorded; body consolidation owed |
+> | D175 | pure C89 two-word 64-bit types and helpers | direction recorded; body consolidation owed |
+> | D176 | exact ABI version/size compatibility table | direction recorded; body consolidation owed |
+> | D177 | packed atomic control words plus short critical sections | direction recorded; body consolidation owed |
+> | D178 | core SIG force filter and dropped-write count | direction recorded; body consolidation owed |
+> | D179 | join-timeout stop branch; no host fill/final write | direction recorded; body consolidation owed |
+> | D180 | 64-bit controller tick in control block and read protocol | direction recorded; body consolidation owed |
+> | D181 | unsigned TIME (u32 ms) and LTIME (u64 ns) semantics | direction recorded; body consolidation owed |
+> | D182 | LTIME two-slot shared pair access and safe pairs | direction recorded; body consolidation owed |
+> | D183 | fixed IEEE binary32 REAL/soft-float reference | direction recorded; body consolidation owed |
+> | D184 | whole-image FNV-1a checksum and constant-table layout | direction recorded; body consolidation owed |
+> | D185 | completed 32-bit odd/even seqlock protocol | direction recorded; body consolidation owed |
+> | D186 | ring v2 32-byte self-describing record and loss accounting | direction recorded; body consolidation owed |
+> | D187 | complete one-byte error-code identifiers/zone mapping | direction recorded; body consolidation owed |
+> | D188 | strict TLV extension section and vendor registry | direction recorded; body consolidation owed |
+> | D189 | trusted-manifest-only safe values and readback timing | direction recorded; body consolidation owed |
+> | D190 | public control-block layout and accessor/mutator API | direction recorded; body consolidation owed |
+> | D191 | high-privilege gateway, authentication, roles and audit boundary | direction recorded; body consolidation owed |
+> | D192 | public runtime caps and measured RAM budget | direction recorded; body consolidation owed |
+> | D193 | central bus/device manifest and slot/direction table | direction recorded; body consolidation owed |
+> | D194 | event pending latch, coalescing and boundary consumption | direction recorded; body consolidation owed |
+> | D195 | u32 saturating per-task counters and release-report API | direction recorded; body consolidation owed |
+> | D196 | WCET acceptance profile, repetitions and 20% margin | direction recorded; body consolidation owed |
+> | D197 | every reset clears force; reset cause and boot token | direction recorded; body consolidation owed |
+> | D198 | read-only ctx view, API-only mutation and caller ownership | direction recorded; body consolidation owed |
+> | D199 | whole-controller tick-boundary warm update prepare/commit/abort | direction recorded; body consolidation owed |
+> | D200 | ctx appends odi_runtime link; explicit legacy v1 boundary | preamble/version map |
+> | D201 | v1 frozen; v2 contract sole normative home and version map | preamble/version map |
+> | D202 | canonical 32-bit v2 errors with low-byte ctx->err projection | section below |
+> | D203 | mandatory fixed-priority response-time acceptance | section below |
+> | D204 | separately signed deployment manifest bound to image identity | section below |
+> | D205 | independent security-version floor and trial-window rollback | section below |
+> | D206 | single-use prepared commit capability, fencing and durable audit | section below |
+> | D207 | synchronous durable privileged audit vs droppable diagnostics | section below |
+> | D208 | compatible-layout warm update, resources, epoch and rollback | section below |
+> | D209 | automatic warm-update preservation and manifest slot roles | section below |
+> | D210 | OS-port stop phases and atomic cause arbitration | section below |
+> | D211 | independent hardware safety supervisor for real outputs | section below |
+> | D212 | protected boot token/epoch and reset-cause fencing | section below |
+> | D213 | bounded input-snapshot pool, pins and loss policy | section below |
+> | D214 | force observation points and raw-live non-authority | section below |
+> | D215 | bounded-blocking sync seam, memory model and field table | section below |
+> | D216 | single tick-boundary coordinator and boundary transaction | section below |
+> | D217 | LTIME force pair storage and atomic pair operations | section below |
+> | D218 | caller/host-owned task-state array and authoritative STUCK | section below |
+> | D219 | debug views, PAUSED/STOPPED snapshots and API-only mutation | section below |
+> | D220 | one-shot stop-readback status capture after final write | section below |
+> | D221 | authoritative lifecycle state-transition matrix and core zeroing | section below |
+> | D222 | C89 two's-complement no-trap representation contract and helpers | section below |
+> | D223 | standard FBs, bounded CALL/RET, native ABI/registry, 61499/CNC layers | section below |
+> | D224 | strict fail-fast numeric faults and type-safety boundaries | section below |
+> | D225 | diagnostic kinds, timeline/host-clock mapping and loss APIs | section below |
+> | D226 | ruling-to-implementation/test traceability ledger and gate | section below |
+>
+
 >
 > ## Error model direction (D202, normative direction; bit layout/registry owed)
 >

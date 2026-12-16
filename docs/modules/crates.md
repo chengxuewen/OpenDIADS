@@ -1,9 +1,11 @@
 # Crate Map — the Rust workspace inventory (L1→L5)
 
-> Status: design doc. The map exists before the code: `crates/` is not started (P1).
-> This is the table the first week of product code copies into `Cargo.toml`; every crate
-> name here is frozen at creation time (a crate that has not landed yet may still adjust
-> its name in a minted note, never by silent drift).
+> Status: design doc. The crate map exists before code; current landed subsets and gate
+> state are recorded in `.agents/memorys/status.md` and the phase plans (P1 crates through
+> P1-9a have landed). Every crate name here is frozen at creation time (a crate that has
+> not landed yet may still adjust its name in a minted note, never by silent drift).
+> v2 core/contract additions (D157-D226) are ruled direction and remain implementation
+> owed behind explicit approval; D171 minimal ABI alignment is the first slice.
 > Layer roles: see `docs/architecture.md` (five-layer map). This file is the inventory.
 
 ## 1. The full crate map
