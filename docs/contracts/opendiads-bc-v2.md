@@ -874,3 +874,61 @@
 >   native ABI/registry/version/signature/state/thread-FPU/error/admission/WCET tests; 61499
 >   host adapter/extension deferral boundary; CNC service boundary/P3 unlock spec; compiler/
 >   bindings/toolchain/D192/D221/D208/D209/D219 docs/tests owed.
+>
+> ## Numeric fault policy and type-safety boundaries (D224, normative direction; tables/validators/tests owed)
+>
+> - Numeric faults remain strict fail-fast: integer division by zero latches
+>   ODI_BC_ERR_DIV_ZERO (0xA1) and follows D94/D119 controller stop; REAL->INT/DINT
+>   conversion of NaN, +/-Inf or out-of-range latches ODI_BC_ERR_REAL_RANGE (0xA5) and
+>   follows D94/D119 controller stop; no silent saturation, clamping, zero-substitution or
+>   truncation-to-sentinel. Integer ADD/SUB/MUL wrap modulo 2^32 two's complement and
+>   INT_MIN/-1 wraps to INT_MIN per D26/D222; REAL arithmetic/div-by-zero, NaN/Inf/sNaN/
+>   compare/rounding/canonical qNaN 0x7FC00000/conversions follow D183 IEEE binary32
+>   (REAL div-by-zero yields IEEE +/-Inf/NaN, no DIV_ZERO fault); TIME u32 ms/LTIME u64 ns
+>   two-slot pair wrap D181/D217; structural/memory/task/bound/stop/native safety faults
+>   follow D94/D119/D148/D179/D211; programs check range/NaN/compare before conversion to
+>   avoid stopping the controller (D105 visible IEC behavior, no conformance claim).
+> - Type/bit-pattern/conversion contract: exact per-type valid values/conversions/display
+>   rules for v2 variable/native/FB/debug/manifest surfaces: BOOL canonical 0/1 with
+>   non-0/1 handling fixed per operation (typed conversions/logical/standard-FB/force/safe/
+>   readback/debug APIs reject or canonicalize per table; untyped raw SIG does not silently
+>   reinterpret as BOOL without a defined rule); INT/DINT any two's-complement bit pattern
+>   in declared width; TIME any unsigned 32-bit value; LTIME complete 8-byte lo/hi pair
+>   only (half-pair rejected D182/D217); REAL any binary32 bit pattern incl NaN/Inf/sNaN
+>   (copies/load/store/constant preserve bits; arithmetic canonicalizes NaN per D183; no
+>   trap/exception flags); extension types validated by extension descriptors D188; safe
+>   values/readback/force targets loader/API validate type/width/LTIME-pair/range/role per
+>   D189/D182/D214/D217; typed conversion opcodes round nearest-even/range-check per D183;
+>   exact integer/REAL/BOOL/TIME/LTIME conversion table and D202 error IDs fixed in v2
+>   contract.
+> - Type-safety layers/trust boundary: compiler/L1 emits type-correct v2 typed opcode
+>   sequences/type references (no runtime type tags D137); loader validates variable table
+>   names/types/slot widths/LTIME pair layout, constant table type descriptors, extension
+>   type references D188, standard-FB/native block interface/instance-state declarations
+>   D223, safe/readback/force-target type rules, signal-slot caps/overlap, and all loadable
+>   typed-opcode operands referencing typed descriptors/widths; VM remains untagged and raw
+>   SIG/register operations trust the loaded image/compiler for type correctness (memory
+>   safety/bounds still enforced; malformed images that pass loader but mix raw bits cannot
+>   be fully detected by untagged VM). Production real-hardware/security-gateway deployments
+>   rely on D167/D204 signed/verified images and trusted toolchain; unsigned/manual/debug-
+>   modified images are allowed only in explicit non-production simulation mode
+>   (D167/D191/D204/D100); raw scripts/FFI must use typed APIs. Debug/force/safe/readback/
+>   API surfaces (D189/D214/D219/D190/D218) are typed boundaries: validate target variable
+>   type/value/pair/range/BOOL/NaN rules, reject illegal values with D202 errors, never
+>   silently coerce; register/pc writes via D219 paused/stopped API are raw-bit except where
+>   a typed variable rule applies; D219 debug snapshots/display interpret values by variable
+>   type; D223 native/FB inputs/outputs use the same type contract.
+> - Error/audit/measurement: every numeric/type fault or rejected typed access produces its
+>   D202 canonical identifier/cause/task/program/tick; controller stop records fault through
+>   D119/D210/D220/D207/D186 as applicable; denied/illegal debug/force/write requests audited
+>   per D207/D191; D196/D203 case matrix/measurement includes loader/typed-access/bounds
+>   check overhead; D221 lifecycle matrix includes error-latch/typed-state reset/preserve;
+>   future recoverable/saturating numeric policies or explicit safe-conversion error-handling
+>   opcodes require separate rulings/APIs and never change default semantics retroactively.
+> - Owed: complete per-type tables and opcode/error IDs; loader typed-table/descriptor/
+>   typed-opcode/FB-native/safe-readback-force validation; typed debug/force/write/read/safe/
+>   readback API validation and D219/D214 integration; unsigned non-production mode/trust-
+>   boundary docs; tests for DIV0/REAL_RANGE faults/stop/audit, integer wrap/INT_MIN/-1,
+>   REAL NaN/Inf/sNaN/rounding/div-zero, BOOL noncanonical, TIME/LTIME pairs, extension
+>   types, malformed/manual image untagged limitations, force/safe/readback/debug illegal
+>   value rejection, signed/unsigned mode, D196/D203 overhead.
