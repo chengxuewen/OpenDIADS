@@ -5806,3 +5806,62 @@ live-web docs-as-code practice and selected the single-source generated/validate
 **Long-term account**: one status source with checked projections scales as rulings and plans accumulate and makes the 8,000-byte resident digest honest; keeping parallel hand-maintained summaries repeats stale-state fixes every review round.
 
 **Impact**: no code or script change today. Added this D227 ruling and synchronized status/digest/architecture notes; the doc-currency gate, generator/validator, schema choice, docs index, and stale-state cleanup remain owed with explicit approval. This D227 entry is also tracked by the D226 ledger once authorized.
+## D228: Licensing keeps Apache-2.0 in the main repository and MIT in OpenDIADS-RTE/vendored C89, with complete attribution, combined SPDX expression, NOTICE and fail-closed license gates (2026-12-17)
+
+**Status**: accepted (user-adjudicated one by one, adjudication 2 of 25 of the fourth independent review queue: A).
+
+**Context**: The main repository is Apache-2.0 (`LICENSE:1-5`, `Cargo.toml:24`) while the
+`OpenDIADS-RTE` submodule is MIT (`3rdparty/OpenDIADS-RTE/LICENSE:1-4`; its `README.md:23-26`
+promises MIT including commercial firmware). The Rust crate `opendiads-rte-sys` vendors MIT C89
+files under `crates/opendiads-rte-sys/c89/` with only a VENDORED banner, no MIT license text or
+copyright notice, declares `license.workspace = true` (Apache-2.0), and its README states only
+Apache-2.0; `NOTICE:1-67` omits OpenDIADS-RTE/MIT; `scripts/gate-license.sh:20-52` checks only
+four root files and never looks at vendored/package contents; `scripts/gate-deps.sh:39-47` skips
+without cargo-deny and runs no advisories; `scripts/gate-provenance.sh:23-25` skips when the donor
+tree is absent. MIT-licensed superpowers skill ports and Apache-2.0 donor translations add
+attribution obligations. The fourth independent review compared official Apache/OSI/SPDX practice
+and selected the dual-license-with-complete-compliance option over relicensing.
+
+**Ruling**:
+1. **License policy**: the main repository remains Apache-2.0; `OpenDIADS-RTE` and its vendored C89
+   copy remain MIT; no relicense occurs. Third-party components retain their original licenses and
+   attribution (MIT superpowers skills, Apache-2.0 donor corpus, any other third-party notices);
+   GPL-adjacent reference analyses remain analysis-only with no copied code or substantial text.
+   The overall project documents that it is a mixed-license distribution, not Apache-2.0-only.
+2. **Per-package attribution and combined expression**: the vendored C89 directory and every
+   distributed crate/source archive that contains it carry the MIT LICENSE text with the original
+   copyright notice and attribution; crate README and package metadata state the combined
+   licensing accurately instead of Apache-2.0 alone, using the legal-confirmed SPDX expression
+   where simultaneous compliance applies (for example `Apache-2.0 AND MIT` rather than `OR` for
+   parts that must satisfy both). The root README/NOTICE explain the mixed licensing and point to
+   the per-component license files.
+3. **NOTICE and compliance artifacts**: `NOTICE` records OpenDIADS-RTE/MIT, the superpowers MIT
+   license text/attribution, donor/Apache provenance boundaries, and all required third-party
+   notices; release artifacts, crates, and SBOM/source-package checks carry the required license
+   files and notices. Public release requires the license gates green for actual package contents
+   plus maintainer/legal confirmation; no distributed artifact may omit required notices.
+4. **Fail-closed license/dependency/provenance gates**: extend `gate-license.sh` (and
+   `gate-deps.sh`/`gate-provenance.sh` as applicable) to check vendored/crate/package contents,
+   MIT text/attribution presence, NOTICE completeness, crate license metadata/combined SPDX
+   expression, and required third-party texts; missing tools/inputs are not counted as pass.
+   Add C0 negative fixtures (missing MIT text, wrong metadata, missing NOTICE entry, missing
+   tool) observed red, and wire the gates into `scripts/check.sh` and CI.
+5. **Owed with explicit code/script/doc approval**: MIT license/notice files in the vendored tree
+   and crates; README/NOTICE/crate metadata updates; exact SPDX expression and legal-text
+   confirmation; license/deps/provenance gate changes with `check.sh`/CI wiring; release/package/
+   SBOM content checks; negative fixtures; donor/skill attribution ledger cleanup. D228 is included
+   in the D226 traceability-ledger backfill once authorized.
+
+**Sources**:
+- Repo anchors: `LICENSE:1-5`, `Cargo.toml:24`, `crates/opendiads-rte-sys/Cargo.toml:5`,
+  `crates/opendiads-rte-sys/c89/VENDORED`, `crates/opendiads-rte-sys/README.md:5-6`,
+  `crates/opendiads-rte/README.md:5-6`, `3rdparty/OpenDIADS-RTE/LICENSE:1-4`,
+  `3rdparty/OpenDIADS-RTE/README.md:23-26`, `NOTICE:1-67`, `scripts/batch/vendor-c89.sh:35-58`,
+  `scripts/gate-license.sh:20-52`, `scripts/gate-deps.sh:39-47`, `scripts/gate-provenance.sh:23-25`.
+- Live-web, checked 2026-12-17 (full pages opened): Apache License FAQ (`https://www.apache.org/foundation/license-faq.html`) notes third-party license texts may be in LICENSE/NOTICE or separate and original license identification/notices are retained; OSI MIT License (`https://opensource.org/license/mit`) requires the copyright and permission notice in all copies or substantial portions; SPDX Specification 3.0.1 (`https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/`) defines `AND` for simultaneously complying with multiple licenses; community practical guide "License Matters" (`https://mdelapenya.xyz/posts/2025-06-09-license-matters/`, 2025-06-09) keeps root Apache LICENSE, places MIT LICENSE verbatim under third-party directory, records NOTICE attribution/modification notes, and explains mixed licensing in README.
+
+**Community baseline**: mixed permissive open-source projects keep each component's original license and notice, ship the required license texts with the artifact, use SPDX `AND` when both licenses must be satisfied, and cite third-party provenance in NOTICE/README.
+
+**Long-term account**: keeping Apache-2.0 for the main repository and MIT for RTE/vendored C89 preserves the RTE ecosystem promise and avoids relicense consent/history splits; complete attribution and fail-closed gates make downstream commercial and enterprise review repeatable.
+
+**Impact**: no code, script, or license/notice file change today. Added this D228 ruling and synchronized status/digest/architecture notes; the license files, metadata/README/NOTICE updates, gate changes, and negative fixtures remain owed with explicit approval. Final SPDX/legal text wording still requires legal confirmation; this ruling is not legal advice.

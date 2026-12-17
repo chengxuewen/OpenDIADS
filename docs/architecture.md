@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D227).
+under Open (D129-D228).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,16 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Dual licensing and release compliance (D228, 2026-12-17).**
+  Main repository stays Apache-2.0; OpenDIADS-RTE and its vendored C89 copy stay MIT; no
+  relicense. Vendored/crate/release artifacts carry MIT license text and attribution;
+  package metadata/README use the legal-confirmed combined SPDX expression where both
+  licenses apply (e.g. `Apache-2.0 AND MIT`); NOTICE covers RTE/MIT, MIT skill ports, and
+  donor/Apache provenance; license/deps/provenance gates become fail-closed over actual
+  vendored/package contents with C0 negative fixtures. Files, metadata, NOTICE, release/
+  SBOM checks, gate changes and stale attribution cleanup remain owed with explicit
+  approval; legal wording needs legal confirmation. D228 is tracked by the D226 ledger once
+  authorized.
 - **Present-state single status source and documentation-currency gate (D227, 2026-12-17).**
   One machine-readable source owns present-state facts (phase/landed/unbuilt/deferred items,
   plan status, active plan, verification/gate results, derived counts); README/roadmap/plans
