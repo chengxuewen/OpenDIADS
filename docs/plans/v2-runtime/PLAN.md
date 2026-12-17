@@ -89,12 +89,12 @@ integration (R10).
 | Plan ID | `v2-runtime` |
 | Created | 2026-12-17 (D251 plan-of-record creation) |
 | Plan revision | 2026-12-17 rev 5: integrates scheduling adjudications D254-D257, N0/M0 contract-text freeze, updated affected slices/DAG/tests, N0-N7/M0-M6 slice mapping, tier matrix/risk/deferred register and Appendix A scheduling adjudication record; based on 5-role expert panel (Appendix A) and post-panel adjudications D252-D257 |
-| Plan status | drafted rev 5 and expert-panel reviewed; N0/M0 scheduling contract text frozen in `docs/contracts/opendiads-bc-v2.md` and `docs/contracts/deployment-config-v1.md`; Batch 0 foundations E0-3 strict gate/CI, E0-2 traceability ledger/view and E0-6 contract-sync gate + Phase 1 v2 sections plus Batch 1 E0-10 D242 runtime-limits contract/shared fixtures landed 2026-12-17 (task cards in section 13; strict local `ok=40 skip=0 fail=0`, `gate-selftest` 68 checks, traceability 16 C0 checks, contract-sync 25 C0 checks); E0-7/P1-3 gates, later slice task cards and execution approvals remain owed |
-| Current phase | Phase 0 started: E0-2/E0-3/E0-6 landed (Batch 0) and E0-10 landed (Batch 1 first slice); E0-7/P1-3 and remaining enablers/v1 fixes/ABI/walking skeleton remain owed |
-| Active slice | E0-10 implemented (task card below); E0-7 and P1-3 are the next recommended Batch 1 items, not yet authorized |
+| Plan status | drafted rev 5 and expert-panel reviewed; N0/M0 scheduling contract text frozen in `docs/contracts/opendiads-bc-v2.md` and `docs/contracts/deployment-config-v1.md`; Batch 0 foundations E0-3 strict gate/CI, E0-2 traceability ledger/view and E0-6 contract-sync gate + Phase 1 v2 sections plus Batch 1 E0-10 D242 runtime-limits contract/shared fixtures and E0-7 threat model/verification baseline landed 2026-12-17 (task cards in section 13; strict local `ok=41 skip=0 fail=0`, `gate-selftest` 68 checks, traceability 16 C0 checks, contract-sync 25 C0 checks, verification-baseline 17 C0 checks + hermetic 11 probes); P1-3 gate, later slice task cards and execution approvals remain owed |
+| Current phase | Phase 0 started: E0-2/E0-3/E0-6 landed (Batch 0) and E0-10/E0-7 landed (Batch 1); P1-3 and remaining enablers/v1 fixes/ABI/walking skeleton remain owed |
+| Active slice | E0-7 implemented (task card below); P1-3 is the next recommended Batch 1 item, not yet authorized |
 | Plan owner | repository maintainer; human backup currently unavailable and disclosed in section 2 (D252: mandatory named human backup/key-custody deputy and dual-control approval/recovery before D2-5 production keys and R1-6 publication); AI/role reviewers are review triggers, not accountable backup owners |
 | Spec baseline | D1-D257; fourth independent review 25/25 queue closed; post-plan adjudications D252-D257 adopted (D252/D253 production-key/release rules; D254/D255/D256/D257 scheduling profile model/multi-VM 4a-4b/native-block admission/schema owner) |
-| Baseline gates | pre-E0-3 local snapshot `ok=36 skip=1 fail=0` (37 legs, 2026-12-14, not D235 strict compliance; `skip deps` was counted as `ok deps` and `commit-shape` was skip-locally). Post-Batch 0 strict gate: `bash scripts/check.sh --strict` -> `mode=strict ok=40 skip=0 optional_skip=0 fail=0` (2026-12-17); CI mirror uses pinned pixi sha256 + pinned action SHAs and uploads `gate-artifacts/`; `gate-selftest` 68 C0 checks; `gate-traceability` 16 C0 checks; `gate-contract-sync` 25 C0 checks |
+| Baseline gates | pre-E0-3 local snapshot `ok=36 skip=1 fail=0` (37 legs, 2026-12-14, not D235 strict compliance; `skip deps` was counted as `ok deps` and `commit-shape` was skip-locally). Post-Batch 0 strict gate: `bash scripts/check.sh --strict` -> `mode=strict ok=40 skip=0 optional_skip=0 fail=0` (2026-12-17); CI mirror uses pinned pixi sha256 + pinned action SHAs and uploads `gate-artifacts/`; `gate-selftest` 68 C0 checks; `gate-traceability` 16 C0 checks; `gate-contract-sync` 25 C0 checks; `gate-verification-baseline` 17 C0 checks + hermetic 11 probes |
 | D230 ledger | implemented (E0-2): versioned JSON ledger + slice rows (`D230:<slice-id>`), validator/gate, generated view `docs/traceability.md`; slice rows required for acceptance |
 | Expert panel review | 5 independent fresh-context roles completed; findings/dispositions in Appendix A, plus post-panel adjudications D252-D257 and scheduling adjudication closure D254-D257 |
 
@@ -1102,6 +1102,40 @@ No product code, header, binding or vendored file is changed.
 **NFR declaration:** no runtime/target NFR change; documents ~10 KiB and fixture corpus ~20 KiB, checker/gate sub-second; no product code/header/binding/vendor changes; D238 threat model (E0-7) will record the input trust boundaries defined here. **Threat-model update:** canonical path confinement, untrusted-input classification and fail-closed limits are now normative in `runtime-limits-v1.md`; threat-model link lands in E0-7.
 
 **Rollback:** revert `docs/contracts/runtime-limits-v1.md`, `tests/fixtures/input-limits/*`, the contract-sync checker/gate validation additions and fixture cases, ledger/slice-row/doc updates; no runtime/data impact; previous 15-check contract-sync state returns.
+
+### Task E0-7.1: D238 threat model, D247 verification baseline and hermetic/nightly tooling
+
+**Status:** implemented 2026-12-17 (Batch 1 second slice after E0-10). D230 slice row is
+`slice:E0-7`; D238 is marked implemented in the ledger; D247 remains `ruled-not-built`
+because product fuzz/property targets, sanitizer/static/Miri/32-bit CI jobs and G3-3 heavy
+campaigns remain owed. No product code, header, binding or vendored file is changed.
+
+**Files:**
+- Create: `docs/security/threat-model.md` (D238 v1: assets A1-A9; trust boundaries B1-B9; attacker capabilities AC-1..6 + assumptions AS-1..5; 26 STRIDE + ICS/OT threat rows mapping controls/rulings/gaps/residual risk/owner/disposition; lifecycle triggers; certification posture)
+- Create: `docs/plans/v2-runtime/VERIFICATION.md` (D247: pinned tool/version matrix; T0-T5 exact commands/flags/skip-fail/sabotage proof; hermetic runner contract; deterministic/fault-injection harness; measured C coverage baseline 70.65% 195/276 + ratchet policy; fuzz/property conventions; TSan/helgrind decision; nightly/T4 skeleton; tool checksum/signature rules)
+- Create: `scripts/run-hermetic.sh`, `scripts/hermetic-selftest.sh` (unique sandbox HOME/TMPDIR/XDG, fixed clock env, strace network-syscall detection, timeout -k 5, cleanup trap; 11 C0 probes: isolation/clock/cleanup normal+panic+timeout/network leak red)
+- Create: `scripts/run-nightly-heavy.sh`, `.github/workflows/nightly.yml` (T4 job skeleton: pinned pixi provisioning; missing/mismatched pinned tools fail visibly; --check-tools predicate; G3-3 owns full campaigns)
+- Create: `scripts/verification-baseline-check.py`, `scripts/gate-verification-baseline.sh`, `tests/gates/fixtures/verification-baseline/{cases.json,README.md}` (17 negative/positive C0 checks)
+- Modify: `scripts/tool-matrix.env` (VERIFY_*_VERSION pins for cargo-llvm-cov/cargo-fuzz/cargo-mutants/cppcheck/clang-tidy/strace)
+- Modify: `scripts/check.sh` (register `verification-baseline` leg), `scripts/gate-selftest.sh` (census includes `verification-baseline`)
+- Modify: `scripts/gate-contract-sync.sh` (required files include runtime-limits contract/fixtures)
+- Modify: `docs/traceability/ledger.json`, `docs/traceability.md` (regenerated), `docs/plans/v2-runtime/PLAN.md`, `.agents/memorys/status.md`, `docs/README.md`, `docs/architecture.md`, `README.md`, `docs/plans/README.md`, `docs/plans/product-roadmap/PLAN.md`, `docs/plans/sim-plant-steel/PLAN.md`
+
+**Interfaces:**
+- Consumes: D238/D242/D247/D235/D246/D229 rulings; E0-3 gate protocol/tool-matrix; E0-6 contract-sync; E0-10 runtime-limits contract; `.agents/memorys/decisions.md` D IDs.
+- Produces: threat model review artifact + STRIDE/ICS-OT catalogue; verification baseline/tool matrix; `bash scripts/run-hermetic.sh -- <cmd>`; `bash scripts/run-nightly-heavy.sh --check-tools`; `python3 scripts/verification-baseline-check.py [--self-test]`; `bash scripts/gate-verification-baseline.sh` leg; nightly workflow skeleton.
+
+- [x] Step 1: Write D238 threat model with all required assets/boundaries/capabilities/STRIDE+ICS-OT catalogue rows, D-ruling mapping, gaps/residual/owner/disposition, lifecycle triggers and certification posture; link from docs index/architecture.
+- [x] Step 2: Write D247 VERIFICATION baseline with exact T0-T5 commands/flags, pinned tool versions, skip/fail behavior, measured C coverage baseline (`gcov` 8/8 tests, 70.65% = 195/276 lines; vm 73.63% / sched 50.00% / hal 0.00% / ring 95.65%), ratchet policy, hermetic/determinism/fuzz/TSan/nightly contracts.
+- [x] Step 3: Implement hermetic runner/self-test and observe negative probes red (HOME/TMPDIR leak, network syscall, dirty cleanup) then green (11 probes); implement nightly skeleton/tool pins and verify missing tools fail visibly (rc=1).
+- [x] Step 4: Implement verification-baseline checker/gate + 16 C0 mutation fixtures (17 checks), wire `verification-baseline` leg into check.sh/selftest census; verify `bash scripts/gate-verification-baseline.sh` green and `bash scripts/check.sh --strict` -> strict ok=41.
+- [x] Step 5: Update ledger (D238 implemented, slice:E0-7 implemented, D247 docs pointer), regenerate traceability view, update task card/status/docs, commit with E0-7/D238/D247 IDs; leave unrelated concurrent worktree changes untouched.
+
+**Tier mapping (T0-T5):** T0 yes (new gate leg + i18n/doc-recon/traceability/strict gate); T1 yes (`python3 -m py_compile`, shell syntax, hermetic self-test, baseline validation); T2 yes (tool-matrix pins and threat model D-ruling resolution); T3 yes (hermetic runner/self-test negative probes, coverage baseline measured); T4 yes (nightly/T4 job skeleton with visible fail when tools unprovisioned; G3-3 executes campaigns); T5 NA (E0-7 is not a release/publication slice; R1-5/R1-6 separate approval).
+
+**NFR declaration:** non-production (D246 profile/evidence owed; unlock G3-1/G3-2); no runtime behavior or target NFR change; adds docs/scripts/workflow only, gate/self-tests sub-second plus ~1s timeout probe; no secrets/hardcoded hosts/ports; no product code/header/binding/vendor changes. **Threat-model update:** authoring this threat model is the D238 update; B1-B9 boundaries and TM-001..TM-026 record existing controls/gaps; E0-10 canonical path/limits policy linked.
+
+**Rollback:** revert `docs/security/threat-model.md`, `docs/plans/v2-runtime/VERIFICATION.md`, hermetic/nightly scripts, `verification-baseline` checker/gate/fixtures, tool-matrix additions, check.sh/selftest wiring, ledger/doc updates; existing 40-leg strict gate baseline returns; no runtime/data impact.
 
 ## Appendix A: Expert Panel Review Record
 

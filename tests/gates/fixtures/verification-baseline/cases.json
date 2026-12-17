@@ -1,0 +1,116 @@
+{
+  "cases": [
+    {
+      "name": "verification-missing-heading",
+      "file": "verification",
+      "find": "## 8. TSan/helgrind decision",
+      "replace": "## 8. Thread sanitizer decision",
+      "expect": "verification missing heading: ## 8. TSan/helgrind decision"
+    },
+    {
+      "name": "verification-missing-asan-anchor",
+      "file": "verification",
+      "find": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -O1 -g",
+      "replace": "-fsanitize=address",
+      "expect": "verification missing anchor: -fsanitize=address,undefined"
+    },
+    {
+      "name": "verification-coverage-baseline-changed",
+      "file": "verification",
+      "find": "70.65% (195/276",
+      "replace": "70.00% (195/276",
+      "expect": "verification missing anchor: 70.65% (195/276"
+    },
+    {
+      "name": "verification-placeholder-token",
+      "file": "verification",
+      "find": "Rollback: revert",
+      "replace": "TODO Rollback: revert",
+      "expect": "forbidden placeholder token"
+    },
+    {
+      "name": "threat-missing-heading",
+      "file": "threat_model",
+      "find": "## 2. Assets",
+      "replace": "## 2. Things",
+      "expect": "threat-model missing heading: ## 2. Assets"
+    },
+    {
+      "name": "threat-missing-asset",
+      "file": "threat_model",
+      "find": "Program/image integrity",
+      "replace": "Program bytes",
+      "expect": "threat-model missing asset anchor: program/image integrity"
+    },
+    {
+      "name": "threat-missing-capability",
+      "file": "threat_model",
+      "find": "| AC-1 | Local unprivileged user |",
+      "replace": "| AC-1 | Operator |",
+      "expect": "threat-model missing attacker capability anchor: local unprivileged user"
+    },
+    {
+      "name": "threat-unknown-ruling",
+      "file": "threat_model",
+      "find": "D167/D204/D257 signed manifest/trust chain",
+      "replace": "D999/D204/D257 signed manifest/trust chain",
+      "expect": "threat-model cites unknown ruling D999"
+    },
+    {
+      "name": "threat-missing-category",
+      "file": "threat_model",
+      "find": "| TM-001 | Tampering / Elevation of privilege |",
+      "replace": "| TM-001 | Other |",
+      "expect": "threat-model TM-001 missing STRIDE/ICS-OT category"
+    },
+    {
+      "name": "threat-missing-lifecycle-trigger",
+      "file": "threat_model",
+      "find": "architecture or trust-boundary change, or a new/changed data flow crossing B1-B9",
+      "replace": "architecture change",
+      "expect": "threat-model missing lifecycle trigger anchor: architecture or trust-boundary change"
+    },
+    {
+      "name": "hermetic-runner-missing-trap",
+      "file": "hermetic_runner",
+      "find": "trap 'cleanup' EXIT",
+      "replace": ":",
+      "expect": "hermetic runner missing safety anchor: trap 'cleanup' EXIT"
+    },
+    {
+      "name": "nightly-workflow-missing-schedule",
+      "file": "nightly_workflow",
+      "find": "on:\n  schedule:",
+      "replace": "on:\n  push:",
+      "expect": "nightly workflow missing anchor: schedule:"
+    },
+    {
+      "name": "nightly-script-missing-fail",
+      "file": "nightly_script",
+      "find": "FAIL nightly-heavy: missing required tool",
+      "replace": "skip nightly-heavy: missing required tool",
+      "expect": "nightly script missing anchor: FAIL nightly-heavy"
+    },
+    {
+      "name": "tool-matrix-bad-pixi-sha",
+      "file": "tool_matrix",
+      "find": "PIXI_SHA256=afe2e5ff0e23de0557d2fae1b08ec1f3445c79dc28abecf88b272d1f04c3a8bf",
+      "replace": "PIXI_SHA256=deadbeef",
+      "expect": "tool-matrix missing PIXI_SHA256"
+    },
+    {
+      "name": "docs-readme-missing-threat-link",
+      "file": "docs_readme",
+      "find": "[`security/threat-model.md`](security/threat-model.md)",
+      "replace": "[`security/gone.md`](security/gone.md)",
+      "expect": "docs index missing threat-model link"
+    },
+    {
+      "name": "architecture-missing-verification-link",
+      "file": "architecture",
+      "find": "[`plans/v2-runtime/VERIFICATION.md`](plans/v2-runtime/VERIFICATION.md)",
+      "replace": "[`plans/v2-runtime/GONE.md`](plans/v2-runtime/GONE.md)",
+      "expect": "architecture doc map missing VERIFICATION link"
+    }
+  ]
+}

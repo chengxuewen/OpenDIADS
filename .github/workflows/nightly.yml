@@ -1,0 +1,45 @@
+# OpenDIADS nightly/T4 heavy-tier workflow skeleton (E0-7/D247).
+# Scheduled/manual job that provisions pinned pixi and runs the heavy-tier entrypoint.
+# A missing heavy-tier tool fails visibly (no skip-as-ok); G3-3 owns full campaign evidence.
+name: Nightly heavy
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  nightly-heavy:
+    runs-on: ubuntu-latest
+    env:
+      CI: "1"
+      OPENDIADS_TOOLCHAIN: native
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: provision pinned pixi (sha256 verified)
+        run: bash scripts/provision-ci-pixi.sh
+
+      - name: install pinned environments from pixi.lock
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.pixi/bin:$PATH"
+          pixi install --frozen -e default
+          pixi install --frozen -e ffi-spike
+
+      - name: run nightly heavy tier (fails visibly when tools unprovisioned)
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.pixi/bin:$PATH"
+          pixi run -e default -- bash scripts/run-nightly-heavy.sh
+
+      - name: upload nightly artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nightly-evidence
+          path: nightly-evidence/
+          if-no-files-found: warn

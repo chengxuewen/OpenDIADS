@@ -6,8 +6,8 @@
 
 | Entity | Total | Status counts |
 |---|---|---|
-| Rulings | 256 | deferred=9, implemented=44, ruled-not-built=200, superseded=3 |
-| Slices | 70 | implemented=4, ruled-not-built=66 |
+| Rulings | 256 | deferred=9, implemented=45, ruled-not-built=199, superseded=3 |
+| Slices | 70 | implemented=5, ruled-not-built=65 |
 | Defects | 3 | open=3 |
 
 ## Deferred rulings
@@ -272,7 +272,7 @@
 | D235 | implemented | governance-delivery | scripts/check.sh, scripts/lib/gate-protocol.sh, scripts/lib/gate-runner.sh, scripts/gate-selftest.sh, scripts/tool-matrix.env, scripts/provision-ci-pixi.sh, .github/workflows/ci.yml, pixi.toml | 68 negative/positive checks :: scripts/gate-selftest.sh :: bash scripts/check.sh --strict | strict local gate green; gate-selftest 68 checks; CI pins/artifacts configured | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md, .agents/memorys/status.md | - |
 | D236 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
 | D237 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
-| D238 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
+| D238 | implemented | governance-delivery | docs/security/threat-model.md, scripts/verification-baseline-check.py, scripts/gate-verification-baseline.sh | verification-baseline gate + C0 mutations + hermetic self-test :: scripts/gate-verification-baseline.sh :: bash scripts/gate-verification-baseline.sh | threat model v1 A1-A9/B1-B9/AC-1..6/TM-001..026; verification-baseline self-test 17 checks; hermetic 11 probes; strict gate ok=41 | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md, docs/security/threat-model.md, docs/plans/v2-runtime/VERIFICATION.md | - |
 | D239 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
 | D240 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
 | D241 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
@@ -281,7 +281,7 @@
 | D244 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
 | D245 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
 | D246 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
-| D247 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
+| D247 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md, docs/plans/v2-runtime/VERIFICATION.md, docs/security/threat-model.md | - |
 | D248 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
 | D249 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
 | D250 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
@@ -303,7 +303,7 @@
 | slice:E0-4 | ruled-not-built | M | R-G,R-E | - | D236, D235 | - | - | - | docs/plans/v2-runtime/PLAN.md | Revert generator/target config/hook/generated files together; no runtime impact | - |
 | slice:E0-5 | ruled-not-built | M | R-C,R-G,R-E | slice:E0-6 | D237, D229, D235 | - | - | - | docs/plans/v2-runtime/PLAN.md | Revert manifest/gate/procedure/harness docs; restore gitlink pin if tested; row back to owed | - |
 | slice:E0-6 | implemented | M | R-C,R-G,R-E | - | D229, D171, D251, D192, D193, D186, D202, D225 | scripts/contract-sync-check.py, scripts/gate-contract-sync.sh, docs/contracts/opendiads-bc-v2.md, tests/gates/fixtures/contract-sync | contract-sync gate + C0 fixtures :: scripts/gate-contract-sync.sh :: bash scripts/gate-contract-sync.sh | contract-sync gate green; 25 C0 fixture checks; phase-1 v2 sections + extension rule; strict gate includes contract-sync leg | docs/plans/v2-runtime/PLAN.md, docs/contracts/opendiads-bc-v2.md | Revert gate/section additions; header not modified until P1-1; row back to owed | - |
-| slice:E0-7 | ruled-not-built | M | R-S,R-G,R-T,R-E | slice:E0-3 | D238, D242, D247, D235, D246 | - | - | - | docs/plans/v2-runtime/PLAN.md | Revert docs/job/tool config; keep existing gate baseline; row back to owed | - |
+| slice:E0-7 | implemented | M | R-S,R-G,R-T,R-E | slice:E0-3 | D238, D242, D247, D235, D246 | docs/security/threat-model.md, docs/plans/v2-runtime/VERIFICATION.md, scripts/run-hermetic.sh, scripts/hermetic-selftest.sh, scripts/run-nightly-heavy.sh, scripts/verification-baseline-check.py, scripts/gate-verification-baseline.sh, .github/workflows/nightly.yml, scripts/tool-matrix.env | verification-baseline C0 mutations + hermetic probes + nightly visible fail :: scripts/gate-verification-baseline.sh :: bash scripts/gate-verification-baseline.sh | threat model TM-001..026/cert deferred; VERIFICATION T0-T5 pinned tools/baseline 70.65% (195/276); hermetic 11 probes; nightly --check-tools visible fail; 17 C0 checks; strict gate ok=41 | docs/plans/v2-runtime/PLAN.md, docs/security/threat-model.md, docs/plans/v2-runtime/VERIFICATION.md | Revert docs/job/tool config; keep existing gate baseline; row back to owed | - |
 | slice:E0-8 | ruled-not-built | M | R-G,R-E | slice:E0-2 | D228 | - | - | - | docs/plans/v2-runtime/PLAN.md | Revert files/gate edits; no history rewrite; row back to owed | - |
 | slice:E0-9 | ruled-not-built | M | R-S,R-C,R-G,R-E | slice:E0-6 | D239, D191, D204, D206, D228, D238, D229 | - | - | - | docs/plans/v2-runtime/PLAN.md | Revert contract/gate additions; no key material created; row back to owed | - |
 | slice:E0-10 | implemented | M | R-S,R-C,R-G,R-E | slice:E0-6 | D242, D229, D238, D247 | docs/contracts/runtime-limits-v1.md, tests/fixtures/input-limits/cases.json, tests/fixtures/input-limits/README.md, scripts/contract-sync-check.py | contract-sync runtime-limits validation + C0 fixtures :: scripts/gate-contract-sync.sh :: bash scripts/gate-contract-sync.sh | runtime-limits contract LIM-001..LIM-039 + 8 error categories; shared corpus 74 cases covering all limits/tags; contract-sync self-test 25 checks; strict gate green | docs/plans/v2-runtime/PLAN.md, docs/contracts/runtime-limits-v1.md, tests/fixtures/input-limits/README.md | Revert contract/fixtures; no runtime impact; row back to owed | - |

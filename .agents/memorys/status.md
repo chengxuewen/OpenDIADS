@@ -50,24 +50,25 @@ Decisions D1-D257 in `.agents/memorys/decisions.md` (D101 never minted); 2026-12
 | module docs | reference tree mirrored: 41 translated docs + per-layer READMEs under `docs/modules/` |
 
 ## Verification
-Batch 0 (E0-2 traceability, E0-3 strict gate, E0-6 contract-sync) + Batch 1 E0-10 runtime-limits contract/fixtures landed 2026-12-17; 2026-12-14 row historical.
+Batch 0 (E0-2 traceability, E0-3 strict gate, E0-6 contract-sync) + Batch 1 E0-10 runtime-limits contract/fixtures and E0-7 threat model/verification baseline landed 2026-12-17; 2026-12-14 row historical.
 
 | Check | Command | Result |
 |---|---|---|
-| bootstrap/MCP/agent baseline | `agents-cli.py sync` x2; `./opendiads.sh mcp setup`/`index`; MCP handshake | pass, idempotent, 3 servers respond, 124 nodes/222 edges (2026-12-08) |
-| pixi/serena env | `./bootstrap.sh`; `pixi install -e serena` | pixi 0.78.0; serena python 3.13 + agent 2.1.0 (2026-12-08) |
+| bootstrap/MCP/agent baseline | `agents-cli.py sync` x2; `mcp setup`/`index`; handshake | pass, idempotent, 3 servers, 124 nodes/222 edges (2026-12-08) |
+| pixi/serena env | `./bootstrap.sh`; `pixi install -e serena` | pixi 0.78.0; serena py3.13/agent 2.1.0 (2026-12-08) |
 | generator tests | `python3 scripts/agents/test_agents.py` | 6 tests pass including absent-/skill negative (2026-12-17) |
 | skill-lint | `python3 scripts/agents/skills-links.py check` | 33 skills, 0 finding (2026-12-17) |
 | entry contract | `bash scripts/check-entry.sh` | pass; bad-mode + native-forward + pixi-required negatives observed red (2026-12-08) |
 | manifest discipline | `python3 scripts/agents/check-manifest.py` | pass, red observed on pixi drift + per-crate version (2026-12-08) |
 | agent-lint | `python3 scripts/agents/agent-lint.py` | 9 roles, teams ok, 0 finding (2026-12-08) |
-| MCP full-rewrite negative | ghost server inject -> check red -> sync -> green | pass (2026-12-08) |
-| full local gate | `bash scripts/check.sh` | historical snapshot ok=36 skip=1 fail=0 (37 legs, 2026-12-14); skip = commit-shape |
-| strict gate (E0-2/E0-3/E0-6) | `bash scripts/check.sh --strict` | ok=40 skip=0 optional_skip=0 fail=0 (2026-12-17); CI pins action SHAs + pixi sha256 |
+| full local gate | `bash scripts/check.sh` | historical ok=36 skip=1 fail=0 (37 legs, 2026-12-14) |
+| strict gate (E0-2/E0-3/E0-6/E0-10/E0-7) | `bash scripts/check.sh --strict` | ok=41 skip=0 optional_skip=0 fail=0 (2026-12-17); CI pins action SHAs + pixi sha256 |
 | gate selftest | `bash scripts/gate-selftest.sh` | 68 negative/positive checks pass (2026-12-17); planted skip/zero-test/missing-result/anchor cases red |
 | traceability | `bash scripts/gate-traceability.sh` | ok 256 rulings/70 slices/3 defects; 16 C0 checks; view [docs/traceability.md](../../docs/traceability.md) |
 | contract-sync | `bash scripts/gate-contract-sync.sh` | v1 projections synced; v2 phase-1 sections anchored; runtime-limits LIM-001..039/corpus validated; 25 C0 checks (2026-12-17) |
 | E0-10 limits | `python3 scripts/contract-sync-check.py --self-test` | 74 shared input-limit cases; 39 limits + 21 tags covered (2026-12-17) |
+| verification-baseline | `bash scripts/gate-verification-baseline.sh` | threat model D238 + VERIFICATION D247; 17 C0 checks; hermetic 11 probes; nightly tools visible fail (2026-12-17) |
+| E0-7 coverage | `cmake --coverage` + `gcov` RTE v1 | 8/8 tests; 70.65% lines (195/276): vm 73.63/sched 50/hal 0/ring 95.65 (2026-12-17) |
 
 ## Open items
 

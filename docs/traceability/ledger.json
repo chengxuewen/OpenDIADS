@@ -4843,19 +4843,31 @@
       "id": "D238",
       "title": "Maintain a versioned threat model with assets, trust boundaries/data flows, STRIDE plus ICS/OT threats, existing-control mapping and review triggers; certification-grade IEC/ISO assessment remains deferred (2026-12-17)",
       "layer": "governance-delivery",
-      "impl": [],
-      "tests": [],
-      "evidence": null,
+      "impl": [
+        "docs/security/threat-model.md",
+        "scripts/verification-baseline-check.py",
+        "scripts/gate-verification-baseline.sh"
+      ],
+      "tests": [
+        {
+          "path": "scripts/gate-verification-baseline.sh",
+          "name": "verification-baseline gate + C0 mutations + hermetic self-test",
+          "command": "bash scripts/gate-verification-baseline.sh"
+        }
+      ],
+      "evidence": "threat model v1 A1-A9/B1-B9/AC-1..6/TM-001..026; verification-baseline self-test 17 checks; hermetic 11 probes; strict gate ok=41",
       "docs": [
         ".agents/memorys/decisions.md",
         "docs/plans/v2-runtime/PLAN.md",
-        "docs/architecture.md"
+        "docs/architecture.md",
+        "docs/security/threat-model.md",
+        "docs/plans/v2-runtime/VERIFICATION.md"
       ],
       "unlock": null,
       "superseded_by": null,
       "supersedes": [],
       "amends": [],
-      "status": "ruled-not-built"
+      "status": "implemented"
     },
     {
       "id": "D239",
@@ -5013,7 +5025,9 @@
       "docs": [
         ".agents/memorys/decisions.md",
         "docs/plans/v2-runtime/PLAN.md",
-        "docs/architecture.md"
+        "docs/architecture.md",
+        "docs/plans/v2-runtime/VERIFICATION.md",
+        "docs/security/threat-model.md"
       ],
       "unlock": null,
       "superseded_by": null,
@@ -5411,12 +5425,30 @@
         "D235",
         "D246"
       ],
-      "status": "ruled-not-built",
-      "impl": [],
-      "tests": [],
-      "evidence": null,
+      "status": "implemented",
+      "impl": [
+        "docs/security/threat-model.md",
+        "docs/plans/v2-runtime/VERIFICATION.md",
+        "scripts/run-hermetic.sh",
+        "scripts/hermetic-selftest.sh",
+        "scripts/run-nightly-heavy.sh",
+        "scripts/verification-baseline-check.py",
+        "scripts/gate-verification-baseline.sh",
+        ".github/workflows/nightly.yml",
+        "scripts/tool-matrix.env"
+      ],
+      "tests": [
+        {
+          "path": "scripts/gate-verification-baseline.sh",
+          "name": "verification-baseline C0 mutations + hermetic probes + nightly visible fail",
+          "command": "bash scripts/gate-verification-baseline.sh"
+        }
+      ],
+      "evidence": "threat model TM-001..026/cert deferred; VERIFICATION T0-T5 pinned tools/baseline 70.65% (195/276); hermetic 11 probes; nightly --check-tools visible fail; 17 C0 checks; strict gate ok=41",
       "docs": [
-        "docs/plans/v2-runtime/PLAN.md"
+        "docs/plans/v2-runtime/PLAN.md",
+        "docs/security/threat-model.md",
+        "docs/plans/v2-runtime/VERIFICATION.md"
       ],
       "rollback": "Revert docs/job/tool config; keep existing gate baseline; row back to owed",
       "unlock": null,
