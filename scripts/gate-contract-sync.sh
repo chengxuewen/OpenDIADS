@@ -14,7 +14,10 @@ for f in scripts/contract-sync-check.py docs/contracts/opendiads-bc.md \
          3rdparty/OpenDIADS-RTE/include/opendiads_bc.h \
          crates/opendiads-rte-sys/c89/include/opendiads_bc.h \
          crates/opendiads-rte-sys/src/bindings.rs \
-         tests/gates/fixtures/contract-sync/cases.json; do
+          docs/contracts/runtime-limits-v1.md \
+          tests/fixtures/input-limits/cases.json \
+          tests/fixtures/input-limits/README.md \
+          tests/gates/fixtures/contract-sync/cases.json; do
   if [ ! -f "$f" ]; then
     gate_fail "required contract-sync file missing: $f"
   fi
@@ -38,4 +41,4 @@ if [ "$rc" -ne 0 ]; then
   gate_fail "contract/projection sync failed (exit $rc)"
 fi
 
-gate_ok "v1 projections synced, v2 phase-1 anchors present, C0 fixtures passed"
+gate_ok "v1 projections synced, v2 phase-1 anchors + runtime-limits/corpus validated, C0 fixtures passed"

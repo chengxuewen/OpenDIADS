@@ -4921,7 +4921,9 @@
       "docs": [
         ".agents/memorys/decisions.md",
         "docs/plans/v2-runtime/PLAN.md",
-        "docs/architecture.md"
+        "docs/architecture.md",
+        "docs/contracts/runtime-limits-v1.md",
+        "tests/fixtures/input-limits/README.md"
       ],
       "unlock": null,
       "superseded_by": null,
@@ -5388,7 +5390,7 @@
           "command": "bash scripts/gate-contract-sync.sh"
         }
       ],
-      "evidence": "contract-sync gate green; 15 C0 fixture checks; phase-1 v2 sections + extension rule; strict gate includes contract-sync leg",
+      "evidence": "contract-sync gate green; 25 C0 fixture checks; phase-1 v2 sections + extension rule; strict gate includes contract-sync leg",
       "docs": [
         "docs/plans/v2-runtime/PLAN.md",
         "docs/contracts/opendiads-bc-v2.md"
@@ -5481,12 +5483,25 @@
         "D238",
         "D247"
       ],
-      "status": "ruled-not-built",
-      "impl": [],
-      "tests": [],
-      "evidence": null,
+      "status": "implemented",
+      "impl": [
+        "docs/contracts/runtime-limits-v1.md",
+        "tests/fixtures/input-limits/cases.json",
+        "tests/fixtures/input-limits/README.md",
+        "scripts/contract-sync-check.py"
+      ],
+      "tests": [
+        {
+          "path": "scripts/gate-contract-sync.sh",
+          "name": "contract-sync runtime-limits validation + C0 fixtures",
+          "command": "bash scripts/gate-contract-sync.sh"
+        }
+      ],
+      "evidence": "runtime-limits contract LIM-001..LIM-039 + 8 error categories; shared corpus 74 cases covering all limits/tags; contract-sync self-test 25 checks; strict gate green",
       "docs": [
-        "docs/plans/v2-runtime/PLAN.md"
+        "docs/plans/v2-runtime/PLAN.md",
+        "docs/contracts/runtime-limits-v1.md",
+        "tests/fixtures/input-limits/README.md"
       ],
       "rollback": "Revert contract/fixtures; no runtime impact; row back to owed",
       "unlock": null,

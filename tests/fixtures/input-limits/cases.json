@@ -1,0 +1,1534 @@
+{
+  "schema_version": 1,
+  "policy": "runtime-limits-v1",
+  "description": "Shared D242 input-validation fixture corpus for E0-10/B0-2/B0-3/P1-2/F1-3.",
+  "required_tags": [
+    "traversal",
+    "symlink",
+    "reparse",
+    "toctou",
+    "absolute",
+    "drive_unc",
+    "unicode",
+    "case",
+    "oversize",
+    "overflow",
+    "yaml",
+    "json",
+    "dap_frame",
+    "image",
+    "hex",
+    "st",
+    "allocation",
+    "network",
+    "schema",
+    "cli",
+    "csv"
+  ],
+  "cases": [
+    {
+      "id": "path-traversal-unix",
+      "tags": [
+        "traversal"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "../outside.st"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "parent traversal rejected before I/O"
+    },
+    {
+      "id": "path-traversal-windows",
+      "tags": [
+        "traversal",
+        "drive_unc"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "..\\outside.txt"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "backslash traversal rejected on every host"
+    },
+    {
+      "id": "path-absolute-posix",
+      "tags": [
+        "absolute"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "/etc/passwd"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "absolute POSIX path rejected before I/O"
+    },
+    {
+      "id": "path-absolute-windows-drive",
+      "tags": [
+        "absolute",
+        "drive_unc"
+      ],
+      "surface": "cli",
+      "input": {
+        "path": "C:\\project\\main.st"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 2
+      },
+      "limit_ids": [],
+      "rationale": "Windows drive path rejected as CLI argument"
+    },
+    {
+      "id": "path-unc-prefix",
+      "tags": [
+        "drive_unc",
+        "absolute"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "//server/share/main.st"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "UNC/network prefix rejected"
+    },
+    {
+      "id": "path-symlink-escape",
+      "tags": [
+        "symlink",
+        "traversal"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "link/main.st"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "symlink component escaping root rejected",
+      "setup": [
+        {
+          "op": "dir",
+          "path": "workspace"
+        },
+        {
+          "op": "dir",
+          "path": "outside"
+        },
+        {
+          "op": "file",
+          "path": "outside/main.st",
+          "content": "x"
+        },
+        {
+          "op": "symlink",
+          "path": "workspace/link",
+          "target": "../outside"
+        }
+      ]
+    },
+    {
+      "id": "path-reparse-escape",
+      "tags": [
+        "reparse",
+        "symlink"
+      ],
+      "surface": "platform",
+      "input": {
+        "path": "junction/secret.yaml"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "reparse point/junction escaping root rejected",
+      "setup": [
+        {
+          "op": "dir",
+          "path": "workspace"
+        },
+        {
+          "op": "reparse_marker",
+          "path": "workspace/junction",
+          "target": "../outside"
+        }
+      ]
+    },
+    {
+      "id": "path-toctou-swap",
+      "tags": [
+        "toctou",
+        "symlink"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "src/main.st"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "component replaced by escaping symlink between validation and open rejected via handle/no-follow check",
+      "setup": [
+        {
+          "op": "dir",
+          "path": "workspace"
+        },
+        {
+          "op": "dir",
+          "path": "workspace/src"
+        },
+        {
+          "op": "file",
+          "path": "workspace/src/main.st",
+          "content": "PROGRAM P END_PROGRAM"
+        },
+        {
+          "op": "symlink",
+          "path": "workspace/src/main.st.swap",
+          "target": "../outside"
+        }
+      ]
+    },
+    {
+      "id": "path-empty-and-nul",
+      "tags": [
+        "schema"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "src/\u0000main.st"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_ENCODING",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "NUL byte rejected"
+    },
+    {
+      "id": "path-control-newline",
+      "tags": [
+        "schema"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "src/main.st\n"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_ENCODING",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "newline/control character rejected"
+    },
+    {
+      "id": "path-overlong-utf8",
+      "tags": [
+        "unicode",
+        "schema"
+      ],
+      "surface": "project",
+      "input": {
+        "path_hex": "c0af2e2f6d61696e2e7374"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_ENCODING",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "overlong UTF-8 encoding rejected"
+    },
+    {
+      "id": "path-unicode-case-collision",
+      "tags": [
+        "unicode",
+        "case"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "src/main.st"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "case/normalized variant resolving to another entry rejected on case-insensitive hosts",
+      "setup": [
+        {
+          "op": "dir",
+          "path": "workspace"
+        },
+        {
+          "op": "dir",
+          "path": "workspace/Src"
+        },
+        {
+          "op": "file",
+          "path": "workspace/Src/Main.st",
+          "content": "x"
+        }
+      ]
+    },
+    {
+      "id": "path-total-bytes-limit",
+      "tags": [
+        "oversize"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/main.st"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-032"
+      ],
+      "rationale": "total path bytes above 4096 rejected"
+    },
+    {
+      "id": "path-component-bytes-limit",
+      "tags": [
+        "oversize"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/main.st"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-033"
+      ],
+      "rationale": "component above 255 bytes rejected"
+    },
+    {
+      "id": "path-component-count-limit",
+      "tags": [
+        "oversize"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-034"
+      ],
+      "rationale": "more than 128 components rejected"
+    },
+    {
+      "id": "path-reserved-device-name",
+      "tags": [
+        "case"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "CON"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "Windows reserved device name rejected"
+    },
+    {
+      "id": "path-trailing-dot-component",
+      "tags": [
+        "case"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "src./main.st"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "trailing dot/space component rejected"
+    },
+    {
+      "id": "yaml-tab-indent",
+      "tags": [
+        "yaml",
+        "schema"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "project.yaml",
+        "payload": "name:\tbad"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_SCHEMA",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "tab indentation rejected"
+    },
+    {
+      "id": "yaml-anchor-alias",
+      "tags": [
+        "yaml",
+        "schema"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "project.yaml",
+        "payload": "a: &x 1\nb: *x"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_SCHEMA",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "anchors/aliases rejected"
+    },
+    {
+      "id": "yaml-duplicate-key",
+      "tags": [
+        "yaml",
+        "schema"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "project.yaml",
+        "payload": "name: a\nname: b"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_SCHEMA",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "duplicate key rejected"
+    },
+    {
+      "id": "yaml-unknown-key",
+      "tags": [
+        "yaml",
+        "schema"
+      ],
+      "surface": "sim",
+      "input": {
+        "path": "sim.yaml",
+        "payload": "unknown: 1"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_SCHEMA",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "unknown key rejected"
+    },
+    {
+      "id": "yaml-nesting-depth",
+      "tags": [
+        "yaml",
+        "oversize"
+      ],
+      "surface": "sim",
+      "input": {
+        "path": "sim.yaml",
+        "nesting_depth": 33
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-024"
+      ],
+      "rationale": "YAML depth above 32 rejected"
+    },
+    {
+      "id": "yaml-mapping-keys",
+      "tags": [
+        "yaml",
+        "oversize"
+      ],
+      "surface": "platform",
+      "input": {
+        "path": "platform.yaml",
+        "keys_in_mapping": 257
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-025"
+      ],
+      "rationale": "mapping keys above 256 rejected"
+    },
+    {
+      "id": "yaml-sequence-items",
+      "tags": [
+        "yaml",
+        "oversize"
+      ],
+      "surface": "deployment",
+      "input": {
+        "path": "deployment.yaml",
+        "items_in_sequence": 4097
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-026"
+      ],
+      "rationale": "sequence items above 4096 rejected"
+    },
+    {
+      "id": "json-duplicate-key",
+      "tags": [
+        "json",
+        "schema"
+      ],
+      "surface": "json",
+      "input": {
+        "document": "{\"a\":1,\"a\":2}"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_SCHEMA",
+        "exit_code": 3
+      },
+      "limit_ids": [],
+      "rationale": "duplicate JSON key rejected"
+    },
+    {
+      "id": "json-nesting-depth",
+      "tags": [
+        "json",
+        "oversize"
+      ],
+      "surface": "json",
+      "input": {
+        "nesting_depth": 33
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-019"
+      ],
+      "rationale": "JSON depth above 32 rejected"
+    },
+    {
+      "id": "json-string-bytes",
+      "tags": [
+        "json",
+        "oversize"
+      ],
+      "surface": "json",
+      "input": {
+        "string_bytes": 65537
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-020"
+      ],
+      "rationale": "JSON string above 65536 bytes rejected"
+    },
+    {
+      "id": "json-document-bytes",
+      "tags": [
+        "json",
+        "oversize"
+      ],
+      "surface": "json",
+      "input": {
+        "document_bytes": 1048577
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-018"
+      ],
+      "rationale": "JSON document above 1 MiB rejected"
+    },
+    {
+      "id": "sim-passes-unchecked-cast",
+      "tags": [
+        "schema",
+        "overflow"
+      ],
+      "surface": "sim",
+      "input": {
+        "path": "sim.yaml",
+        "passes": 4294967297
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_OVERFLOW",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-030"
+      ],
+      "rationale": "passes above range/limit rejected with overflow check"
+    },
+    {
+      "id": "delay-queue-length",
+      "tags": [
+        "schema",
+        "oversize"
+      ],
+      "surface": "sim",
+      "input": {
+        "path": "sim.yaml",
+        "delay_queue_entries": 65537
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-031"
+      ],
+      "rationale": "delay queue above 65536 rejected"
+    },
+    {
+      "id": "allocation-element-count",
+      "tags": [
+        "allocation",
+        "overflow"
+      ],
+      "surface": "sim",
+      "input": {
+        "path": "sim.yaml",
+        "allocation_elements": 1048577
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_OVERFLOW",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-039"
+      ],
+      "rationale": "element count above 1048576 rejected before allocation"
+    },
+    {
+      "id": "project-file-bytes",
+      "tags": [
+        "oversize"
+      ],
+      "surface": "project",
+      "input": {
+        "path": "project.yaml",
+        "file_bytes": 262145
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-001"
+      ],
+      "rationale": "project.yaml above 256 KiB rejected"
+    },
+    {
+      "id": "sim-file-bytes",
+      "tags": [
+        "oversize"
+      ],
+      "surface": "sim",
+      "input": {
+        "path": "sim.yaml",
+        "file_bytes": 262145
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-002"
+      ],
+      "rationale": "sim.yaml above 256 KiB rejected"
+    },
+    {
+      "id": "platform-file-bytes",
+      "tags": [
+        "oversize"
+      ],
+      "surface": "platform",
+      "input": {
+        "path": "platform.yaml",
+        "file_bytes": 262145
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-003"
+      ],
+      "rationale": "platform.yaml above 256 KiB rejected"
+    },
+    {
+      "id": "deployment-file-bytes",
+      "tags": [
+        "oversize"
+      ],
+      "surface": "deployment",
+      "input": {
+        "path": "deployment.yaml",
+        "file_bytes": 262145
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-004"
+      ],
+      "rationale": "deployment.yaml above 256 KiB rejected"
+    },
+    {
+      "id": "manifest-file-bytes",
+      "tags": [
+        "oversize"
+      ],
+      "surface": "manifest",
+      "input": {
+        "path": "controller.manifest.json",
+        "file_bytes": 1048577
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-005"
+      ],
+      "rationale": "D204 manifest above 1 MiB rejected"
+    },
+    {
+      "id": "st-source-bytes",
+      "tags": [
+        "st",
+        "oversize"
+      ],
+      "surface": "st",
+      "input": {
+        "path": "src/main.st",
+        "file_bytes": 1048577
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 1
+      },
+      "limit_ids": [
+        "LIM-006"
+      ],
+      "rationale": "ST source above 1 MiB rejected before parse"
+    },
+    {
+      "id": "hex-file-bytes",
+      "tags": [
+        "hex",
+        "oversize"
+      ],
+      "surface": "hex",
+      "input": {
+        "path": "main.hex",
+        "file_bytes": 4194305
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 1
+      },
+      "limit_ids": [
+        "LIM-007"
+      ],
+      "rationale": "hex file above 4 MiB rejected"
+    },
+    {
+      "id": "hex-odd-length",
+      "tags": [
+        "hex",
+        "schema"
+      ],
+      "surface": "hex",
+      "input": {
+        "path": "main.hex",
+        "payload": "4F4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_ENCODING",
+        "exit_code": 1
+      },
+      "limit_ids": [
+        "LIM-008"
+      ],
+      "rationale": "odd hex character count rejected"
+    },
+    {
+      "id": "hex-decoded-bytes",
+      "tags": [
+        "hex",
+        "oversize"
+      ],
+      "surface": "hex",
+      "input": {
+        "path": "main.hex",
+        "chars": 4194306
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 1
+      },
+      "limit_ids": [
+        "LIM-008"
+      ],
+      "rationale": "hex chars/decoded bytes above limit rejected before allocation"
+    },
+    {
+      "id": "hex-invalid-nibble",
+      "tags": [
+        "hex",
+        "schema"
+      ],
+      "surface": "hex",
+      "input": {
+        "path": "main.hex",
+        "payload": "4G"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_ENCODING",
+        "exit_code": 1
+      },
+      "limit_ids": [],
+      "rationale": "invalid hex nibble rejected"
+    },
+    {
+      "id": "st-lex-error-not-swallowed",
+      "tags": [
+        "st",
+        "schema"
+      ],
+      "surface": "st",
+      "input": {
+        "path": "src/main.st",
+        "payload": "@bad"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_SCHEMA",
+        "exit_code": 1
+      },
+      "limit_ids": [],
+      "rationale": "lexer error reported at source position, never swallowed"
+    },
+    {
+      "id": "image-bytes-limit",
+      "tags": [
+        "image",
+        "oversize"
+      ],
+      "surface": "image",
+      "input": {
+        "path": "main.bc",
+        "bytes": 1048577
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 1
+      },
+      "limit_ids": [
+        "LIM-009"
+      ],
+      "rationale": "image larger than 1 MiB rejected before allocation"
+    },
+    {
+      "id": "image-code-cap",
+      "tags": [
+        "image",
+        "oversize"
+      ],
+      "surface": "loader",
+      "input": {
+        "instructions": 65536
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_IMAGE",
+        "exit_code": null,
+        "abi_error": "ODI_BC_ERR_LOAD_SIZE"
+      },
+      "limit_ids": [
+        "LIM-010"
+      ],
+      "rationale": "instruction/code cap rejected with D159 error"
+    },
+    {
+      "id": "image-constant-cap",
+      "tags": [
+        "image",
+        "oversize"
+      ],
+      "surface": "loader",
+      "input": {
+        "constants": 65537
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_IMAGE",
+        "exit_code": null,
+        "abi_error": "ODI_BC_ERR_LOAD_SIZE"
+      },
+      "limit_ids": [
+        "LIM-011"
+      ],
+      "rationale": "constant count above 65536 rejected"
+    },
+    {
+      "id": "image-task-count",
+      "tags": [
+        "image",
+        "oversize"
+      ],
+      "surface": "loader",
+      "input": {
+        "tasks": 65536
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_IMAGE",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-012"
+      ],
+      "rationale": "task count above structural max rejected"
+    },
+    {
+      "id": "image-programs-per-task",
+      "tags": [
+        "image",
+        "oversize"
+      ],
+      "surface": "loader",
+      "input": {
+        "programs_per_task": 65536
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_IMAGE",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-013"
+      ],
+      "rationale": "program count above structural max rejected"
+    },
+    {
+      "id": "image-variable-count",
+      "tags": [
+        "image",
+        "oversize"
+      ],
+      "surface": "loader",
+      "input": {
+        "variables": 257
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_IMAGE",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-014"
+      ],
+      "rationale": "variable count above 256 rejected"
+    },
+    {
+      "id": "image-signal-slots",
+      "tags": [
+        "image",
+        "oversize"
+      ],
+      "surface": "loader",
+      "input": {
+        "signal_slots": 257
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_IMAGE",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-015"
+      ],
+      "rationale": "signal slots above 256 rejected"
+    },
+    {
+      "id": "image-extension-records",
+      "tags": [
+        "image",
+        "oversize"
+      ],
+      "surface": "loader",
+      "input": {
+        "extensions": 1025
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_IMAGE",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-016"
+      ],
+      "rationale": "extension records above 1024 rejected"
+    },
+    {
+      "id": "image-extension-bytes",
+      "tags": [
+        "image",
+        "oversize"
+      ],
+      "surface": "loader",
+      "input": {
+        "extension_bytes": 1048577
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_IMAGE",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-016"
+      ],
+      "rationale": "extension bytes above 1 MiB rejected"
+    },
+    {
+      "id": "image-table-total-bytes",
+      "tags": [
+        "image",
+        "oversize"
+      ],
+      "surface": "loader",
+      "input": {
+        "table_bytes": 1048577
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_IMAGE",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-017"
+      ],
+      "rationale": "table total bytes above 1 MiB rejected"
+    },
+    {
+      "id": "image-bad-magic",
+      "tags": [
+        "image",
+        "schema"
+      ],
+      "surface": "loader",
+      "input": {
+        "magic": "00 00 00 00"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_IMAGE",
+        "exit_code": null,
+        "abi_error": "ODI_BC_ERR_LOAD_MAGIC"
+      },
+      "limit_ids": [],
+      "rationale": "bad image magic rejected with canonical error"
+    },
+    {
+      "id": "image-bad-image-sum",
+      "tags": [
+        "image",
+        "schema"
+      ],
+      "surface": "loader",
+      "input": {
+        "image_sum": "corrupt"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_IMAGE",
+        "exit_code": null,
+        "abi_error": "ODI_BC_ERR_LOAD_SUM"
+      },
+      "limit_ids": [],
+      "rationale": "bad whole-image checksum rejected with canonical error"
+    },
+    {
+      "id": "image-truncated-section",
+      "tags": [
+        "image",
+        "schema"
+      ],
+      "surface": "loader",
+      "input": {
+        "truncated_bytes": 4
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_IMAGE",
+        "exit_code": null
+      },
+      "limit_ids": [],
+      "rationale": "truncated section rejected before read past end"
+    },
+    {
+      "id": "image-out-of-range-index",
+      "tags": [
+        "image",
+        "schema"
+      ],
+      "surface": "loader",
+      "input": {
+        "constant_index": 70000
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_IMAGE",
+        "exit_code": null
+      },
+      "limit_ids": [],
+      "rationale": "out-of-range constant/table index rejected"
+    },
+    {
+      "id": "cli-argument-count",
+      "tags": [
+        "cli",
+        "oversize"
+      ],
+      "surface": "cli",
+      "input": {
+        "argc": 65
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 2
+      },
+      "limit_ids": [
+        "LIM-027"
+      ],
+      "rationale": "more than 64 CLI arguments rejected"
+    },
+    {
+      "id": "cli-argument-bytes",
+      "tags": [
+        "cli",
+        "oversize"
+      ],
+      "surface": "cli",
+      "input": {
+        "arg_bytes": 4097
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 2
+      },
+      "limit_ids": [
+        "LIM-028"
+      ],
+      "rationale": "CLI argument above 4096 bytes rejected"
+    },
+    {
+      "id": "cli-passes-limit",
+      "tags": [
+        "cli",
+        "oversize"
+      ],
+      "surface": "cli",
+      "input": {
+        "flag": "--passes",
+        "value": 1000001
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_CLI",
+        "exit_code": 2
+      },
+      "limit_ids": [
+        "LIM-029"
+      ],
+      "rationale": "CLI --passes above 1000000 rejected"
+    },
+    {
+      "id": "cli-path-traversal",
+      "tags": [
+        "cli",
+        "traversal"
+      ],
+      "surface": "cli",
+      "input": {
+        "flag": "--project",
+        "value": "../outside/project.yaml"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_PATH_CONFINEMENT",
+        "exit_code": 2
+      },
+      "limit_ids": [],
+      "rationale": "CLI path traversal rejected before project I/O"
+    },
+    {
+      "id": "cli-unknown-verb",
+      "tags": [
+        "cli",
+        "schema"
+      ],
+      "surface": "cli",
+      "input": {
+        "verb": "unknown"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_CLI",
+        "exit_code": 2
+      },
+      "limit_ids": [],
+      "rationale": "unknown verb rejected with usage exit code"
+    },
+    {
+      "id": "dap-content-length-overflow",
+      "tags": [
+        "dap_frame",
+        "overflow"
+      ],
+      "surface": "dap",
+      "input": {
+        "header": "Content-Length: 999999999999999999999"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_FRAME",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-022"
+      ],
+      "rationale": "Content-Length overflow rejected before allocation"
+    },
+    {
+      "id": "dap-content-length-negative",
+      "tags": [
+        "dap_frame",
+        "schema"
+      ],
+      "surface": "dap",
+      "input": {
+        "header": "Content-Length: -1"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_FRAME",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-022"
+      ],
+      "rationale": "non-decimal/negative Content-Length rejected"
+    },
+    {
+      "id": "dap-frame-too-large",
+      "tags": [
+        "dap_frame",
+        "oversize"
+      ],
+      "surface": "dap",
+      "input": {
+        "content_length": 1048577
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-021"
+      ],
+      "rationale": "frame body above 1 MiB rejected"
+    },
+    {
+      "id": "dap-header-line-too-long",
+      "tags": [
+        "dap_frame",
+        "oversize"
+      ],
+      "surface": "dap",
+      "input": {
+        "header_line_bytes": 8193
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_FRAME",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-023"
+      ],
+      "rationale": "header line above 8192 bytes rejected"
+    },
+    {
+      "id": "dap-header-region-too-large",
+      "tags": [
+        "dap_frame",
+        "oversize"
+      ],
+      "surface": "dap",
+      "input": {
+        "header_region_bytes": 65537
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_FRAME",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-023"
+      ],
+      "rationale": "header region above 65536 bytes rejected"
+    },
+    {
+      "id": "dap-frame-truncated",
+      "tags": [
+        "dap_frame",
+        "schema"
+      ],
+      "surface": "dap",
+      "input": {
+        "content_length": 10,
+        "body_bytes": 4
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_FRAME",
+        "exit_code": null
+      },
+      "limit_ids": [],
+      "rationale": "truncated frame rejected before JSON parse"
+    },
+    {
+      "id": "dap-duplicate-header",
+      "tags": [
+        "dap_frame",
+        "schema"
+      ],
+      "surface": "dap",
+      "input": {
+        "headers": [
+          "Content-Length: 2",
+          "Content-Length: 2"
+        ]
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_FRAME",
+        "exit_code": null
+      },
+      "limit_ids": [],
+      "rationale": "duplicate DAP header rejected"
+    },
+    {
+      "id": "dap-invalid-utf8",
+      "tags": [
+        "dap_frame",
+        "schema"
+      ],
+      "surface": "dap",
+      "input": {
+        "body_hex": "fffe"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_ENCODING",
+        "exit_code": null
+      },
+      "limit_ids": [],
+      "rationale": "invalid UTF-8 frame rejected before dispatch"
+    },
+    {
+      "id": "network-message-limit",
+      "tags": [
+        "network",
+        "oversize"
+      ],
+      "surface": "network",
+      "input": {
+        "message_bytes": 1048577
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-035"
+      ],
+      "rationale": "network message above 1 MiB rejected"
+    },
+    {
+      "id": "network-connections-limit",
+      "tags": [
+        "network",
+        "oversize"
+      ],
+      "surface": "network",
+      "input": {
+        "concurrent_connections": 65
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": null
+      },
+      "limit_ids": [
+        "LIM-036"
+      ],
+      "rationale": "connections above 64 rejected at admission"
+    },
+    {
+      "id": "network-schema-invalid",
+      "tags": [
+        "network",
+        "schema"
+      ],
+      "surface": "network",
+      "input": {
+        "field": "unknown"
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_SCHEMA",
+        "exit_code": null
+      },
+      "limit_ids": [],
+      "rationale": "unknown network/API field rejected"
+    },
+    {
+      "id": "csv-file-bytes",
+      "tags": [
+        "csv",
+        "oversize"
+      ],
+      "surface": "csv",
+      "input": {
+        "path": "signals.csv",
+        "file_bytes": 16777217
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-037"
+      ],
+      "rationale": "CSV file above 16 MiB rejected"
+    },
+    {
+      "id": "csv-field-bytes",
+      "tags": [
+        "csv",
+        "oversize"
+      ],
+      "surface": "csv",
+      "input": {
+        "path": "signals.csv",
+        "field_bytes": 65537
+      },
+      "expected": {
+        "outcome": "reject",
+        "error": "ODI_INPUT_ERR_LIMIT",
+        "exit_code": 3
+      },
+      "limit_ids": [
+        "LIM-038"
+      ],
+      "rationale": "CSV field above 65536 bytes rejected"
+    }
+  ]
+}

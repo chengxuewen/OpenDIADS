@@ -50,7 +50,7 @@ Decisions D1-D257 in `.agents/memorys/decisions.md` (D101 never minted); 2026-12
 | module docs | reference tree mirrored: 41 translated docs + per-layer READMEs under `docs/modules/` |
 
 ## Verification
-Batch 0 foundations (E0-2 traceability, E0-3 strict gate, E0-6 contract-sync) landed 2026-12-17; 2026-12-14 row is historical.
+Batch 0 (E0-2 traceability, E0-3 strict gate, E0-6 contract-sync) + Batch 1 E0-10 runtime-limits contract/fixtures landed 2026-12-17; 2026-12-14 row historical.
 
 | Check | Command | Result |
 |---|---|---|
@@ -66,7 +66,8 @@ Batch 0 foundations (E0-2 traceability, E0-3 strict gate, E0-6 contract-sync) la
 | strict gate (E0-2/E0-3/E0-6) | `bash scripts/check.sh --strict` | ok=40 skip=0 optional_skip=0 fail=0 (2026-12-17); CI pins action SHAs + pixi sha256 |
 | gate selftest | `bash scripts/gate-selftest.sh` | 68 negative/positive checks pass (2026-12-17); planted skip/zero-test/missing-result/anchor cases red |
 | traceability | `bash scripts/gate-traceability.sh` | ok 256 rulings/70 slices/3 defects; 16 C0 checks; view [docs/traceability.md](../../docs/traceability.md) |
-| contract-sync | `bash scripts/gate-contract-sync.sh` | v1 projections synced; v2 phase-1 sections anchored; 15 C0 checks (2026-12-17) |
+| contract-sync | `bash scripts/gate-contract-sync.sh` | v1 projections synced; v2 phase-1 sections anchored; runtime-limits LIM-001..039/corpus validated; 25 C0 checks (2026-12-17) |
+| E0-10 limits | `python3 scripts/contract-sync-check.py --self-test` | 74 shared input-limit cases; 39 limits + 21 tags covered (2026-12-17) |
 
 ## Open items
 

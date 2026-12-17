@@ -97,6 +97,76 @@
       "find": "absent/empty table (count 0)",
       "replace": "an empty table",
       "expect": "v2 anchor missing in Runtime caps and bus-manifest load-parameter contracts"
+    },
+    {
+      "name": "runtime-limits-missing-anchor",
+      "file": "runtime_limits",
+      "find": "## 3. Canonical path and file-confinement policy",
+      "replace": "## 3. Path policy",
+      "expect": "runtime-limits missing anchor"
+    },
+    {
+      "name": "runtime-limits-duplicate-limit-id",
+      "file": "runtime_limits",
+      "find": "| LIM-002 | Config | `sim.yaml` file bytes |",
+      "replace": "| LIM-001 | Config | `sim.yaml` file bytes |",
+      "expect": "runtime-limits limit IDs"
+    },
+    {
+      "name": "runtime-limits-gap-limit-id",
+      "file": "runtime_limits",
+      "find": "| LIM-039 | Allocation |",
+      "replace": "| LIM-040 | Allocation |",
+      "expect": "runtime-limits limit IDs"
+    },
+    {
+      "name": "runtime-limits-missing-error-category",
+      "file": "runtime_limits",
+      "find": "| `ODI_INPUT_ERR_OVERFLOW` | integer conversion/allocation-size overflow |",
+      "replace": "| `ODI_INPUT_ERR_OVERFLOWX` | integer conversion/allocation-size overflow |",
+      "expect": "runtime-limits error categories mismatch"
+    },
+    {
+      "name": "input-fixture-missing-required-tag",
+      "file": "input_limits_cases",
+      "find": "\"id\": \"path-toctou-swap\",\n      \"tags\": [\n        \"toctou\",\n        \"symlink\"\n      ],",
+      "replace": "\"id\": \"path-toctou-swap\",\n      \"tags\": [\n        \"symlink\"\n      ],",
+      "expect": "runtime-limits fixture required tag missing: toctou"
+    },
+    {
+      "name": "input-fixture-unknown-limit",
+      "file": "input_limits_cases",
+      "find": "\"LIM-032\"",
+      "replace": "\"LIM-999\"",
+      "expect": "runtime-limits fixture unknown limit ID LIM-999"
+    },
+    {
+      "name": "input-fixture-unknown-error",
+      "file": "input_limits_cases",
+      "find": "\"id\": \"network-schema-invalid\",\n      \"tags\": [\n        \"network\",\n        \"schema\"\n      ],\n      \"surface\": \"network\",\n      \"input\": {\n        \"field\": \"unknown\"\n      },\n      \"expected\": {\n        \"outcome\": \"reject\",\n        \"error\": \"ODI_INPUT_ERR_SCHEMA\",",
+      "replace": "\"id\": \"network-schema-invalid\",\n      \"tags\": [\n        \"network\",\n        \"schema\"\n      ],\n      \"surface\": \"network\",\n      \"input\": {\n        \"field\": \"unknown\"\n      },\n      \"expected\": {\n        \"outcome\": \"reject\",\n        \"error\": \"ODI_INPUT_ERR_BOGUS\",",
+      "expect": "runtime-limits fixture case network-schema-invalid unknown error category"
+    },
+    {
+      "name": "input-fixture-duplicate-case-id",
+      "file": "input_limits_cases",
+      "find": "\"id\": \"cli-unknown-verb\"",
+      "replace": "\"id\": \"cli-argument-count\"",
+      "expect": "runtime-limits fixture duplicate case id cli-argument-count"
+    },
+    {
+      "name": "input-fixture-invalid-exit-code",
+      "file": "input_limits_cases",
+      "find": "\"id\": \"cli-unknown-verb\",\n      \"tags\": [\n        \"cli\",\n        \"schema\"\n      ],\n      \"surface\": \"cli\",\n      \"input\": {\n        \"verb\": \"unknown\"\n      },\n      \"expected\": {\n        \"outcome\": \"reject\",\n        \"error\": \"ODI_INPUT_ERR_CLI\",\n        \"exit_code\": 2",
+      "replace": "\"id\": \"cli-unknown-verb\",\n      \"tags\": [\n        \"cli\",\n        \"schema\"\n      ],\n      \"surface\": \"cli\",\n      \"input\": {\n        \"verb\": \"unknown\"\n      },\n      \"expected\": {\n        \"outcome\": \"reject\",\n        \"error\": \"ODI_INPUT_ERR_CLI\",\n        \"exit_code\": 9",
+      "expect": "expected.exit_code invalid/missing"
+    },
+    {
+      "name": "input-fixture-bad-setup-path",
+      "file": "input_limits_cases",
+      "find": "\"path\": \"workspace/link\"",
+      "replace": "\"path\": \"../escape/link\"",
+      "expect": "setup path must stay workspace-relative"
     }
   ]
 }

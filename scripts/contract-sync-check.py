@@ -31,6 +31,9 @@ FILES = {
     "vendor_header": "crates/opendiads-rte-sys/c89/include/opendiads_bc.h",
     "bindings": "crates/opendiads-rte-sys/src/bindings.rs",
     "decisions": ".agents/memorys/decisions.md",
+    "runtime_limits": "docs/contracts/runtime-limits-v1.md",
+    "input_limits_cases": "tests/fixtures/input-limits/cases.json",
+    "input_limits_readme": "tests/fixtures/input-limits/README.md",
 }
 
 MACRO_RE = re.compile(r"^#define\s+(ODI_BC_[A-Z0-9_]+)\s+(0x[0-9A-Fa-f]+|[0-9]+)[uU]?", re.M)
@@ -115,6 +118,43 @@ V2_SECTIONS = [
          "D225 kind registry",
      ]),
 ]
+
+INPUT_ERROR_CATEGORIES = {
+    "ODI_INPUT_ERR_PATH_CONFINEMENT",
+    "ODI_INPUT_ERR_SCHEMA",
+    "ODI_INPUT_ERR_LIMIT",
+    "ODI_INPUT_ERR_OVERFLOW",
+    "ODI_INPUT_ERR_ENCODING",
+    "ODI_INPUT_ERR_FRAME",
+    "ODI_INPUT_ERR_IMAGE",
+    "ODI_INPUT_ERR_CLI",
+}
+
+RUNTIME_LIMIT_ANCHORS = [
+    "## 1. Trust classification",
+    "## 2. Numbered resource limits",
+    "## 3. Canonical path and file-confinement policy",
+    "## 4. Strict allowlist schemas and parsers",
+    "## 5. Fail-closed error categories, exit codes and side-effect order",
+    "## 6. Shared fixture corpus contract",
+    "checked **before** any allocation",
+    "Resolve-then-confine",
+    "No TOCTOU re-open",
+    "Windows drive/UNC/device",
+    "Limits are checked **before** any allocation",
+]
+
+INPUT_FIXTURE_SURFACES = {
+    "cli", "project", "sim", "platform", "deployment", "manifest", "image",
+    "hex", "st", "dap", "yaml", "json", "csv", "network", "loader",
+}
+
+INPUT_SURFACES = {
+    "cli", "project", "sim", "platform", "deployment", "manifest", "image",
+    "hex", "st", "dap", "yaml", "json", "csv", "network", "loader",
+}
+
+INPUT_SETUP_OPS = {"dir", "file", "symlink", "hardlink", "reparse_marker"}
 
 EXTENSION_RULE_ANCHORS = [
     "Contract extension rule (D229): this file is the sole v2 normative authority",
@@ -222,6 +262,163 @@ def parse_v1_contract(text):
             "ODI_BC_ARI_MUL": 2, "ODI_BC_ARI_DIV": 3,
         }
     return facts
+
+
+
+def parse_runtime_limits(text):
+    limits = {}
+    errors = set()
+    lines = text.splitlines()
+    for line in lines:
+        s = line.strip()
+        if s.startswith("| LIM-"):
+            cells = [c.strip() for c in s.strip("|").split("|")]
+            if len(cells) >= 6 and re.match(r"^LIM-\d{3}$", cells[0]):
+                if cells[0] in limits:
+                    errors.add("duplicate limit id %s" % cells[0])
+                limits[cells[0]] = {
+                    "area": cells[1], "limit": cells[2], "max": cells[3],
+                    "enforcement": cells[4], "error": cells[5],
+                }
+        elif s.startswith("| `ODI_INPUT_ERR_"):
+            cells = [c.strip() for c in s.strip("|").split("|")]
+            if len(cells) >= 4:
+                m = re.match(r"^`(ODI_INPUT_ERR_[A-Z_]+)`$", cells[0])
+                if m:
+                    errors.add("category:" + m.group(1))
+    return limits, errors
+
+
+def validate_input_limits(root, texts, errors):
+    root = Path(root)
+    doc = texts["runtime_limits"]
+    plain = strip_blockquote(doc)
+    norm = normalize(plain)
+    for anchor in RUNTIME_LIMIT_ANCHORS:
+        if normalize(anchor) not in norm:
+            fail(errors, "runtime-limits missing anchor: %s" % anchor)
+    limits, raw = parse_runtime_limits(doc)
+    for e in sorted(x for x in raw if x.startswith("duplicate")):
+        fail(errors, "runtime-limits %s" % e)
+    cat_rows = {x.split(":", 1)[1] for x in raw if x.startswith("category:")}
+    if cat_rows != INPUT_ERROR_CATEGORIES:
+        fail(errors, "runtime-limits error categories mismatch: missing=%s extra=%s"
+             % (sorted(INPUT_ERROR_CATEGORIES - cat_rows), sorted(cat_rows - INPUT_ERROR_CATEGORIES)))
+    expected_ids = ["LIM-%03d" % i for i in range(1, len(limits) + 1)]
+    if not limits:
+        fail(errors, "runtime-limits table has no LIM-### rows")
+    elif sorted(limits) != expected_ids:
+        fail(errors, "runtime-limits limit IDs must be contiguous from LIM-001: got %s"
+             % sorted(limits))
+    for lid, row in limits.items():
+        if not row["max"] or not row["enforcement"]:
+            fail(errors, "runtime-limits %s missing max/enforcement" % lid)
+        if not (row["error"].startswith("`ODI_INPUT_ERR_") or row["error"].startswith("`ODI_BC_ERR_")):
+            fail(errors, "runtime-limits %s error cell does not name a category" % lid)
+    # fixture corpus
+    try:
+        cases_doc = json.loads(texts["input_limits_cases"])
+    except Exception as exc:
+        fail(errors, "runtime-limits fixture JSON invalid: %s" % exc)
+        return
+    if cases_doc.get("schema_version") != 1:
+        fail(errors, "runtime-limits fixture schema_version must be 1")
+    if cases_doc.get("policy") != "runtime-limits-v1":
+        fail(errors, "runtime-limits fixture policy must be runtime-limits-v1")
+    cases = cases_doc.get("cases")
+    if not isinstance(cases, list) or not cases:
+        fail(errors, "runtime-limits fixture cases must be a non-empty list")
+        return
+    required_tags = cases_doc.get("required_tags")
+    if not isinstance(required_tags, list) or not required_tags:
+        fail(errors, "runtime-limits fixture required_tags must be a non-empty list")
+        required_tags = []
+    seen_ids = set()
+    seen_tags = set()
+    used_limits = set()
+    used_categories = set()
+    for i, c in enumerate(cases):
+        if not isinstance(c, dict):
+            fail(errors, "runtime-limits fixture case %d must be an object" % i)
+            continue
+        cid = c.get("id")
+        if not isinstance(cid, str) or not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", cid):
+            fail(errors, "runtime-limits fixture case %d invalid id %r" % (i, cid))
+            cid = str(cid)
+        elif cid in seen_ids:
+            fail(errors, "runtime-limits fixture duplicate case id %s" % cid)
+        seen_ids.add(cid)
+        tags = c.get("tags")
+        if not isinstance(tags, list) or not tags:
+            fail(errors, "runtime-limits fixture case %s tags required" % cid)
+            tags = []
+        for tag in tags:
+            if tag not in required_tags:
+                fail(errors, "runtime-limits fixture case %s unknown tag %s" % (cid, tag))
+            seen_tags.add(tag)
+        surface = c.get("surface")
+        if surface not in INPUT_SURFACES:
+            fail(errors, "runtime-limits fixture case %s unknown surface %r" % (cid, surface))
+        setup = c.get("setup", [])
+        if not isinstance(setup, list):
+            fail(errors, "runtime-limits fixture case %s setup must be a list" % cid)
+            setup = []
+        for op in setup:
+            if not isinstance(op, dict) or op.get("op") not in INPUT_SETUP_OPS:
+                fail(errors, "runtime-limits fixture case %s invalid setup op" % cid)
+                continue
+            sp = op.get("path", "")
+            if (not isinstance(sp, str) or not sp or sp.startswith("/") or ".." in sp.split("/")
+                    or "\\" in sp):
+                fail(errors, "runtime-limits fixture case %s setup path must stay workspace-relative" % cid)
+        inp = c.get("input")
+        if not isinstance(inp, dict) or not inp:
+            fail(errors, "runtime-limits fixture case %s input must be a non-empty object" % cid)
+        exp = c.get("expected")
+        if not isinstance(exp, dict):
+            fail(errors, "runtime-limits fixture case %s expected object required" % cid)
+            exp = {}
+        if exp.get("outcome") != "reject":
+            fail(errors, "runtime-limits fixture case %s expected.outcome must be reject" % cid)
+        e = exp.get("error")
+        if e not in INPUT_ERROR_CATEGORIES:
+            fail(errors, "runtime-limits fixture case %s unknown error category %r" % (cid, e))
+        else:
+            used_categories.add(e)
+        if "exit_code" not in exp or exp.get("exit_code") not in (1, 2, 3, None):
+            fail(errors, "runtime-limits fixture case %s expected.exit_code invalid/missing" % cid)
+        if e == "ODI_INPUT_ERR_FRAME" and exp.get("exit_code") is not None:
+            fail(errors, "runtime-limits fixture case %s frame error must not carry a CLI exit code" % cid)
+        abi = exp.get("abi_error")
+        if abi is not None:
+            if not isinstance(abi, str) or not re.match(r"^ODI_BC_ERR_[A-Z0-9_]+$", abi):
+                fail(errors, "runtime-limits fixture case %s invalid abi_error" % cid)
+            elif abi == "ODI_BC_ERR_LOAD_SIZE" and e != "ODI_INPUT_ERR_IMAGE":
+                fail(errors, "runtime-limits fixture case %s LOAD_SIZE must map to ODI_INPUT_ERR_IMAGE" % cid)
+        lims = c.get("limit_ids")
+        if not isinstance(lims, list):
+            fail(errors, "runtime-limits fixture case %s limit_ids must be a list" % cid)
+            lims = []
+        for lid in lims:
+            if lid not in limits:
+                fail(errors, "runtime-limits fixture unknown limit ID %s in %s" % (lid, cid))
+            else:
+                used_limits.add(lid)
+        if not isinstance(c.get("rationale"), str) or not c.get("rationale").strip():
+            fail(errors, "runtime-limits fixture case %s rationale required" % cid)
+    for tag in required_tags:
+        if tag not in seen_tags:
+            fail(errors, "runtime-limits fixture required tag missing: %s" % tag)
+    missing_limits = sorted(set(limits) - used_limits)
+    if missing_limits:
+        fail(errors, "runtime-limits table limits unreferenced by fixture corpus: %s" % missing_limits)
+    missing_cats = sorted(INPUT_ERROR_CATEGORIES - used_categories)
+    if missing_cats:
+        fail(errors, "runtime-limits error categories unreferenced by fixture corpus: %s" % missing_cats)
+    if not (root / "tests/fixtures/input-limits/README.md").is_file():
+        fail(errors, "runtime-limits fixture README missing")
+    if not (root / "tests/fixtures/input-limits/README.md").read_text(encoding="utf-8").strip():
+        fail(errors, "runtime-limits fixture README empty")
 
 
 def validate(root):
@@ -387,6 +584,7 @@ def validate(root):
         m = re.search(r"\b(TODO|TBD|FIXME)\b", phase1)
         if m:
             fail(errors, "forbidden placeholder token in phase-1 v2 contract section: %s" % m.group(1))
+    validate_input_limits(root, texts, errors)
     return errors
 
 
