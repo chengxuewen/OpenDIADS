@@ -32,7 +32,7 @@ a stop, the stop's record outlives a reload; D121: one instruction count per tas
 quantum are task-table fields; D122: a task calls several programs in order; D123: globals live in a
 variable table in the image; D124: the contract's prose follows the rulings; D125: host duties
 listed; D126: a reload keeps the force marks; D127: the bare-metal clock counts interrupts; D128:
-the perf measurement waits for task.c; D129-D226 are in `decisions.md` (fourth panel D129-D170; second review D171-D199; third review D200-D226 items 1-27/27; all docs-only, v2 implementation owed, no code/header/binding changed, D171 ABI alignment first). D227-D231 (2026-12-17, docs-only): present-state source/doc gate; Apache/MIT license/compliance; contract-sole authority + D198 amendment; JSON traceability ledger/gate; v2 sole mainline + v1 cleanup trigger; implementation owed. Three defects open: D80 bound unbuilt, `sched.c:23` clears pause every pass, register block not zeroed at load (D127 closed clock/vector). Unbuilt/unmeasured (D128): quantum, stuck threshold, task recovery, target fitness, I/O image,
+the perf measurement waits for task.c; D129-D226 in decisions.md (three reviews; docs-only, v2 owed, D171 alignment first). D227-D232 (2026-12-17, docs-only): status/doc gate; Apache/MIT license compliance; contract-sole authority + D198 amended; JSON traceability ledger/gate; v2 mainline/v1 cleanup trigger; simulator uses C core (Rust Interp test oracle); implementation owed. Three defects open: D80 bound unbuilt, `sched.c:23` clears pause every pass, register block not zeroed at load (D127 closed clock/vector). Unbuilt/unmeasured (D128): quantum, stuck threshold, task recovery, target fitness, I/O image,
 outer watchdog, event bindings, native-block interface, stop record/power-loss survival, cross-task value.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
@@ -41,7 +41,7 @@ through the Renode run; implements D64-D71.
 Product plan: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract specs: v1 `docs/contracts/opendiads-bc.md` (frozen); v2 `docs/contracts/opendiads-bc-v2.md` (normative home, content owed).
-Decisions D1-D231 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-17; batches/supersessions at each entry's head.
+Decisions D1-D232 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-17; batches/supersessions at each entry's head.
 
 ## Modules
 

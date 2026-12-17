@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D231).
+under Open (D129-D232).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,15 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Single simulator engine: C89 core, Rust interpreter as test oracle (D232, 2026-12-17).**
+  The shipped simulator (Session/plant loop, `opendiads run`, DAP/debug and any future host
+  simulation) drives the same C89 runtime core as steel through the safe wrapper; no
+  config-dependent engine switch and no second product engine. Rust `Interp` is a test-only
+  reference oracle for differential/generative checks (or removed after parity) and must not
+  define alternate product semantics. Cross-check tests expand to loader/error/fault/numeric/
+  edge and later v2 host/typed/FB/CALL/stop/lifecycle behavior; C-core defects blocking
+  parity must be fixed first. Refactor, oracle demotion, differential/negative tests, docs/
+  ledger updates remain owed with explicit approval; no code/test change today.
 - **v1 prototype status and v2-only mainline (D231, 2026-12-17).**
   v2 is the sole product mainline; there is no long-term v1 maintenance, dual-version
   runtime support, or v1->v2 translator commitment. Early-stage v1 code/tests/goldens may
