@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D250: user/contributor product docs (concise README, Diataxis tutorials/how-to/reference/explanation, docs index) + runnable CI-tested examples + public status from D227 source; no stale/donor/planned-as-done claims; migration/content owed (2026-12-17)
 - D249: community/release/supply-chain baseline: README/CONTRIBUTING/CoC/SECURITY/SUPPORT/templates/CODEOWNERS/DCO; SemVer+CHANGELOG+signed tags/release checklist; SBOM/signing/provenance/CI SHA pin+least privilege/Scorecard; actual release separately approved (2026-12-17)
 - D248: doc/context scale governance: instructions hard budget 64KiB, status <8KiB, generated indexes, decisions chunked verbatim archive+master index, docs dedup/split, skills/rules pruning, size/freshness gates; migration/tooling owed (2026-12-17)
 - D247: layered verification baseline (per-change strict/differential/ASan/UBSan/static/Miri/32-bit/fuzz-smoke/hermetic/artifacts/C0; nightly fuzz/mutation/HIL/NFR/platform matrix); coverage ratchet/judged; no certification claim; tooling/jobs/tests owed (2026-12-17)
@@ -322,6 +323,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
+- 2026-12-17: D250 — user docs, Diataxis structure, tested examples, public status (docs only; content/tests owed)
 - 2026-12-17: D249 — community governance + release/versioning + supply-chain baseline (docs only; files/pipeline owed)
 - 2026-12-17: D248 — doc/context budget, chunked decisions archive, dedup/split and pruning (docs only; migration/gates owed)
 - 2026-12-17: D247 — layered verification baseline, fuzz/sanitizer/coverage/mutation/HIL (docs only; tooling/tests owed)

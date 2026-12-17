@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D249).
+under Open (D129-D250).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,28 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **User documentation, onboarding and public status (D250, 2026-12-17).**
+  Root README is concise and reader-facing (what/why/get started/help/maintainers/license)
+  linking user docs, CONTRIBUTING/SECURITY/SUPPORT/LICENSE and public status; it stops
+  pointing general users at `.agents/memorys/status.md`. Add audience-separated user docs
+  structured by Diataxis: tutorials (setup, project.yaml+ST, build/run, sim.yaml plant/
+  virtual clock, outputs/diagnostics, DAP basics, RTE/steel concepts with implemented
+  status), how-to guides (config/plant/DAP/diag/tests/CMake/troubleshooting/FAQ), reference
+  (CLI args/exit codes, project/sim schemas, ST subset, error codes, DAP limits, RTE C API/
+  ABI, contract links not copied values), explanation (user architecture, simulator/plant/
+  clock, steel/Renode, boundaries/non-goals, security/certification disclaimers);
+  `docs/README.md` indexes user/contributor-governance/donor-reference-archive audiences;
+  donor docs keep D243 scope and archived plans stay out of user path; explicit
+  implemented/limited/planned labels per D248/D230. Expand `examples/` with runnable tested
+  samples (g001 build/run, sim.yaml plant, DAP breakpoint, diag export, RTE C/CMake) and
+  fresh-clone quickstart smoke where practical; each new user feature ships example/reference;
+  planned features are never shown as shipped. Provide a public status surface generated/
+  validated from D227 single source (phase, available/limited/planned, known limitations,
+  roadmap/support links) without agent-internal notes; internal status/plans remain internal;
+  historical status archived per D243. Docs link/currency/statement/example CI gates and C0
+  negatives (broken link, planned-as-available, stale example, internal status as public,
+  missing example CI) run under D235 strict CI. README/index/docs/examples/public status/
+  gates/ledger rows remain owed with explicit approval; no files changed today.
 - **Community governance, release and supply-chain baseline (D249, 2026-12-17).**
   Add root README product usage/status/support/license pointer, CONTRIBUTING (build/test/gate,
   coding/docs rules, issue/PR/commit process, DCO sign-off), CODE_OF_CONDUCT (Contributor
