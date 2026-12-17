@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D242).
+under Open (D129-D243).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,22 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Donor/reference docs namespace, scoping and history archive (D243, 2026-12-17).**
+  Local ruling IDs stay immutable `D<n>`; donor/reference decision IDs in local docs must be
+  prefixed/labelled donor (e.g. `REF-D119`) and linked from a complete collision table in
+  `docs/reference/README.md` (D1-D22/D24/D92/D94/D99/D108/D113/D114/D117/D119 etc).
+  `decisions.md` stays append-only: add erratum entry for earlier donor D119 references
+  in D1/D48; fix mutable local docs/READMEs/architecture/indexes. Every translated/reference
+  doc gets a standard top banner (source origin/commit/version/hash/line mapping,
+  translation method, D228 license/attribution, reference/historical not-local-ruling
+  statement, known outdated/conflicting claims marked superseded/scoped). Keep a tracked
+  provenance manifest independent of gitignored `.refinfo`; gates verify manifest/files/
+  hash/line counts without skip-as-ok. Archive delivered/superseded plans and old status
+  pages via `git mv` with archived/historical banner and outcome links; live indexes list
+  only current docs, never delete history. Extend doc gates with C0 negatives (missing
+  banner, bare donor D-ID, manifest mismatch, archived listed live) under D235 strict CI.
+  Banners/index/erratum, provenance manifest/gate, archive moves, scoping markers and
+  ledger rows remain owed with explicit approval; no document edited/moved today.
 - **Untrusted input/path confinement and resource limits (D242, 2026-12-17).**
   Project/ST files, `project.yaml`/`sim.yaml`, `.hex`/v2 images/manifests, DAP JSON/frames,
   CLI args/paths are untrusted until validated; local privilege is not file trust; updates
