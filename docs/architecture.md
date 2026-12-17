@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D243).
+under Open (D129-D244).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,25 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Layered standards/interoperability roadmap (D244, 2026-12-17).**
+  The C89 core stays standards-neutral (OpenDIADS bytecode/runtime + D223 FBs/CALL/native ABI;
+  no OPC UA/fieldbus/PLCopen/61499 stacks in core). L1 tooling owns IEC 61131-3 staged
+  languages and PLCopen XML/IEC 61131-10 import/export profiles mapped to project.yaml/ST/
+  bytecode with declared subsets/unsupported-element rejection/round-trip and external-tool
+  interop tests; CNC/G-code stays host/L5 motion service per D223. Host/L5/ports own OPC UA
+  northbound gateway/profile (D239/D241 security), Modbus/HART/EtherCAT pluggable adapters via
+  D193 bus manifest, hard-real-time/SoE/FSoE dedicated ports/hardware with conformance tests;
+  planned modbus/hart/amw-zenoh crates are future slices. D223 controls 61499: L1 compiles
+  ECC to bytecode, host/L5 owns event queues/routing/object tables via D194; v2 core stores/
+  executes no 61499 tables/ECC; v1 61499 image-table text is historical under D231/D243;
+  future 61499 host-config/v3-TLV model needs a separate ruling. No implementation forced
+  immediately; candidate order PLCopen XML subset, host OPC UA gateway/Modbus adapter, then
+  HART/EtherCAT on concrete hardware/partner/cert need. Every profile requires its own
+  approved slice with declared version/subset/test vectors/interop/negative tests/CI gate and
+  D230 ledger row; no "supports X" or IEC 62443/61508/13849 conformance claim without
+  evidence (formal safety/security certification deferred to real need). Profiles/tests/adapter
+  slices/doc cleanup/ledger rows remain owed with explicit approval; no code or contract body
+  today.
 - **Donor/reference docs namespace, scoping and history archive (D243, 2026-12-17).**
   Local ruling IDs stay immutable `D<n>`; donor/reference decision IDs in local docs must be
   prefixed/labelled donor (e.g. `REF-D119`) and linked from a complete collision table in
