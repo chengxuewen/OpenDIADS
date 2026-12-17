@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D244).
+under Open (D129-D245).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,26 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Safety supervisor acceptance and OTA interaction (D245, 2026-12-17).**
+  Every real-output port defines/verifies an independent supervisor and declares heartbeat
+  period/max gap/timeout and fault-to-safe-output response budget, safe-output truth table/
+  pin mapping/default safe state, power-up/reset/power-loss/clock-loss behavior, persistent
+  reset cause/safety events (D212/D220/D225), and explicit authorized recovery (no auto
+  re-enable); missing/failing supervisor refuses real outputs; simulation/non-production
+  cannot claim production safety. Startup and periodic self-tests include watchdog timeout
+  functional test/reset-source verification (windowed/independent timebase where claimed)
+  and fault-injection tests for heartbeat stop, host hang, OS starvation, CPU/clock/power
+  loss, native-block hang, update power loss/rollback; results evidenced on target/HIL/bench
+  with C0 negatives. Throughout bootloader/dual-slot/trial/warm updates (D167/D205/D206/
+  D208/D209) the supervisor stays active and enforces safe outputs; never disabled or its
+  safety timeout loosened for OTA; if update needs longer than heartbeat window use a
+  fault-safe update-period liveness protocol or keep outputs safe; D240 safety stop preempts
+  updates; donor watchdog-disabled-during-upgrade text is superseded/removed. After update/
+  rollback/power loss, trial health confirmation and explicit authorized recovery precede
+  real-output re-enable. D179 timeout stops hand off to the supervisor; D220/D225 record
+  events. Port contracts/supervisor hardware/self-test APIs/fault-injection evidence/update
+  protocol/doc cleanup/ledger rows remain owed with explicit approval; no code, hardware or
+  contract body today.
 - **Layered standards/interoperability roadmap (D244, 2026-12-17).**
   The C89 core stays standards-neutral (OpenDIADS bytecode/runtime + D223 FBs/CALL/native ABI;
   no OPC UA/fieldbus/PLCopen/61499 stacks in core). L1 tooling owns IEC 61131-3 staged

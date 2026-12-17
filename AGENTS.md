@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D245: D211 supervisor acceptance contract (heartbeat/timeout/response, safe-output truth table, startup/periodic self-tests, fault injection); stays active through all updates/OTA never disabled/weakened; recovery/tests/ports owed (2026-12-17)
 - D244: standards/interoperability layered: core standards-neutral, L1 IEC/PLCopen/CNC, host/L5 OPC UA/fieldbus adapters, D223 61499 host/L5; explicit subset profiles/interop tests; no unsupported conformance claims; profiles/docs/tests owed (2026-12-17)
 - D243: donor/reference docs non-normative scoped with mandatory provenance banners and prefixed donor IDs; tracked clean-clone provenance; historical plans archived with status; collision mapping/erratum/gates owed (2026-12-17)
 - D242: project/config/image/DAP/CLI inputs untrusted; allowlist schemas, cross-platform canonical path confinement, numbered resource limits, fail-closed errors, C/Rust loader parity, fuzz/negative tests owed (2026-12-17)
@@ -317,6 +318,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
+- 2026-12-17: D245 — safety supervisor testability/fault injection and OTA watchdog policy (docs only; ports/tests owed)
 - 2026-12-17: D244 — layered standards/interoperability roadmap and 61499 host/L5 placement (docs only; profiles/tests owed)
 - 2026-12-17: D243 — donor IDs/scope banners/provenance manifest/archive policy (docs only; migration/gates owed)
 - 2026-12-17: D242 — untrusted input/path confinement and resource limits (docs only; code/tests owed)
