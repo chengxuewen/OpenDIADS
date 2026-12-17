@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D239).
+under Open (D129-D240).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,20 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Safety-stop priority vs gateway/fail-closed audit (D240, 2026-12-17).**
+  Safety-stop paths (physical E-stop/safety input, D211 independent supervisor, D148/D179
+  join/watchdog timeout, strictly local stop-only control) unconditionally enter D210 stop,
+  drive safe outputs and abort in-flight privileged ops; no auth/session/key/software config
+  may delay/disable them. They must not depend on gateway reachability or key/audit
+  writability; audit failure still executes stop and records alarm/independent safety event,
+  D220 stop-readback/cause/tick/boot token and D225 timeline where available, never forging
+  audit success; missing records reconciled after recovery. D207 fail-closed applies to
+  privileged mutating ops; D191 gateway excludes safety-stop-only local input. Remote stop
+  remains authenticated/authorized/audited; restart/re-arm/fault reset/force/write/load/
+  warm/boot/config remain gateway-authenticated and fail-closed on audit failure (state
+  unchanged). Ports implement independent physical/supervisor safe-output paths (D211).
+  Rule/contract/threat-model text sync, stop-only surface/host hooks, tests/fault injection
+  and ledger rows remain owed with explicit approval; no code or contract body today.
 - **Unified security key/session/auth/replay contract (D239, 2026-12-17).**
   One versioned normative contract (`docs/contracts/security-key-session-v1.md` proposal)
   governs keys (purpose-separated hierarchy incl boot/image/manifest/session/audit/device/
