@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D237).
+under Open (D129-D238).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,20 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Versioned threat model and review triggers (D238, 2026-12-17).**
+  Maintain a repository-owned versioned threat model (`docs/security/threat-model.md`
+  proposal): assets (safety outputs/process, program/image integrity, force/stop/debug
+  authority, boot token/keys/audit, config/diagnostics, supply chain), trust boundaries/
+  data flows (untrusted project/config/images, CLI/DAP, host/RTE, future IPC/network/panel,
+  boot/update/storage, supervisor, logs/exports, dev/supply chain), attacker assumptions,
+  STRIDE + ICS/OT threat catalogue mapped to existing D controls, gaps, residual risk and
+  owners, and explicit out-of-scope/assumptions. Update at architecture/trust-boundary/
+  network/interface/update/debug/key/supply-chain changes, phase gates/pre-release,
+  incidents/new rulings; lightweight change reminder/checklist (no heavy tooling). Feeds
+  adjudications 13-16 and slices; formal IEC 62443/61508/13849 certification assessment
+  remains deferred until real certification need; not a conformance claim. Document/
+  diagrams/checklist/initial analysis/links/ledger rows remain owed with explicit approval;
+  no code or contract change today.
 - **Cross-repo coordinated slice and lockstep manifest (D237, 2026-12-17).**
   Main repo and OpenDIADS-RTE remain separate: main owns contracts/architecture/decisions/
   Rust toolchain/traceability; RTE owns C header/source/ports/CMake/tests; vendored c89 and
