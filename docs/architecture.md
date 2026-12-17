@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D246).
+under Open (D129-D247).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,27 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Layered verification baseline (D247, 2026-12-17).**
+  Required per-change/PR tier: strict unit/integration/golden checks, C/Rust differential
+  loader/execution tests (valid/malformed/error/fault/boundary), regression for every fixed
+  bug, ASan+UBSan on host C/Rust tests, C static analysis (cppcheck/clang-tidy or equivalent)
+  plus strict warnings, Miri on eligible Rust/unsafe tests with documented native-FFI
+  exclusions, 32-bit pointer-width ABI compile/layout checks and available platform jobs,
+  fuzz-smoke/corpus regression for parsers/config/images/DAP/ST, hermetic tests (unique temp/
+  cleanup on panic/injected clock/no busy-spin/no missing-corpus silent success), uploaded
+  logs/JUnit artifacts and C0 planted-negative gate self-tests; required CI runs with no
+  skip-as-ok (D235). Nightly/release heavy tier: long fuzz/property campaigns, mutation
+  testing (cargo-mutants/equivalent Rust, targeted C sabotage/mutation/fault injection),
+  HIL/Renode/steel and D245 fault injection, D246 NFR target measurements/soak, expanded
+  OS/compiler/platform matrix, linked to D230 ledger/release evidence. Coverage is measured
+  (region/line/branch/function and MC/DC where supported) with baseline/ratchet and critical-
+  path judgement (loader/parser/errors/safety/security/debug/update), not a blind percentage;
+  missing coverage judged. Every new parser/format ships fuzz/property tests; bugs become
+  corpus/regression cases; surviving mutants judged. Sanitizer/Miri/fuzz/coverage/mutation
+  passage is not proof of zero bugs/UB/soundness or certification; limits documented; formal
+  security/safety certification-grade coverage remains separate. Strategy/tool matrix/jobs/
+  fuzz/property/coverage/mutation/HIL/NFR/hermetic/artifact fixes and ledger rows remain
+  owed with explicit approval; no code, CI, test or contract body today.
 - **Central NFR baseline and per-target profiles (D246, 2026-12-17).**
   Add a central NFR baseline policy/template and per-port/target profile tables covering:
   stack (static usage analysis + runtime high-water measurement, declared stack sizes,
