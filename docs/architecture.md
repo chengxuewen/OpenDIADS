@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D247).
+under Open (D129-D248).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,26 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Documentation/context scale governance (D248, 2026-12-17).**
+  Set a hard always-on `instructions[]` budget initially 64 KiB and keep status under 8,000
+  bytes; increasing requires explicit policy change. `AGENTS.md` becomes a compact entry map
+  with generated index links; long rules (e.g. edit-safety) split into mounted core + on-demand
+  detail tables; only essential rules stay mounted. Decisions remain append-only/immutable;
+  completed historical entries archive verbatim into `.agents/memorys/decisions/` chunk files
+  (size/entry caps, links preserved) while the active ledger + generated master index grow the
+  newest entries; D230 JSON ledger supplies the searchable ID/status/topic/amends/tests/owed
+  index; D226/D230/memory-digest scanners cover all chunks with unique IDs/no missing chunks
+  and no default full-history load. Per D229 contracts are sole normative text; architecture
+  is trimmed to informative structure/links, oversized docs split by topic with generated
+  TOC/index, `docs/README.md` is the canonical index, generated summaries never hand-edited,
+  stale plans archived per D243. Consolidate overlapping skills/triggers under one boundary
+  map, archive/retire unused skills with pointer/alias, and publish an explicit always-on vs
+  on-demand skills/rules owner table. Gates enforce instruction/status/hub/chunk budgets, ID
+  uniqueness, index freshness, live/archive index and links; C0 negatives (over budget,
+  status over cap, duplicate/missing ID/chunk, stale index) turn red under D235 strict CI;
+  report sizes and review prune candidates periodically. History/provenance/proposals are
+  never deleted; migrations/tooling/generated indexes/skills-rules pruning/gates/ledger rows
+  remain owed with explicit approval; no code, script, CI or contract body today.
 - **Layered verification baseline (D247, 2026-12-17).**
   Required per-change/PR tier: strict unit/integration/golden checks, C/Rust differential
   loader/execution tests (valid/malformed/error/fault/boundary), regression for every fixed
