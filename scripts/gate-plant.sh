@@ -8,28 +8,41 @@
 # Sabotage that reddens this: build the plant but never run it, drop the pass boundary, or
 # let a zero clock step through. Each was observed red before this leg was trusted (C0).
 set -uo pipefail
-cd "$(dirname "$0")/.." || exit 2
+# shellcheck source=lib/gate-protocol.sh
+source "$(dirname "$0")/lib/gate-protocol.sh"
+gate_init
+cd "$(dirname "$0")/.." || gate_fail "cannot cd to repo root"
 
 # shellcheck source=/dev/null
 source scripts/toolchain.sh
 CARGO_CMD=()
-_prefix="$(opd_cargo_prefix)" && [ -n "$_prefix" ] && CARGO_CMD=($_prefix)
+if _prefix="$(opd_cargo_prefix)"; then
+  [ -n "$_prefix" ] && CARGO_CMD=($_prefix)
+else
+  gate_fail "toolchain resolution failed"
+fi
 
 have() { [ -d "crates/$1" ] && [ -f "crates/$1/Cargo.toml" ]; }
 if ! have opendiads-sim; then
-  echo "skip plant (crates/opendiads-sim is not landed)"
-  exit 0
+  gate_fail "crates/opendiads-sim is not landed"
 fi
 
 fail=0
 
 run_suite() {
   local label="$1"; shift
-  local out
+  local out log n
   if out=$("${CARGO_CMD[@]}" cargo test "$@" 2>&1); then
-    local n
-    n=$(printf '%s\n' "$out" | grep -oE '[0-9]+ passed' | awk '{s+=$1} END {print s+0}')
-    echo "ok   plant $label: ${n} tests passed"
+    log="$(mktemp "${TMPDIR:-/tmp}/opendiads-plant.XXXXXX")"
+    printf '%s\n' "$out" > "$log"
+    n="$(gate_test_count "$log")"
+    rm -f "$log"
+    if [ "${n:-0}" -le 0 ]; then
+      echo "FAIL plant $label: cargo test collected zero tests"
+      fail=1
+    else
+      echo "ok   plant $label: ${n} tests passed"
+    fi
   else
     echo "FAIL plant $label:"
     printf '%s\n' "$out" | grep -E 'FAILED|panicked|^error' | head -8
@@ -43,4 +56,8 @@ run_suite "sim" -p opendiads-sim
 run_suite "simconf" -p opendiads-cli --test simconf
 run_suite "run" -p opendiads-cli --test run_sim
 
-exit "$fail"
+if [ "$fail" -eq 0 ]; then
+  gate_ok "plant batch"
+else
+  gate_fail "plant batch failed"
+fi

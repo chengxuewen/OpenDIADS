@@ -12,16 +12,20 @@
 # Rationale (C0): NOTICE claimed a port existed while nothing proved which donor file
 # each page came from. A ledger without a check is the same as no ledger.
 set -uo pipefail
-cd "$(dirname "$0")/.." || exit 2
+# shellcheck source=lib/gate-protocol.sh
+source "$(dirname "$0")/lib/gate-protocol.sh"
+gate_init
+cd "$(dirname "$0")/.." || gate_fail "cannot cd to repo root"
 
 ledger="docs/modules/PROVENANCE.md"
 donor=".refinfo/weftik/docs/modules"
 
 if [ ! -f "$ledger" ]; then
-  printf 'FAIL %s missing\n' "$ledger"; exit 1
+  printf 'FAIL %s missing\n' "$ledger"
+  gate_fail "provenance ledger missing"
 fi
 if [ ! -d "$donor" ]; then
-  printf 'skip provenance (donor tree absent)\n'; exit 0
+  gate_skip "donor tree .refinfo absent (gitignored, not in clean clone)" "maintainer restores .refinfo donor checkout; tracked clean-clone manifest lands in E0-13"
 fi
 
 fail=0
@@ -48,6 +52,8 @@ done <<< "$rows"
 
 if [ "$fail" -eq 0 ]; then
   printf 'ok provenance (%d ledger rows, all resolve)\n' "$n"
-  printf 'gate-provenance: PASS\n'; exit 0
+  printf 'gate-provenance: PASS\n'
+  gate_ok "$n ledger rows resolve"
 fi
-printf 'gate-provenance: FAIL\n'; exit 1
+printf 'gate-provenance: FAIL\n'
+gate_fail "provenance ledger drift"

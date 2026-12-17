@@ -10,7 +10,10 @@
 # Rationale (C0): the README already pointed at LICENSE once with no file behind it.
 # Consistency without a check is a mood.
 set -uo pipefail
-cd "$(dirname "$0")/.." || exit 2
+# shellcheck source=lib/gate-protocol.sh
+source "$(dirname "$0")/lib/gate-protocol.sh"
+gate_init
+cd "$(dirname "$0")/.." || gate_fail "cannot cd to repo root"
 
 fail=0
 ok()   { printf 'ok %s\n' "$*"; }
@@ -51,5 +54,9 @@ else
   ok "NOTICE names Apache-2.0"
 fi
 
-if [ "$fail" -eq 0 ]; then printf 'gate-license: PASS\n'; exit 0; fi
-printf 'gate-license: FAIL\n'; exit 1
+if [ "$fail" -eq 0 ]; then
+  printf 'gate-license: PASS\n'
+  gate_ok "four license surfaces agree"
+fi
+printf 'gate-license: FAIL\n'
+gate_fail "license surface mismatch"

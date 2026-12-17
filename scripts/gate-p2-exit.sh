@@ -17,22 +17,27 @@
 #
 # Sabotage that reddens this: change an opcode constant, or alter the encoder's line shape.
 set -uo pipefail
-cd "$(dirname "$0")/.." || exit 2
+# shellcheck source=lib/gate-protocol.sh
+source "$(dirname "$0")/lib/gate-protocol.sh"
+gate_init
+cd "$(dirname "$0")/.." || gate_fail "cannot cd to repo root"
 
 # shellcheck source=/dev/null
 source scripts/toolchain.sh
 CARGO_CMD=()
-_prefix="$(opd_cargo_prefix)" && [ -n "$_prefix" ] && CARGO_CMD=($_prefix)
+if _prefix="$(opd_cargo_prefix)"; then
+  [ -n "$_prefix" ] && CARGO_CMD=($_prefix)
+else
+  gate_fail "toolchain resolution failed"
+fi
 
 GOLDEN_DIR="3rdparty/OpenDIADS-RTE/tests/golden"
 if [ ! -d "$GOLDEN_DIR" ]; then
-  echo "skip p2-exit (the golden corpus is absent: the RTE submodule is not checked out)"
-  exit 0
+  gate_fail "golden corpus absent at $GOLDEN_DIR (RTE submodule missing)"
 fi
 
 if [ ! -f "crates/opendiads-sim/Cargo.toml" ]; then
-  echo "skip p2-exit (crates/opendiads-sim is not landed)"
-  exit 0
+  gate_fail "crates/opendiads-sim is not landed"
 fi
 
 fail=0
@@ -40,7 +45,12 @@ fail=0
 # The two-direction test set carries both clauses.
 if out=$("${CARGO_CMD[@]}" cargo test -p opendiads-sim --test p2_exit 2>&1); then
   n=$(printf '%s\n' "$out" | grep -cE '^test .* \.\.\. ok' || true)
-  echo "ok   p2-exit bidirectional frames: ${n} assertions passed"
+  if [ "${n:-0}" -le 0 ]; then
+    echo "FAIL p2-exit bidirectional frames collected zero tests"
+    fail=1
+  else
+    echo "ok   p2-exit bidirectional frames: ${n} assertions passed"
+  fi
 else
   echo "FAIL p2-exit the bidirectional frames test failed:"
   printf '%s\n' "$out" | grep -E 'FAILED|panicked|differ|must' | head -10
@@ -50,11 +60,20 @@ fi
 # The lockstep comparison is the other clause ("the same .hex, two implementations").
 if out=$("${CARGO_CMD[@]}" cargo test -p opendiads-sim --test cross_check 2>&1); then
   n=$(printf '%s\n' "$out" | grep -cE '^test .* \.\.\. ok' || true)
-  echo "ok   p2-exit lockstep agreement: ${n} comparisons passed"
+  if [ "${n:-0}" -le 0 ]; then
+    echo "FAIL p2-exit lockstep agreement collected zero tests"
+    fail=1
+  else
+    echo "ok   p2-exit lockstep agreement: ${n} comparisons passed"
+  fi
 else
   echo "FAIL p2-exit the lockstep comparison failed:"
   printf '%s\n' "$out" | grep -E 'FAILED|panicked|differs|diverge' | head -10
   fail=1
 fi
 
-exit "$fail"
+if [ "$fail" -eq 0 ]; then
+  gate_ok "P2 exit predicate"
+else
+  gate_fail "P2 exit predicate failed"
+fi

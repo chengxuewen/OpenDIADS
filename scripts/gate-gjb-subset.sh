@@ -19,7 +19,10 @@
 # Each rule below names the GJB constraint it pins, so a failure reads as "this rule broke",
 # not "the gate is red".
 set -uo pipefail
-cd "$(dirname "$0")/.." || exit 2
+# shellcheck source=lib/gate-protocol.sh
+source "$(dirname "$0")/lib/gate-protocol.sh"
+gate_init
+cd "$(dirname "$0")/.." || gate_fail "cannot cd to repo root"
 
 RTE="3rdparty/OpenDIADS-RTE"
 fail=0
@@ -28,8 +31,7 @@ bad()  { printf 'FAIL %s\n' "$*"; fail=1; }
 skip() { printf 'skip %s\n' "$*"; }
 
 if [ ! -d "$RTE/src" ]; then
-  skip "gjb-subset (the RTE core is not present)"
-  exit 0
+  gate_fail "RTE core not present at $RTE/src (required checkout)"
 fi
 
 # --- Rule 1: no heap on the RT path (whitepaper iron rule; GJB's allocation ban) ---------
@@ -69,7 +71,7 @@ fi
 if grep -qE 'odi_vm_step' "$RTE/src/sched.c"; then
   ok "gjb-3b the scheduler drives the step (loop-owned, not step-owned)"
 else
-  skip "gjb-3b sched.c has no step call to inspect"
+  bad "gjb-3b sched.c has no step call to inspect (renamed/removed anchor)"
 fi
 
 # --- Rule 4: strict C89 on every core translation unit -----------------------------------
@@ -109,7 +111,8 @@ echo
 if [ "$fail" -ne 0 ]; then
   echo "gjb-subset: FAILED -- one or more structural constraints regressed."
   echo "            This is NOT a compliance verdict; see docs/compliance-probe.md."
-  exit 1
+  gate_fail "machine-checkable GJB subset regressed"
 fi
 echo "gjb-subset: ok -- the machine-checkable subset holds."
 echo "            NOT a MISRA/GJB conformance claim (D55)."
+gate_ok "machine-checkable GJB subset holds (not a compliance claim)"

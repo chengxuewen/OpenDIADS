@@ -26,8 +26,8 @@ def _section(text, header):
 
 def main():
     if not os.path.exists(CARGO):
-        print("check-manifest: skip (no Cargo.toml)")
-        return 0
+        print("check-manifest: FAIL required Cargo.toml is missing")
+        return 1
     findings = 0
     text = open(CARGO, encoding="utf-8").read()
 

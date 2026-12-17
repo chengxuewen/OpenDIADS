@@ -21,6 +21,7 @@ nodejs = ">=22,<25"     # MCP launcher + LSP wraps
 rust = ">=1.85,<2"      # Rust toolchain (product + gates)
 ripgrep = ">=14,<15"    # the tool-routing exact-search path
 ruff = ">=0.8,<1"       # scripts/agents lint (optional)
+cargo-deny = ">=0.16,<1"
 
 [tasks]
 # Agent layer (pure python; also runnable natively via ./opendiads.sh)

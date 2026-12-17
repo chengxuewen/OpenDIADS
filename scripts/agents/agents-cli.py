@@ -23,8 +23,8 @@ SUBCOMMANDS = ("sync", "check", "status")
 
 def _run(script, command):
     if not os.path.exists(script):
-        print("== %s: not present (deferred layer) ==" % os.path.basename(script))
-        return 0
+        print("== %s: FAIL missing required delegate script ==" % os.path.basename(script))
+        return 1
     return subprocess.run([sys.executable, script, command], cwd=ROOT).returncode
 
 

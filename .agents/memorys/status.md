@@ -50,7 +50,7 @@ Decisions D1-D257 in `.agents/memorys/decisions.md` (D101 never minted); 2026-12
 | module docs | reference tree mirrored: 41 translated docs + per-layer READMEs under `docs/modules/` |
 
 ## Verification
-Historical snapshot 2026-12-14 (not D235 strict compliance; strict tri-state gate owed).
+Strict tri-state gate landed 2026-12-17 (E0-3, D235); the 2026-12-14 row below is historical only.
 
 | Check | Command | Result |
 |---|---|---|
@@ -70,6 +70,8 @@ Historical snapshot 2026-12-14 (not D235 strict compliance; strict tri-state gat
 | agent-lint | `python3 scripts/agents/agent-lint.py` | 9 roles, teams ok, 0 finding (2026-12-08) |
 | MCP full-rewrite negative | ghost server inject -> check red -> sync -> green | pass (2026-12-08) |
 | full local gate | `bash scripts/check.sh` | historical snapshot ok=36 skip=1 fail=0 (37 legs, 2026-12-14); skip = commit-shape |
+| strict gate (E0-3) | `bash scripts/check.sh --strict` | ok=38 skip=0 optional_skip=0 fail=0 (2026-12-17); CI pins action SHAs + pixi sha256; selftest 66 checks |
+| gate selftest | `bash scripts/gate-selftest.sh` | 66 negative/positive checks pass (2026-12-17); planted skip/zero-test/missing-result/anchor cases red |
 
 ## Open items
 

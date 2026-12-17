@@ -18,12 +18,15 @@
 #
 # Sabotage that reddens this: tag a commit whose VERSION differs from the tag name.
 set -uo pipefail
-cd "$(dirname "$0")/../3rdparty/OpenDIADS-RTE" || exit 2
+# shellcheck source=lib/gate-protocol.sh
+source "$(dirname "$0")/lib/gate-protocol.sh"
+gate_init
+cd "$(dirname "$0")/../3rdparty/OpenDIADS-RTE" || gate_fail "RTE submodule absent"
 
 VERSION_LINE="$(grep -m1 -oE 'project\(opendiads_rte VERSION [0-9]+\.[0-9]+\.[0-9]+' CMakeLists.txt || true)"
 if [ -z "$VERSION_LINE" ]; then
   echo "FAIL rte-version: CMakeLists.txt has no project(... VERSION x.y.z)"
-  exit 1
+  gate_fail "CMakeLists.txt has no project VERSION"
 fi
 VERSION="${VERSION_LINE##* VERSION }"
 
@@ -34,19 +37,20 @@ if [ -z "$AT_TAG" ]; then
   TAGS="$(git tag 2>/dev/null | wc -l)"
   if [ "$TAGS" -eq 0 ]; then
     echo "ok rte-version: VERSION ${VERSION}, no release tags yet (nothing to compare)"
+    gate_ok "VERSION ${VERSION}, no release tags yet"
   else
     echo "ok rte-version: VERSION ${VERSION}, HEAD is past the last release tag"
+    gate_ok "VERSION ${VERSION}, HEAD past last release tag"
   fi
-  exit 0
 fi
 
 # A tag is an identity claim: it must agree with the VERSION it snapshots.
 TAG_VERSION="${AT_TAG#v}"
 if [ "$TAG_VERSION" = "$VERSION" ]; then
   echo "ok rte-version: release tag ${AT_TAG} matches VERSION ${VERSION}"
-  exit 0
+  gate_ok "release tag ${AT_TAG} matches VERSION ${VERSION}"
 fi
 
 echo "FAIL rte-version: tag ${AT_TAG} says ${TAG_VERSION} but CMakeLists says ${VERSION}"
 echo "                  a release tag must snapshot a commit whose VERSION matches it"
-exit 1
+gate_fail "tag ${AT_TAG} (${TAG_VERSION}) disagrees with VERSION ${VERSION}"

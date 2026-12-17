@@ -16,7 +16,7 @@
 | Tagline | *One program. Simulator and steel.* |
 | Peers | CODESYS, TwinCAT, Rockwell Studio 5000, Eclipse 4diac |
 | Language split | Rust toolchain (this repo) + C89 runtime (`OpenDIADS-RTE`, separate repo) |
-| Phase now | **P0/P1 execution slices landed; v2 mainline ruled, not built**; Phase 0 enablers + v1 blocker fixes precede the P1-1 D171 settled-ABI alignment, then P1-2 profile-neutral walking skeleton and P1-3 N0/M0 contract gate (plan rev 5; execution not authorized) |
+| Phase now | **P0/P1 execution slices landed; v2 mainline ruled, not built**; Phase 0 enablers + v1 blocker fixes precede the P1-1 D171 settled-ABI alignment, then P1-2 profile-neutral walking skeleton and P1-3 N0/M0 contract gate (plan rev 5; Batch 0 started: E0-3 strict gate landed, later slices not authorized) |
 | Landed today | agent-governance layer, P1 Rust crates through P1-9a, RTE P0/P1, simulator/plant/steel track through Renode, contract specs (v1 frozen; v2 normative scaffold), crate map, reference profiles, plans; RTE submodule wired/pinned (S-1 resolved 2026-12-10); D227-D257 rulings incl. scheduling profiles/N0-M0 contract text (docs only, implementation/tooling owed) |
 
 > Present-state note (D227/D231/D250): this section's rule is tightened beyond vision wording:

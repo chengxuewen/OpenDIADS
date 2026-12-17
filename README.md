@@ -36,8 +36,10 @@ track has landed through a manual Renode run (D233 steel/Renode gate leg and CI 
 Early v1 is an unsupported prototype reference; **v2 is the sole mainline** (D231). The task
 scheduler and the v2 runtime rules are ruled and not yet written; the fourth review queue
 (25/25, D227-D251) and follow-up adjudications D252-D257 are closed as docs-only rulings whose
-implementation/tooling is owed. The D251 v2-runtime plan exists (rev 5, drafted/reviewed;
-execution not authorized): Phase 0 enablers plus v1 blocker fixes come first, then P1-1 D171
+implementation/tooling is owed. The D251 v2-runtime plan exists (rev 5, drafted/reviewed);
+Batch 0 started with E0-3 landed (strict tri-state gate, pinned CI provisioning/artifacts,
+C0 gate self-tests); E0-2/E0-6 and later slices await explicit approval: Phase 0 enablers plus
+v1 blocker fixes come first, then P1-1 D171
 settled-ABI alignment as the first ABI slice, P1-2 walking skeleton (profile-neutral), and P1-3
 N0/M0 scheduling contract gate. D254-D257 adopt execution profiles U/P (U mainline, P preserves
 D135), multi-VM 4a/4b (4c deferred), strict U native-block admission, and platform/deployment

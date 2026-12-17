@@ -2,7 +2,10 @@
 # check-numbering.sh -- memory numbering discipline.
 # Derives the max D{n}/PIT-{n}/C{n} and asserts no duplicate ids within each file.
 set -uo pipefail
-cd "$(dirname "$0")/.." || exit 2
+# shellcheck source=lib/gate-protocol.sh
+source "$(dirname "$0")/lib/gate-protocol.sh"
+gate_init
+cd "$(dirname "$0")/.." || gate_fail "cannot cd to repo root"
 
 mem=".agents/memorys"
 rc=0
@@ -24,5 +27,10 @@ check_dups "$mem/conventions.md" '^## C[0-9]+' 'C-id'
 
 maxd="$(grep -oE '^## D[0-9]+' "$mem/decisions.md" 2>/dev/null | grep -oE '[0-9]+' | sort -n | tail -1)"
 [ -n "$maxd" ] && echo "numbering: max decision = D$maxd"
-[ "$rc" -eq 0 ] && echo "numbering: PASS" || echo "numbering: FAIL"
-exit "$rc"
+if [ "$rc" -eq 0 ]; then
+  echo "numbering: PASS"
+  gate_ok "memory ids unique"
+else
+  echo "numbering: FAIL"
+  gate_fail "duplicate or invalid memory id"
+fi

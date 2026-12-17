@@ -14,20 +14,26 @@
 #
 # Sabotage that reddens this: change any lowering rule, or break the manifest validator.
 set -uo pipefail
-cd "$(dirname "$0")/.." || exit 2
+# shellcheck source=lib/gate-protocol.sh
+source "$(dirname "$0")/lib/gate-protocol.sh"
+gate_init
+cd "$(dirname "$0")/.." || gate_fail "cannot cd to repo root"
 
 # shellcheck source=/dev/null
 source scripts/toolchain.sh
 CARGO_CMD=()
-_prefix="$(opd_cargo_prefix)" && [ -n "$_prefix" ] && CARGO_CMD=($_prefix)
+if _prefix="$(opd_cargo_prefix)"; then
+  [ -n "$_prefix" ] && CARGO_CMD=($_prefix)
+else
+  gate_fail "toolchain resolution failed"
+fi
 
 PROJECT="examples/g001/project.yaml"
 ARTIFACT="examples/g001/build/g001_if_while.hex"
 GOLDEN="3rdparty/OpenDIADS-RTE/tests/golden/g001_if_while.hex"
 
 if [ ! -f "$PROJECT" ]; then
-  echo "skip p1-exit (the g001 fixture project is absent)"
-  exit 0
+  gate_fail "the g001 fixture project is absent at $PROJECT"
 fi
 
 fail=0
@@ -37,13 +43,13 @@ if out=$("${CARGO_CMD[@]}" cargo run -q -p opendiads-cli -- build --project "$PR
   echo "ok   p1-exit build: $out"
 else
   echo "FAIL p1-exit build: $out"
-  exit 1
+  gate_fail "P1 exit build failed"
 fi
 
 # Step 2: the artifact exists where the manifest says it does.
 if [ ! -f "$ARTIFACT" ]; then
   echo "FAIL p1-exit the build did not produce $ARTIFACT"
-  exit 1
+  gate_fail "build artifact missing"
 fi
 echo "ok   p1-exit artifact present ($(wc -l < "$ARTIFACT") lines)"
 
@@ -57,7 +63,8 @@ if [ -f "$GOLDEN" ]; then
     fail=1
   fi
 else
-  echo "skip p1-exit golden comparison (corpus absent)"
+  echo "FAIL p1-exit golden corpus absent at $GOLDEN"
+  fail=1
 fi
 
 # Step 4: run it and assert the final signal.
@@ -82,4 +89,8 @@ fi
 echo "MANUAL p1-exit deploy: needs one Linux controller + a ruled transport (P1-8b)"
 echo "       the ports/linux shim is gate-green; the leg itself is human-in-the-loop"
 
-exit "$fail"
+if [ "$fail" -eq 0 ]; then
+  gate_ok "P1 exit predicate"
+else
+  gate_fail "P1 exit predicate failed"
+fi

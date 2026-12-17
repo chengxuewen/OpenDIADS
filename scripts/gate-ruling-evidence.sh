@@ -19,7 +19,10 @@
 #
 # Usage: bash scripts/gate-ruling-evidence.sh
 set -uo pipefail
-cd "$(dirname "$0")/.." || exit 2
+# shellcheck source=lib/gate-protocol.sh
+source "$(dirname "$0")/lib/gate-protocol.sh"
+gate_init
+cd "$(dirname "$0")/.." || gate_fail "cannot cd to repo root"
 
 LEDGER=".agents/memorys/decisions.md"
 APPLIES_FROM=91
@@ -71,17 +74,17 @@ self_test() {
 }
 
 if [ ! -f "$LEDGER" ]; then
-  echo "skip ruling-evidence (no ledger at $LEDGER)"
-  exit 0
+  echo "ruling-evidence: required ledger missing at $LEDGER"
+  gate_fail "required ledger missing at $LEDGER"
 fi
 
-self_test || exit 1
+self_test || gate_fail "self-test failed"
 
 out="$(scan "$LEDGER" "$APPLIES_FROM")"
 if [ -n "$out" ]; then
   echo "FAIL ruling-evidence: a claim names no test or command (name it, or call it an assumption):"
   printf '%s\n' "$out" | head -5
-  exit 1
+  gate_fail "an evidence claim names no test or command"
 fi
 echo "ok   ruling-evidence: every coverage claim from D${APPLIES_FROM} on names its test"
-exit 0
+gate_ok "every coverage claim from D${APPLIES_FROM} on names its test"

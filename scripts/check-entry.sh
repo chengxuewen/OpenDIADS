@@ -8,7 +8,10 @@
 #   OPENDIADS_TOOLCHAIN=bogus          -> 2
 #   OPENDIADS_TOOLCHAIN=pixi  (no pixi)-> 127
 set -uo pipefail
-cd "$(dirname "$0")/.." || exit 2
+# shellcheck source=lib/gate-protocol.sh
+source "$(dirname "$0")/lib/gate-protocol.sh"
+gate_init
+cd "$(dirname "$0")/.." || gate_fail "cannot cd to repo root"
 rc=0
 
 chk() {  # chk <label> <expected> <actual>
@@ -25,11 +28,17 @@ OPENDIADS_TOOLCHAIN=bogus ./opendiads.sh true >/dev/null 2>&1; chk "bad-mode" 2 
 # forced native runs the argv directly: an absent command is a shell 127
 OPENDIADS_TOOLCHAIN=native ./opendiads.sh __opendiads_no_such_cmd__ >/dev/null 2>&1; chk "native-forward-127" 127 $?
 
-# forced pixi without pixi must refuse (127), not silently fall back
-if ! command -v pixi >/dev/null 2>&1 && [ ! -x "$HOME/.pixi/bin/pixi" ]; then
-  OPENDIADS_TOOLCHAIN=pixi ./opendiads.sh true >/dev/null 2>&1; chk "pixi-required-127" 127 $?
-else
-  echo "check-entry: skip pixi-required-127 (pixi present)"
-fi
+# forced pixi without pixi must refuse (127), not silently fall back.
+# Run with a stripped PATH/HOME so the check executes even when pixi is installed.
+presence_tmp="$(mktemp -d "${TMPDIR:-/tmp}/opendiads-entry.XXXXXX")"
+ln -s "$(command -v dirname)" "$presence_tmp/dirname"
+env PATH="$presence_tmp" HOME="$presence_tmp/nohome" OPENDIADS_TOOLCHAIN=pixi \
+  "$BASH" ./opendiads.sh true >/dev/null 2>&1
+chk "pixi-required-127" 127 $?
+rm -rf "$presence_tmp"
 
-exit "$rc"
+if [ "$rc" -eq 0 ]; then
+  gate_ok "entry contract"
+else
+  gate_fail "entry contract failed"
+fi

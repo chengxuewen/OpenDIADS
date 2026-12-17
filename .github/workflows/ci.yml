@@ -1,6 +1,8 @@
-# OpenDIADS CI -- standby until a remote builds it. Every step mirrors `bash scripts/check.sh`
-# (the single local gate); this workflow is the mirror, not a second gate definition.
-# Pin both actions to a commit SHA before enabling for real (tags can move).
+# OpenDIADS CI -- every step mirrors `bash scripts/check.sh` (the single local gate);
+# this workflow is the mirror, not a second gate definition (D235/E0-3).
+# Actions are pinned to exact commit SHAs from scripts/tool-matrix.env; the pixi binary
+# is downloaded with pinned sha256 verification; pixi environments install frozen from
+# pixi.lock. Generated host layers are checked (not re-synced) before the gate runs.
 name: CI
 on:
   push:
@@ -10,21 +12,48 @@ on:
 jobs:
   gates:
     runs-on: ubuntu-latest
+    env:
+      OPENDIADS_GATE_REPORT_DIR: gate-artifacts
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: recursive
+          fetch-depth: 0
 
-      - name: install python + node (native fallback)
-        uses: actions/setup-python@v5
+      - name: provision pinned pixi (sha256 verified)
+        run: bash scripts/provision-ci-pixi.sh
+
+      - name: install pinned environments from pixi.lock
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.pixi/bin:$PATH"
+          pixi install --frozen -e default
+          pixi install --frozen -e ffi-spike
+
+      - name: resolve commit range for commit-shape
+        run: |
+          set -euo pipefail
+          range=""
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            range="${{ github.event.pull_request.base.sha }}..${{ github.sha }}"
+          elif [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            range="${{ github.event.before }}..${{ github.sha }}"
+          fi
+          echo "OPENDIADS_COMMIT_RANGE=$range" >> "$GITHUB_ENV"
+
+      - name: strict gate (single source, provisioned pinned toolchain)
+        env:
+          CI: "1"
+          OPENDIADS_TOOLCHAIN: native
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.pixi/bin:$PATH"
+          pixi run -e default -- bash scripts/check.sh --strict
+
+      - name: upload gate artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          python-version: "3.12"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: regenerate host layers
-        run: python3 scripts/agents/agents-cli.py sync
-
-      - name: local gate (single source)
-        run: bash scripts/check.sh
+          name: gate-artifacts
+          path: gate-artifacts/
+          if-no-files-found: warn

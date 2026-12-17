@@ -89,12 +89,12 @@ integration (R10).
 | Plan ID | `v2-runtime` |
 | Created | 2026-12-17 (D251 plan-of-record creation) |
 | Plan revision | 2026-12-17 rev 5: integrates scheduling adjudications D254-D257, N0/M0 contract-text freeze, updated affected slices/DAG/tests, N0-N7/M0-M6 slice mapping, tier matrix/risk/deferred register and Appendix A scheduling adjudication record; based on 5-role expert panel (Appendix A) and post-panel adjudications D252-D257 |
-| Plan status | drafted rev 5 and expert-panel reviewed; N0/M0 scheduling contract text frozen in `docs/contracts/opendiads-bc-v2.md` and `docs/contracts/deployment-config-v1.md`; P1-3 automated contract/consistency gates, C0 negative fixtures, slice task cards, E0-2 ledger rows and execution approvals remain owed |
-| Current phase | Phase 0 / Phase 1 not started; scheduling contract text freeze is documented, P1-3 (N0/M0) gate acceptance and all implementation remain owed |
-| Active slice | none |
+| Plan status | drafted rev 5 and expert-panel reviewed; N0/M0 scheduling contract text frozen in `docs/contracts/opendiads-bc-v2.md` and `docs/contracts/deployment-config-v1.md`; E0-3 strict gate protocol/CI landed 2026-12-17 (task card in section 13; strict local `ok=38 skip=0 fail=0`, `gate-selftest` 66 checks); P1-3 automated contract/consistency gates, slice task cards, E0-2 ledger rows and later execution approvals remain owed |
+| Current phase | Phase 0 started: E0-3 landed (strict gate protocol, CI pinned provisioning/artifacts, C0 self-tests); E0-2/E0-6 and remaining enablers/v1 fixes/ABI/walking skeleton remain owed |
+| Active slice | E0-3 implemented (task card below); E0-2 traceability ledger is the next recommended slice, not yet authorized |
 | Plan owner | repository maintainer; human backup currently unavailable and disclosed in section 2 (D252: mandatory named human backup/key-custody deputy and dual-control approval/recovery before D2-5 production keys and R1-6 publication); AI/role reviewers are review triggers, not accountable backup owners |
 | Spec baseline | D1-D257; fourth independent review 25/25 queue closed; post-plan adjudications D252-D257 adopted (D252/D253 production-key/release rules; D254/D255/D256/D257 scheduling profile model/multi-VM 4a-4b/native-block admission/schema owner) |
-| Baseline gates (historical snapshot) | pre-E0-3 local snapshot `ok=36 skip=1 fail=0` (37 legs, 2026-12-14, not D235 strict compliance; `check.sh` currently exits 0 with skips and `commit-shape` is skip-locally); strict invocation/exit semantics are owned by E0-3 |
+| Baseline gates | pre-E0-3 local snapshot `ok=36 skip=1 fail=0` (37 legs, 2026-12-14, not D235 strict compliance; `skip deps` was counted as `ok deps` and `commit-shape` was skip-locally). Post-E0-3 strict gate: `bash scripts/check.sh --strict` -> `mode=strict ok=38 skip=0 optional_skip=0 fail=0` (2026-12-17); CI mirror uses pinned pixi sha256 + pinned action SHAs and uploads `gate-artifacts/`; `gate-selftest` 66 C0 checks |
 | D230 ledger | not implemented; E0-2 defines the schema for D-ruling rows plus slice rows (`D230:<slice-id>`) and backfill. No slice may be accepted before its E0-2 slice row exists |
 | Expert panel review | 5 independent fresh-context roles completed; findings/dispositions in Appendix A, plus post-panel adjudications D252-D257 and scheduling adjudication closure D254-D257 |
 
@@ -159,8 +159,9 @@ plan is amended through a formal plan update or ruling.
   overlay ordering.
 - **D235:** each gate leg reports explicit `ok`/`skip`/`fail`; skips never count as `ok`; zero
   tests/missing required checks fail; CI runs the same strict script with provisioned pinned
-  tools, artifacts and C0 negative self-tests. Before E0-3, legacy `bash scripts/check.sh` with
-  any skip is historical evidence only, never slice-strict evidence.
+  tools, artifacts and C0 negative self-tests. E0-3 landed 2026-12-17; legacy pre-E0-3
+  `bash scripts/check.sh` runs with any skip are historical evidence only, never slice-strict
+  evidence.
 - **D236/D237:** C4 host layers including `.mcp.json` are generated from `.agents/` and checked
   on a fresh clone; main repo and RTE are separate repos with a lockstep manifest and coupled
   contract/header/vendored/bindings/pin gates; submodule bumps are maintainer-manual (R10).
@@ -398,9 +399,12 @@ Phase 1 exit. Slice task cards must cite these commands or exact per-slice comma
   directory (D247/PIT-9/27); cleanup on normal/panic exit; never reuse a fixed `/tmp` file.
 - A missing tool/leg is a visible `skip`/`fail` per D235, never `ok`. Planned/not-yet-provisioned
   tools must appear as explicit failures/skips until provisioned in CI and locally.
-- After E0-3, the strict gate command is `bash scripts/check.sh --strict` (exact flag/semantics
-  pinned by E0-3; it must exit nonzero on any skip/missing required check/zero tests). Before
-  E0-3, a legacy `check.sh` pass with a skip is not slice-green evidence.
+- E0-3 landed: the strict gate command is `bash scripts/check.sh --strict` (also forced by
+  `CI=1`/`CI=true`); it exits nonzero on any skip on a required leg, missing/malformed result,
+  exit-code mismatch, unknown leg, missing required file/anchor, and zero collected tests.
+  Whitelisted optional-leg skips (currently only `provenance` until E0-13) are recorded in the
+  summary/artifact and never count as ok. A pre-E0-3 legacy `check.sh` pass with a skip is
+  historical evidence only, never slice-green evidence.
 - A negative test/sabotage is observed red before the corresponding positive gate is trusted
   (C0); record the red command/output and the green rerun.
 - Coverage is measured with the pinned E0-7 command, compared with the recorded baseline/ratchet,
@@ -969,6 +973,42 @@ Example task card template for an authorized slice (expand fully before coding):
 - [ ] Step 5: Run tier/acceptance/coverage/C0 evidence commands and record logs/artifacts.
 - [ ] Step 6: Commit with slice/ruling IDs.
 ```
+
+### Task E0-3.1: gate tri-state protocol and strict CI equivalence
+
+**Status:** implemented 2026-12-17 (task card written with the change; maintainer authorized the
+Batch 0 sequence starting with E0-3). D230 slice row `D230:E0-3` lands when E0-2 lands (next slice).
+
+**Files:**
+- Create: `scripts/lib/gate-protocol.sh` (leg-side `gate_init`/`gate_ok`/`gate_skip`/`gate_fail`, result-file writer, `gate_validate_result`, `gate_test_count`, `gate_require_tests`)
+- Create: `scripts/lib/gate-runner.sh` (`gate_runner_init`, `gate_runner_run_leg`, deterministic `gate_runner_summary`)
+- Create: `scripts/gate-selftest.sh` (C0 negative/positive self-tests)
+- Create: `scripts/tool-matrix.env` (pinned pixi URL/sha256 + pinned action commit SHAs)
+- Create: `scripts/provision-ci-pixi.sh` (download + sha256 verify + version check)
+- Modify: `scripts/check.sh` (single registry, `--strict`/CI strict, `--list`, unknown-option/unknown-leg fail, optional whitelist, real commit-shape, zero-test cargo legs, report artifacts)
+- Modify: `scripts/gate-i18n.sh`, `scripts/gate-license.sh`, `scripts/gate-deps.sh`, `scripts/gate-gjb-subset.sh`, `scripts/gate-rte-version.sh`, `scripts/gate-provenance.sh`, `scripts/gate-memory-digest.sh`, `scripts/gate-ruling-evidence.sh`, `scripts/gate-doc-recon.sh`, `scripts/check-numbering.sh`, `scripts/check-entry.sh`, `scripts/gate-p1-batches.sh`, `scripts/gate-p1-exit.sh`, `scripts/gate-p2-exit.sh`, `scripts/gate-plant.sh`, `scripts/batch/p1-5-same-bytes.sh` (protocol reports; missing targets/anchors/fixtures fail; zero-test checks; native/pixi cargo-prefix fix; forced-pixi-missing test without skip)
+- Modify: `scripts/agents/agents-cli.py` (missing delegate script fails instead of deferred pass), `scripts/agents/check-manifest.py` (missing required `Cargo.toml` fails instead of skip)
+- Modify: `pixi.toml`, `pixi.lock` (pin `cargo-deny` in base/default environment so the `deps` gate actually executes)
+- Modify: `.github/workflows/ci.yml` (checkout/upload action SHAs pinned; pixi provisioned with sha256; `pixi install --frozen -e default/ffi-spike`; generated layers checked not synced; commit range for commit-shape; `CI=1` strict `check.sh`; `if: always()` artifact upload)
+- Modify: `docs/plans/v2-runtime/PLAN.md`, `.agents/memorys/status.md` (status/evidence)
+
+**Interfaces:**
+- Consumes: D235 tri-state ruling; D233/D247/D238/D249; existing `scripts/check.sh --list` footprint and `scripts/toolchain.sh`.
+- Produces: structured result contract at `$OPENDIADS_GATE_RESULT` (`status=ok|skip|fail`, single-line `reason=`, `fix=` required for skip; exit 0 ok/skip, 1 fail); runner rejects missing/malformed/duplicate/unknown-status/exit-mismatch; `bash scripts/check.sh --strict` (or `CI=1`) full-registry strict run; `--list` census; partial local leg list; env `OPENDIADS_GATE_REPORT_DIR` (`results.tsv`, `summary.txt`, `<leg>.log`), `OPENDIADS_COMMIT_RANGE`, `OPENDIADS_GATE_VERBOSE`; CI provisioning pins in `scripts/tool-matrix.env` (`PIXI_VERSION`, `PIXI_URL`, `PIXI_SHA256`, `ACTION_CHECKOUT_*`, `ACTION_UPLOAD_ARTIFACT_*`).
+- Optional-leg whitelist: `provenance` only (donor `.refinfo` is gitignored/absent in clean clones; owner maintainer; unlock E0-13 clean-clone provenance manifest). Optional skips are recorded and never counted ok.
+
+- [ ] Step 1: Reproduce pre-E0-3 defect (observed): legacy `bash scripts/check.sh` printed `skip deps (cargo-deny absent...)` then `ok deps`, summary `ok=36 skip=1 fail=0`; `commit-shape` always skipped; zero-test cargo legs accepted (D235 context anchors).
+- [x] Step 2: Add failing protocol self-tests in `scripts/gate-selftest.sh` covering strict required skip -> fail, local skip counted not ok, whitelisted optional skip recorded, silent exit 0/missing result -> fail, malformed line -> fail, duplicate key -> fail, skip without fix -> fail, exit-code mismatch -> fail, child stdout forgery ignored/sanitized, zero-test leg -> fail, positive test leg -> pass, missing script -> fail, unknown `check.sh`/`gate-p1-batches.sh` leg -> fail, strict subset refusal, census duplicates, report artifacts, renamed p1-5/p1-1 anchors -> fail, missing crate -> fail, CI action SHAs/pixi sha256/strict-script/no-sync checks.
+- [x] Step 3: Implement protocol helper, runner, `check.sh` rewrite, gate-script protocol conversions, missing-anchor/target failures, zero-test enforcement, cargo prefix fixes, `agents-cli.py`/`check-manifest.py` fail-closed missing inputs, cargo-deny pixi pin, CI provisioning/artifacts.
+- [x] Step 4: Verify green: `bash scripts/check.sh --strict` -> `mode=strict ok=38 skip=0 optional_skip=0 fail=0`; `OPENDIADS_GATE_RESULT=/tmp/... bash scripts/gate-selftest.sh` -> `ok gate-selftest: 66 negative/positive checks passed`; CI-equivalent local run `CI=1 OPENDIADS_TOOLCHAIN=native OPENDIADS_GATE_REPORT_DIR=<dir> pixi run -e default -- bash scripts/check.sh --strict` -> rc 0, 38-line `results.tsv`, `summary.txt`, per-leg logs; `pixi install --frozen -e default/ffi-spike` rc 0.
+- [x] Step 5: Verify C0 red: `OPENDIADS_TOOLCHAIN=native bash scripts/check.sh --strict` observed rc 1 with `[FAIL] deps: required leg skipped in strict mode: cargo-deny absent...` and cargo/p1 legs failing (no fake green). Selftest fixtures assert red cases fail and green cases pass on every run.
+- [x] Step 6: Confirm scope/rollback; commit script/CI/pixi/plan/status changes with E0-3/D235 IDs; leave unrelated concurrent working-tree changes untouched.
+
+**Tier mapping (T0-T5):** T0 yes (gate scripts, CI pins, commit-shape, selftest); T1 yes (shell syntax `bash -n`, python compile, selftest execution); T2 yes (negative fixture matrix in `gate-selftest.sh`); T3 NA (no runtime/numeric/ABI/runtime behavior change); T4 NA (no heavy target/HIL/NFR runtime measurement; E0-7 owns verification tooling); T5 NA (no release artifact publication).
+
+**NFR declaration:** no target runtime NFR change (no product code/runtime behavior); gate wall time local ~25 s (measured `time bash scripts/check.sh --strict`), report artifacts bounded to 38 leg logs + `results.tsv` + `summary.txt`; no storage/stack/boot impact. Risk: CI workflow has not run on a remote runner yet (local CI-equivalent command verified); remote first run will verify GitHub-hosted provisioning (pinned action SHAs + pixi tarball sha256 + frozen env install). **Threat-model update:** no new runtime trust boundary; supply-chain download/action pinning controls added; D238 full threat model remains E0-7.
+
+**Rollback:** revert `scripts/check.sh`, `scripts/lib/*`, modified gate scripts, `scripts/gate-selftest.sh`, `scripts/tool-matrix.env`, `scripts/provision-ci-pixi.sh`, `.github/workflows/ci.yml`, `pixi.toml`, `pixi.lock`, `agents-cli.py`, `check-manifest.py`, plan/status edits together; previous legacy gate behavior returns (including its known skip-counts-as-ok defect). No runtime state/data migration; ledger row not yet present until E0-2.
 
 ## Appendix A: Expert Panel Review Record
 
