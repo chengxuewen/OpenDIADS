@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D250).
+under Open (D129-D251).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,37 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **v2 implementation slice DAG and walking-skeleton first slice (D251, 2026-12-17).**
+  Create/maintain a v2 implementation DAG plan (slice ID, dependencies, ruling/contract
+  section mapping, files/APIs/headers/bindings, accountable owner+backup/reviewer, in/out of
+  scope, DoD/acceptance/evidence, security/NFR/verification requirements, rollback, D230
+  ledger links; D227/D230 status; formal updates for DAG/scope/owner changes). Horizontal
+  enablers land or gate slices: D171 settled-ABI alignment, D229 contract-sole/v2 bodies +
+  contract-sync, D230 ledger/backfill, D235 gate tri-state/strict CI, D236 C4 generators,
+  D237 lockstep slice workflow, D247 verification baseline; D238-D246/D243/D248-D250
+  requirements apply inside slices. First business slice is a permanent production-habit
+  walking skeleton: minimal typed ST -> v2 image -> C core load/validate/version/error/
+  lifecycle zeroing -> host/CLI simulator -> outputs/diagnostics/stop, with tests/ledger
+  evidence (no throwaway spike, no silent big-bang). Subsequent slices follow explicit
+  dependency/risk layers (sync seam/field table/atomics -> snapshot/force/tick I/O/
+  coordinator/task_state/counters -> stop/readback/supervisor/lifecycle/update/boot/
+  security/audit/debug/observability -> FBs/CALL/native/REAL/TIME-LTIME/extensions/
+  performance/certification inputs); D244 host adapters, real hardware D246/D247
+  measurements and certification preparation may run parallel/deferred but must not block
+  the walking skeleton or be claimed as core progress; D231 v1 cleanup remains pre-public-
+  release trigger. Contract-first rule: no slice implements an unconsolidated ruling; each
+  slice includes its normative contract section and coordinated D237 header/bindings/
+  vendored/test update. Slices are small self-contained test-included changes (days not
+  weeks, refactors separate); each has unique owner + named backup/reviewer (single-
+  maintainer backup/external-review disclosed), commits/PRs reference slice/ruling IDs.
+  DoD requires implementation, synchronized contract/header/binding/vendor/generator,
+  reproducible acceptance tests/evidence, required negative/fuzz/static/sanitizer/CI,
+  slice security/NFR evidence or non-production status, docs/status/plan, truthful D230
+  ledger row with pointers/tests/evidence/docs/unlock, rollback path, no hidden regression;
+  missing/over-budget evidence visible/not fake done. Gates run under D235/D247/D246/
+  D238-D245/D237; periodic reconciliation via D227/D230. DAG plan/backlog/owners/DoD/
+  walking-skeleton definition/tracking process/ledger rows remain owed with explicit
+  approval; no code, header, binding, script, contract body or plan file today.
 - **User documentation, onboarding and public status (D250, 2026-12-17).**
   Root README is concise and reader-facing (what/why/get started/help/maintainers/license)
   linking user docs, CONTRIBUTING/SECURITY/SUPPORT/LICENSE and public status; it stops

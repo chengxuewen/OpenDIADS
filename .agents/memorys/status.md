@@ -32,7 +32,7 @@ a stop, the stop's record outlives a reload; D121: one instruction count per tas
 quantum are task-table fields; D122: a task calls several programs in order; D123: globals live in a
 variable table in the image; D124: the contract's prose follows the rulings; D125: host duties
 listed; D126: a reload keeps the force marks; D127: the bare-metal clock counts interrupts; D128:
-the perf measurement waits for task.c; D129-D226 in decisions.md (three reviews; docs-only, v2 owed, D171 alignment first). D227-D250 (2026-12-17, docs-only): doc gate; Apache/MIT; contract/D198; JSON trace ledger; v2/v1 trigger; C-core sim; steel gate; zeroing; gate strict/CI; C4 gen; lockstep; threat model; key/session; safe-stop; privacy/endpoints; untrusted input; donor IDs/archive; standards; supervisor/OTA; NFR; verification; doc budget; community/supply chain; product docs/public status; owed. Three defects open: D80 bound unbuilt, `sched.c:23` clears pause every pass, register block not zeroed at load (D127 closed clock/vector). Unbuilt/unmeasured (D128): quantum, stuck threshold, task recovery, target fitness, I/O image,
+the perf measurement waits for task.c; D129-D226 in decisions.md (three reviews; docs-only, v2 owed, D171 alignment first). D227-D251 (2026-12-17, docs-only): doc/status, contract/D198, JSON ledger, gate/CI, C4, lockstep, doc-budget; C-core sim/steel/zeroing; threat/key/session/safe-stop/privacy/untrusted-input; donor/standards; supervisor/OTA/NFR/verification; community/supply/product docs; v2 slice DAG; owed. Three defects open: D80 bound unbuilt, `sched.c:23` clears pause every pass, register block not zeroed at load (D127 closed clock/vector). Unbuilt/unmeasured (D128): quantum, stuck threshold, task recovery, target fitness, I/O image,
 outer watchdog, event bindings, native-block interface, stop record/power-loss survival, cross-task value.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
@@ -41,7 +41,7 @@ through the Renode run; implements D64-D71.
 Product plan: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract specs: v1 `docs/contracts/opendiads-bc.md` (frozen); v2 `docs/contracts/opendiads-bc-v2.md` (normative home, content owed).
-Decisions D1-D250 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-17; batches/supersessions at each entry's head.
+Decisions D1-D251 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-17; batches/supersessions at each entry's head.
 
 ## Modules
 
