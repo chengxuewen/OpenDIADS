@@ -5745,3 +5745,64 @@ transport one carries an explicit revisit trigger. Rollback: restore the two wit
 **Community baseline**: software/safety-critical practice uses bidirectional traceability (requirements ↔ design ↔ code ↔ tests ↔ evidence), with CI-fed docs-as-code traceability gates (plain text/YAML items, CLI + GitHub Action, failing CI on gaps) and lightweight version-controlled requirements tools; formal ReqIF/DOORS/coverage/sign-off processes are heavier and usually tied to certification/audit programs. D226 adopts the lightweight repo-owned bidirectional ledger + gate aligned with existing C0/C5/Python gates, leaves formal tooling/coverage/sign-off deferred until a real certification/audit need, and keeps unbuilt v2 rules honestly marked rather than generating empty compliance theater. Evidence caliber: NASA/traceability.dev/Doorstop/reqcov live-web snippets verified 2026-12-16; OpenDIADS ledger schema/backfill plan is repo-specific.
 **Long-term account**: A grows with the repository: D1-D225 backfilled once (mostly ruled-not-built/deferred, existing v1 behavior linked truthfully), future slices flip rows to implemented/verified with concrete impl/test/evidence; generated matrix prevents plan/status/README drift; C0/C5/complementary gates stay single-source; later certification can export the structured ledger to ReqIF/formal requirements tools. B (heavy fine-grained requirements management/external tools/coverage/sign-off) gives maximum formal audit presentation but is over-engineered before any certification customer exists, duplicates the ledger/decision truth and burdens every change; C (manual convention/reviewer only) has zero cost now but cannot catch drift, fake done claims, missing tests/unlock conditions, and creates large retroactive backfill later. On v3+ multi-language/certification work, A's stable IDs/status/pointers/evidence/exports scale incrementally; B risks tool/migration overhead; C leaves history untracked. Reversal cost: A→B can use ledger as requirement source and export; B→A requires format/tool unwinding; C→A requires retroactive backfill, while A→C just stops gates but loses validation.
 **Impact**: no code today. Added `docs/contracts/opendiads-bc-v2.md` traceability direction; updated `docs/architecture.md` revision note/D226 owed bullet; `docs/modules/runtime/README.md` D226 row; `docs/modules/runtime/source-layout.md` D226 note; `docs/plans/rte-phase1/PLAN.md` third-review table row 27/27 and D226 owed row; v1 contract/header unchanged.
+## D227: Present-state facts use one machine-readable status source with generated/validated views and a documentation-currency gate (2026-12-17)
+
+**Status**: accepted (user-adjudicated one by one, adjudication 1 of 25 of the fourth independent review queue: A).
+
+**Context**: Present-state facts are kept in several hand-maintained places and already disagree:
+`.agents/shell/docs-convention.md:26,37` names `docs/README.md` as the single status source while
+that file is absent, and `docs/plans/README.md:3` claims its own table is the status source.
+`docs/plans/product-roadmap/PLAN.md:3,16-17` still says "ruled, not started" and "P0, blocked: the
+RTE submodule is not wired"; `docs/plans/README.md:8-11` marks landed plans as planned/blocked
+against `.agents/memorys/status.md:17-35`; `docs/modules/PROVENANCE.md` line counts diverged from
+the translated files; `status.md` is 7,562/8,000 bytes with no executable cap check. The existing
+doc checks do not catch this class: `scripts/gate-doc-recon.sh:10-21` runs five hardcoded stale-
+phrase patterns, `scripts/gate-memory-digest.sh` checks only the newest D, and
+`scripts/gate-ruling-evidence.sh` checks claim wording. The fourth independent review compared
+live-web docs-as-code practice and selected the single-source generated/validated model.
+
+**Ruling**:
+1. **Single machine-readable present-state source**: one repository-owned machine-readable status
+   source is the sole authority for present-state facts (current phase/present state, landed
+   capabilities, ruled-not-built and deferred items, plan statuses, active plan pointer,
+   verification/gate results, and derived counts such as provenance line totals). Prose rationale
+   remains human-authored; any document stating a present-state fact, count, plan status, or
+   rule-driven status must either render generated content or point to the canonical generated
+   view. Hand-maintained duplicate copies of those facts are forbidden.
+2. **Generated or validated projections**: README Status, product-roadmap status card,
+   `docs/plans/README.md` status table, `docs/modules/PROVENANCE.md` derived line counts,
+   `.agents/memorys/status.md` digest/size, and the public docs status surface are generated from
+   or checked against the single source. `docs/README.md` is created as the canonical docs index
+   and status pointer; competing "source of truth" statements are removed and
+   `.agents/shell/docs-convention.md` is reconciled to the chosen model. `status.md` stays a
+   resident digest under its hard 8,000-byte cap, with detailed facts linked from the source/
+   ledger/plan rather than copied.
+3. **Documentation-currency gate**: add a doc-currency checker/gate (e.g.
+   `scripts/gate-doc-currency.sh` plus helper) wired into `scripts/check.sh` and CI. It checks
+   machine-readable source validity, generated-view freshness, referenced local files/docs
+   existence, status byte cap, plan-index readiness/status consistency, and derived counts such
+   as PROVENANCE line totals; it must fail closed (missing source/view or missing tool is not a
+   pass) and carry C0 negative fixtures (missing source, stale generated view, missing referenced
+   file, over-cap status, mismatched derived count). Existing doc gates remain complementary;
+   this gate does not replace code/test execution.
+4. **One-page rule and transparency**: status history stays append-only in `decisions.md`; live
+   state is edited only in the single source. A stale-state fix must update the source (or its
+   generated outputs), never hand-edit a generated view (C4). Historical plan records retain
+   their recorded outcome and archive status; they are not silently rewritten into current state.
+5. **Owed with explicit code/script approval**: exact source path and schema/format, generator/
+   validator scripts, `docs/README.md` creation and authority cleanup, migration of
+   README/roadmap/plans/PROVENANCE/status displays, doc-currency gate and `check.sh`/CI wiring,
+   negative-proof fixtures/tests, and cleanup of currently stale statements. D227 is included in
+   the D226 traceability-ledger backfill. No code, contract, header, binding, or script changes
+   land under this ruling without explicit approval; until the gate lands, no document may claim
+   the gate is active.
+
+**Sources**:
+- Repo anchors: `.agents/shell/docs-convention.md:26,37` (names `docs/README.md`); `docs/plans/README.md:3,8-11` (claims own table; stale statuses); `docs/plans/product-roadmap/PLAN.md:3,16-17` (stale "ruled, not started"/blocked); `.agents/memorys/status.md` (7,562 bytes; lines 17-35 landed state); `README.md:34-40` (public status pointer); `scripts/gate-doc-recon.sh:10-21`, `scripts/gate-memory-digest.sh:21-37`, `scripts/gate-ruling-evidence.sh:20-55` (narrow current checks); `docs/modules/PROVENANCE.md` (line-count drift observed in the fourth independent review).
+- Live-web, checked 2026-12-17 (full pages opened): Write the Docs, "Docs as Code" (`https://www.writethedocs.org/guide/docs-as-code/`) lists version control, plain-text markup, code review and automated tests as the workflow and gives CI link-check examples; Sourcegraph, "Docs as code: a practical guide to documentation as code" (`https://sourcegraph.com/blog/documentation-as-code`) Step 4 tests docs in CI and the section "Docs derived from the codebase" notes generated references avoid hand-maintained drift while rationale prose stays human-written.
+
+**Community baseline**: mainstream docs-as-code practice keeps docs in the same review/CI workflow as code, derives facts from a single source where possible, and fails CI on drift, broken links, or build errors.
+
+**Long-term account**: one status source with checked projections scales as rulings and plans accumulate and makes the 8,000-byte resident digest honest; keeping parallel hand-maintained summaries repeats stale-state fixes every review round.
+
+**Impact**: no code or script change today. Added this D227 ruling and synchronized status/digest/architecture notes; the doc-currency gate, generator/validator, schema choice, docs index, and stale-state cleanup remain owed with explicit approval. This D227 entry is also tracked by the D226 ledger once authorized.

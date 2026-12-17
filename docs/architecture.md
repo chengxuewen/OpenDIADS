@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D226).
+under Open (D129-D227).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,16 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Present-state single status source and documentation-currency gate (D227, 2026-12-17).**
+  One machine-readable source owns present-state facts (phase/landed/unbuilt/deferred items,
+  plan status, active plan, verification/gate results, derived counts); README/roadmap/plans
+  index/PROVENANCE counts/status digest are generated or validated projections of it.
+  `docs/README.md` becomes the canonical docs index/status pointer and competing status-source
+  statements are removed. A fail-closed documentation-currency gate with C0 negative fixtures
+  is wired into `scripts/check.sh`/CI and enforces the status <8000-byte cap. Schema/path,
+  generator/validator, docs migration, gate and stale-state cleanup remain owed with explicit
+  code/script approval; no gate/script exists today. D227 is tracked by the D226 ledger once
+  authorized.
 - **Ruling-to-implementation/test traceability (D226, 2026-12-16).**
   Single machine-readable ledger keyed by ruling ID: every `## Dnnn` entry in decisions maps
   to exactly one row/group keyed by stable ruling ID (sub-items only under that ID; no
