@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D245).
+under Open (D129-D246).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,29 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Central NFR baseline and per-target profiles (D246, 2026-12-17).**
+  Add a central NFR baseline policy/template and per-port/target profile tables covering:
+  stack (static usage analysis + runtime high-water measurement, declared stack sizes,
+  default at least 25% headroom unless stricter safety profile, canary/MPU/guard overflow
+  detection, start-up/fault behavior; no unbounded/unmeasured stacks in production);
+  CPU utilization (per-core worst-case measured/estimated including scheduler/diagnostics/
+  comms/background, default ceiling at most 80% headroom-aligned with D203); boot/reset/
+  update/rollback latency (measured power-on to safe-ready/first pass, bootloader/rollback,
+  stop/restart/update/recovery timeouts consistent with D211/D245); memory (D192 RAM plus
+  stack/host/task/snapshot accounting; no RT heap); persistent storage capacity/wear/
+  endurance (audit/diagnostic/config/force/OTA slots capacity quota, worst-case write rate,
+  retention/lifetime, rated flash/EEPROM cycles, wear leveling, reserve margin, full/write-
+  failure/power-loss behavior: audit D207 fail-closed, diagnostics D225 droppable); and
+  availability/fault recovery (detection-to-safe/recovery times, update/rollback failure
+  recovery, comms/watchdog/native-block/power loss, soak/fault-injection plan; no invented
+  MTBF/availability claims without measured hardware evidence). Each target profile
+  provides measurement/calculation evidence; D235 strict CI checks machine-checkable
+  declarations/tests; D230 ledger tracks status; simulator/host measurements are reference
+  only, unmeasured/over-budget profiles are non-production/not admitted. Formal WCET/
+  certification remains separate (D203/D238/D240/D245); key/retention policies stay
+  D239/D241. NFR profile files/tooling/static-stack/watermark/guards/wear-endurance/soak/
+  fault-injection tests/CI gates and ledger rows remain owed with explicit approval; no
+  code, hardware or contract body today.
 - **Safety supervisor acceptance and OTA interaction (D245, 2026-12-17).**
   Every real-output port defines/verifies an independent supervisor and declares heartbeat
   period/max gap/timeout and fault-to-safe-output response budget, safe-output truth table/
