@@ -37,8 +37,9 @@ Early v1 is an unsupported prototype reference; **v2 is the sole mainline** (D23
 scheduler and the v2 runtime rules are ruled and not yet written; the fourth review queue
 (25/25, D227-D251) and follow-up adjudications D252-D257 are closed as docs-only rulings whose
 implementation/tooling is owed. The D251 v2-runtime plan exists (rev 5, drafted/reviewed);
-Batch 0 started with E0-3 landed (strict tri-state gate, pinned CI provisioning/artifacts,
-C0 gate self-tests); E0-2/E0-6 and later slices await explicit approval: Phase 0 enablers plus
+Batch 0: E0-3 strict tri-state gate and E0-2 traceability ledger/view landed (pinned CI
+provisioning/artifacts, C0 gate self-tests, `docs/traceability.md`); E0-6 and later slices
+await explicit approval: Phase 0 enablers plus
 v1 blocker fixes come first, then P1-1 D171
 settled-ABI alignment as the first ABI slice, P1-2 walking skeleton (profile-neutral), and P1-3
 N0/M0 scheduling contract gate. D254-D257 adopt execution profiles U/P (U mainline, P preserves

@@ -174,7 +174,7 @@ expect_contains "strict subset refusal" "$out" "requires the full registry"
 
 # 15. census sanity: expected legs present, no duplicates
 list_out="$(env -u OPENDIADS_GATE_RESULT -u GATE_LEG -u CI -u OPENDIADS_GATE_REPORT_DIR bash scripts/check.sh --list 2>&1)"
-for required_leg in gate-i18n deps provenance cargo-test commit-shape gate-selftest; do
+for required_leg in gate-i18n deps provenance cargo-test commit-shape gate-selftest traceability; do
   printf '%s\n' "$list_out" | grep -qx "$required_leg" && pass || fail_case "census missing $required_leg"
 done
 [ -z "$(printf '%s\n' "$list_out" | sort | uniq -d)" ] && pass || fail_case "census has duplicate legs"

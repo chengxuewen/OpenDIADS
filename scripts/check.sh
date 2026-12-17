@@ -45,6 +45,7 @@ LEGS=(
   provenance
   memory-digest
   ruling-evidence
+  traceability
   doc-recon
   cargo-check
   cargo-test
@@ -140,6 +141,7 @@ leg_rte_version()   { bash scripts/gate-rte-version.sh; }
 leg_provenance()    { bash scripts/gate-provenance.sh; }
 leg_memory_digest() { bash scripts/gate-memory-digest.sh; }
 leg_ruling_evidence() { bash scripts/gate-ruling-evidence.sh; }
+leg_traceability()  { bash scripts/gate-traceability.sh; }
 leg_doc_recon()     { bash scripts/gate-doc-recon.sh; }
 
 _leg_cargo() {  # _leg_cargo <leg> <cargo-args...>
@@ -220,6 +222,7 @@ run_leg() {
     provenance) leg_provenance ;;
     memory-digest) leg_memory_digest ;;
     ruling-evidence) leg_ruling_evidence ;;
+    traceability) leg_traceability ;;
     doc-recon) leg_doc_recon ;;
     cargo-check) leg_cargo_check ;;
     cargo-test) leg_cargo_test ;;

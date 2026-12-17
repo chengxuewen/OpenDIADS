@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "rulings": [
+    {
+      "id": "D1",
+      "title": "Fixture implemented ruling (2026-12-17)",
+      "status": "implemented",
+      "layer": "fixture",
+      "impl": [
+        "impl.py"
+      ],
+      "tests": [
+        {
+          "path": "test_impl.sh",
+          "name": "fixture test",
+          "command": "sh test_impl.sh"
+        }
+      ],
+      "evidence": "fixture evidence",
+      "docs": [
+        "decisions.md",
+        "plan.md"
+      ],
+      "unlock": null,
+      "superseded_by": null,
+      "supersedes": [],
+      "amends": []
+    },
+    {
+      "id": "D2",
+      "title": "Fixture deferred ruling (2026-12-17)",
+      "status": "deferred",
+      "layer": "fixture",
+      "impl": [],
+      "tests": [],
+      "evidence": null,
+      "docs": [
+        "decisions.md",
+        "plan.md"
+      ],
+      "unlock": "fixture unlock condition",
+      "superseded_by": null,
+      "supersedes": [],
+      "amends": []
+    },
+    {
+      "id": "D3",
+      "title": "Fixture unbuilt ruling (2026-12-17)",
+      "status": "ruled-not-built",
+      "layer": "fixture",
+      "impl": [],
+      "tests": [],
+      "evidence": null,
+      "docs": [
+        "decisions.md",
+        "plan.md"
+      ],
+      "unlock": null,
+      "superseded_by": null,
+      "supersedes": [],
+      "amends": []
+    }
+  ],
+  "slices": [
+    {
+      "id": "slice:X1",
+      "owner": "M",
+      "reviewer": "R-G",
+      "deps": [],
+      "rulings": [
+        "D9"
+      ],
+      "status": "implemented",
+      "impl": [
+        "impl.py"
+      ],
+      "tests": [
+        {
+          "path": "test_impl.sh",
+          "name": "fixture slice test",
+          "command": "sh test_impl.sh"
+        }
+      ],
+      "evidence": "fixture slice evidence",
+      "docs": [
+        "decisions.md",
+        "plan.md"
+      ],
+      "rollback": "revert fixture X1",
+      "unlock": null,
+      "superseded_by": null
+    },
+    {
+      "id": "slice:X2",
+      "owner": "M",
+      "reviewer": "R-E",
+      "deps": [
+        "slice:X1"
+      ],
+      "rulings": [
+        "D2"
+      ],
+      "status": "ruled-not-built",
+      "impl": [],
+      "tests": [],
+      "evidence": null,
+      "docs": [
+        "decisions.md",
+        "plan.md"
+      ],
+      "rollback": "revert fixture X2",
+      "unlock": null,
+      "superseded_by": null
+    }
+  ],
+  "defects": []
+}

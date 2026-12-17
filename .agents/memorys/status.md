@@ -50,7 +50,7 @@ Decisions D1-D257 in `.agents/memorys/decisions.md` (D101 never minted); 2026-12
 | module docs | reference tree mirrored: 41 translated docs + per-layer READMEs under `docs/modules/` |
 
 ## Verification
-Strict tri-state gate landed 2026-12-17 (E0-3, D235); the 2026-12-14 row below is historical only.
+E0-2 traceability ledger/view and E0-3 strict gate landed 2026-12-17; the 2026-12-14 row below is historical only.
 
 | Check | Command | Result |
 |---|---|---|
@@ -70,8 +70,9 @@ Strict tri-state gate landed 2026-12-17 (E0-3, D235); the 2026-12-14 row below i
 | agent-lint | `python3 scripts/agents/agent-lint.py` | 9 roles, teams ok, 0 finding (2026-12-08) |
 | MCP full-rewrite negative | ghost server inject -> check red -> sync -> green | pass (2026-12-08) |
 | full local gate | `bash scripts/check.sh` | historical snapshot ok=36 skip=1 fail=0 (37 legs, 2026-12-14); skip = commit-shape |
-| strict gate (E0-3) | `bash scripts/check.sh --strict` | ok=38 skip=0 optional_skip=0 fail=0 (2026-12-17); CI pins action SHAs + pixi sha256; selftest 66 checks |
-| gate selftest | `bash scripts/gate-selftest.sh` | 66 negative/positive checks pass (2026-12-17); planted skip/zero-test/missing-result/anchor cases red |
+| strict gate (E0-2/E0-3) | `bash scripts/check.sh --strict` | ok=39 skip=0 optional_skip=0 fail=0 (2026-12-17); CI pins action SHAs + pixi sha256; selftest 67 checks |
+| gate selftest | `bash scripts/gate-selftest.sh` | 67 negative/positive checks pass (2026-12-17); planted skip/zero-test/missing-result/anchor cases red |
+| traceability | `bash scripts/gate-traceability.sh` | ok 256 rulings/70 slices/3 defects; 16 C0 checks; view [docs/traceability.md](../../docs/traceability.md) (2026-12-17) |
 
 ## Open items
 
