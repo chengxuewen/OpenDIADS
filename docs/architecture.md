@@ -1512,6 +1512,24 @@ normative tables/headers/bindings/tests remain owed, are tracked once the D230 m
 traceability ledger is authorized (D251 extends the backfill through D251), and no code/header/
 script/contract-body/plan change lands without explicit approval. D227-D251 notes are ordered
 newest first above the D171-D226 notes.
+- **Execution profile model U/P (D254, 2026-12-17).**
+  Adopt one logical execution model with explicit per-VM profiles: Profile U (unified core
+  scheduler, semantic mainline) places scheduler decisions, tick/release/event collection,
+  snapshot publication, instruction bound/quantum and fault/stop in the logical VM/core layer;
+  preemption occurs at interpreted instruction-step boundaries; one read-only input snapshot
+  per tick is shared by tasks (D117); equal-priority ready tasks rotate in cyclic task-table
+  order (D147); execution providers report time/preempt/release through the seam; U OS ports
+  use one pinned OS thread per VM/core, bare metal one CPU context per core, and future
+  multi-core uses per-core scheduler/executor with core-id binding/no migration subject to
+  D166 activation. Profile P preserves D135 explicitly: one fixed pinned OS thread per IEC
+  task, OS priority mapping (D146/D172), OS preemption at scheduling points, per-task release
+  snapshot (D152), equal-priority turn/load rejection, thread join/timeout (D148/D179).
+  Profiles are declared per VM at deployment/load, fail-closed validation, never implicitly
+  switched; image/task table stays profile-neutral. D254 amends/re-scopes D93/D103/D135/D146/
+  D147/D152/D172 and requires N0 contract freeze reconciliation of related scheduling/
+  lifecycle/native-block/manifest/schema rulings before scheduler/task behavior slices;
+  multi-VM composition scope, U native-block admission and deployment schema ownership remain
+  pending adjudications; no code or contract body changed.
 - **Production-release hard gate and non-production preview channel (D253, 2026-12-17).**
   Production/public release (R1-5/R1-6) requires all T4/G3-1/G3-2/G3-3 heavy verification,
   target/HIL/safety-supervisor, NFR, supply-chain and release evidence green in the D230

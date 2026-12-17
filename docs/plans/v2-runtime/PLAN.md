@@ -26,7 +26,7 @@ Renode from `scripts/provision-cross.sh`, git submodule pinning with manual main
 integration (R10).
 
 **Spec:**
-- `.agents/memorys/decisions.md` D1-D251, especially D157-D226 runtime rules and D227-D251
+- `.agents/memorys/decisions.md` D1-D254, especially D157-D226 runtime rules and D227-D254
   governance/security/NFR/verification/docs/delivery rulings.
 - `docs/architecture.md` (informative architecture; synchronized through D251).
 - `docs/contracts/opendiads-bc.md` (v1 frozen v1-only, prototype reference under D231),
@@ -34,6 +34,18 @@ integration (R10).
   `docs/contracts/project-yaml-v1.md`, `docs/contracts/st-subset-v1.md`.
 - `docs/README.md` (audience-separated docs index), `.agents/memorys/status.md` (internal
   present-state digest), `.agents/memorys/backlog.md` item R (v1 cleanup trigger).
+
+> **Scheduling profile ruling and pending plan impact (D254, 2026-12-17):**
+> `docs/modules/runtime/execution-scheduling-design.md` proposes a shared layered execution
+> model with Profile U (unified core scheduler, mainline) and Profile P (preemptive OS,
+> preserving D135). D254 adopts the U/P profile model and amends/re-scopes D93/D103/D135/
+> D146/D147/D152/D172; remaining scheduling adjudications (multi-VM composition scope, U
+> native-block admission, deployment/config schema ownership) and the N0/M0 contract freeze
+> are pending. Until N0/M0 resolution and the plan revision that maps N0-N7/M0-M6 into D251
+> slices, C1-13 and C1-14 are **not frozen for implementation** and no profile-dependent slice
+> may assume old single-profile semantics; other slices may proceed only where their
+> acceptance is profile-neutral. This note does not change the plan's execution authorization
+> (section 13).
 
 ## Status Card
 
@@ -46,7 +58,7 @@ integration (R10).
 | Current phase | Phase 0 (enablers and blocker fixes) not started |
 | Active slice | none |
 | Plan owner | repository maintainer; human backup currently unavailable and disclosed in section 2 (D252: mandatory named human backup/key-custody deputy and dual-control approval/recovery before D2-5 production keys and R1-6 publication); AI/role reviewers are review triggers, not accountable backup owners |
-| Spec baseline | D1-D251; fourth independent review 25/25 queue closed as docs-only rulings |
+| Spec baseline | D1-D254; fourth independent review 25/25 queue closed as docs-only rulings |
 | Baseline gates (historical snapshot) | pre-E0-3 local snapshot `ok=36 skip=1 fail=0` (37 legs, 2026-12-14, not D235 strict compliance; `check.sh` currently exits 0 with skips and `commit-shape` is skip-locally); strict invocation/exit semantics are owned by E0-3 |
 | D230 ledger | not implemented; E0-2 defines the schema for D-ruling rows plus slice rows (`D230:<slice-id>`) and backfill. No slice may be accepted before its E0-2 slice row exists |
 | Expert panel review | 5 independent fresh-context roles completed; findings/dispositions in Appendix A; post-panel adjudication 1 (D252) adopted |
