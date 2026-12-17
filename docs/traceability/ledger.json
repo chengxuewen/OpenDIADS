@@ -4637,9 +4637,20 @@
       "id": "D229",
       "title": "Versioned bytecode contracts are the sole normative spec; decisions record rationale/history, architecture is informative, header/bindings are checked projections, and D200 amends D198 (2026-12-17)",
       "layer": "governance-delivery",
-      "impl": [],
-      "tests": [],
-      "evidence": null,
+      "impl": [
+        "scripts/contract-sync-check.py",
+        "scripts/gate-contract-sync.sh",
+        "docs/contracts/opendiads-bc-v2.md",
+        "docs/contracts/opendiads-bc.md"
+      ],
+      "tests": [
+        {
+          "path": "scripts/gate-contract-sync.sh",
+          "name": "contract-sync gate + C0 fixtures",
+          "command": "bash scripts/gate-contract-sync.sh"
+        }
+      ],
+      "evidence": "contract-sync self-test 15 checks; v1 header/vendor/bindings projections synced; v2 phase-1 sections anchored; strict gate includes contract-sync leg",
       "docs": [
         ".agents/memorys/decisions.md",
         "docs/plans/v2-runtime/PLAN.md",
@@ -4651,7 +4662,7 @@
       "amends": [
         "D198"
       ],
-      "status": "ruled-not-built"
+      "status": "implemented"
     },
     {
       "id": "D230",
@@ -4775,11 +4786,11 @@
       "tests": [
         {
           "path": "scripts/gate-selftest.sh",
-          "name": "67 negative/positive checks",
+          "name": "68 negative/positive checks",
           "command": "bash scripts/check.sh --strict"
         }
       ],
-      "evidence": "strict local gate green; gate-selftest 67 checks; CI pins/artifacts configured",
+      "evidence": "strict local gate green; gate-selftest 68 checks; CI pins/artifacts configured",
       "docs": [
         ".agents/memorys/decisions.md",
         "docs/plans/v2-runtime/PLAN.md",
@@ -5296,7 +5307,7 @@
           "command": "bash scripts/check.sh --strict"
         }
       ],
-      "evidence": "strict local gate green; gate-selftest 67 checks; commit 9b8912c",
+      "evidence": "strict local gate green; gate-selftest 68 checks; commit 9b8912c",
       "docs": [
         "docs/plans/v2-runtime/PLAN.md",
         ".agents/memorys/status.md"
@@ -5363,12 +5374,24 @@
         "D202",
         "D225"
       ],
-      "status": "ruled-not-built",
-      "impl": [],
-      "tests": [],
-      "evidence": null,
+      "status": "implemented",
+      "impl": [
+        "scripts/contract-sync-check.py",
+        "scripts/gate-contract-sync.sh",
+        "docs/contracts/opendiads-bc-v2.md",
+        "tests/gates/fixtures/contract-sync"
+      ],
+      "tests": [
+        {
+          "path": "scripts/gate-contract-sync.sh",
+          "name": "contract-sync gate + C0 fixtures",
+          "command": "bash scripts/gate-contract-sync.sh"
+        }
+      ],
+      "evidence": "contract-sync gate green; 15 C0 fixture checks; phase-1 v2 sections + extension rule; strict gate includes contract-sync leg",
       "docs": [
-        "docs/plans/v2-runtime/PLAN.md"
+        "docs/plans/v2-runtime/PLAN.md",
+        "docs/contracts/opendiads-bc-v2.md"
       ],
       "rollback": "Revert gate/section additions; header not modified until P1-1; row back to owed",
       "unlock": null,

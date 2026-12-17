@@ -1,0 +1,102 @@
+{
+  "cases": [
+    {
+      "name": "v1-contract-opcode-mutation",
+      "file": "v1_contract",
+      "find": "| 0x10 | `LOAD` | `ODI_BC_OP_LOAD` |",
+      "replace": "| 0x12 | `LOAD` | `ODI_BC_OP_LOAD` |",
+      "expect": "contract/header mismatch for ODI_BC_OP_LOAD"
+    },
+    {
+      "name": "header-macro-mutation",
+      "file": "header",
+      "find": "#define ODI_BC_MAGIC0        0x4F",
+      "replace": "#define ODI_BC_MAGIC0        0x4E",
+      "expect": "header/vendor value mismatch for ODI_BC_MAGIC0"
+    },
+    {
+      "name": "bindings-constant-mutation",
+      "file": "bindings",
+      "find": "pub const ODI_BC_OP_SIG : u32 = 17",
+      "replace": "pub const ODI_BC_OP_SIG : u32 = 18",
+      "expect": "header/bindings constant mismatch for ODI_BC_OP_SIG"
+    },
+    {
+      "name": "vendor-header-mutation",
+      "file": "vendor_header",
+      "find": "#define ODI_BC_ERR_DIV_ZERO   0xA1",
+      "replace": "#define ODI_BC_ERR_DIV_ZERO   0xA0",
+      "expect": "header/vendor value mismatch for ODI_BC_ERR_DIV_ZERO"
+    },
+    {
+      "name": "v1-contract-error-mutation",
+      "file": "v1_contract",
+      "find": "| 0x86 | `ODI_BC_ERR_LOAD_SUM` |",
+      "replace": "| 0x8E | `ODI_BC_ERR_LOAD_SUM` |",
+      "expect": "contract/header mismatch for ODI_BC_ERR_LOAD_SUM"
+    },
+    {
+      "name": "v1-contract-fnv-mutation",
+      "file": "v1_contract",
+      "find": "offset basis `2166136261`",
+      "replace": "offset basis `2166136260`",
+      "expect": "contract/header mismatch for ODI_BC_FNV_BASIS"
+    },
+    {
+      "name": "ctx-field-order-mutation",
+      "file": "bindings",
+      "find": "pub bp_count : odi_u8",
+      "replace": "pub bp_count2 : odi_u8",
+      "expect": "ctx field order mismatch header/bindings"
+    },
+    {
+      "name": "v2-missing-section",
+      "file": "v2_contract",
+      "find": "### ABI/context exact-pair contract (D157/D171/D176/D198/D200)",
+      "replace": "### ABI context contract",
+      "expect": "missing required v2 section: ABI/context exact-pair contract"
+    },
+    {
+      "name": "v2-ring-version-anchor",
+      "file": "v2_contract",
+      "find": "21 `version` u8 = 0x02",
+      "replace": "21 `version` u8 = 0x03",
+      "expect": "v2 anchor missing in Minimal ring v2 record/kind subset"
+    },
+    {
+      "name": "v2-image-fnv-anchor",
+      "file": "v2_contract",
+      "find": "basis 2166136261 and prime 16777619",
+      "replace": "basis 2166136260 and prime 16777619",
+      "expect": "v2 anchor missing in Image header, image_sum, load and error contract"
+    },
+    {
+      "name": "v2-placeholder-token",
+      "file": "v2_contract",
+      "find": "Contract extension rule (D229):",
+      "replace": "TODO Contract extension rule (D229):",
+      "expect": "forbidden placeholder token"
+    },
+    {
+      "name": "v2-extension-rule-missing",
+      "file": "v2_contract",
+      "find": "by landing accepted-ruling normative text here first",
+      "replace": "by editing prose freely",
+      "expect": "extension rule missing"
+    },
+    {
+      "name": "v2-typed-anchor",
+      "file": "v2_contract",
+      "find": "adjacent 4-byte slots (8-byte typed variable)",
+      "replace": "adjacent 8-byte slots (8-byte typed variable)",
+      "expect": "v2 anchor missing in Typed/constant subset contract"
+    },
+    {
+      "name": "v2-caps-anchor",
+      "file": "v2_contract",
+      "find": "absent/empty table (count 0)",
+      "replace": "an empty table",
+      "expect": "v2 anchor missing in Runtime caps and bus-manifest load-parameter contracts"
+    }
+  ]
+}

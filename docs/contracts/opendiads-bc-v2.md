@@ -1256,3 +1256,167 @@
 > schema/verifier fields; validators/projections/gates; docs/contract consistency gate and
 > C0 negative fixtures; profile-by-profile test matrices/fixtures and D230 rows. No code,
 > header, binding, script or CI change is made by this documentation freeze.
+> ## Phase 1 v2 contract sections (E0-6; consolidated from accepted rulings, D157-D226)
+>
+> Contract extension rule (D229): this file is the sole v2 normative authority; header, bindings
+> and vendored C89 files are checked projections, never a second hand-written authority. Later
+> slices extend these sections only by landing accepted-ruling normative text here first and
+> syncing projections in the same change; unsettled fields stay explicitly owed and are never
+> guessed (D171).
+>
+> ### ABI/context exact-pair contract (D157/D171/D176/D198/D200)
+>
+> - Every public ABI struct passed by pointer into an exported entry API begins with
+>   `u32 struct_size` at offset 0 followed by `u32 abi_version` at offset 4; the caller
+>   initializes both fields before the call; zero/missing/unknown values are rejected.
+> - Each public API struct publishes an exact `(abi_version, struct_size)` compatibility table;
+>   a newer library accepts previously published exact pairs only (prefix read backward, absent
+>   optional fields use documented defaults, missing required fields reject). Any pair not in
+>   the table -- unknown version, too small, larger than any listed pair, misaligned/odd size --
+>   is rejected with a dedicated ABI error from the 0xC0-0xCF zone, leaving output/ctx unarmed.
+> - Scope excludes serialized/storage/embedded/helper structures: `odi_ring_record`, ring
+>   storage arrays, `odi_u64`/`odi_i64` fixed value types, plain arrays, callbacks and internal
+>   structs keep their own format version.
+> - `odi_vm_ctx` remains a public frozen-layout read-only execution-state view (D198); all
+>   writes go through core APIs; caller owns image, signal, register, control-block, runtime,
+>   snapshot and task-state storage through run/stop/reload/join-timeout/teardown.
+> - The D157 48/64-byte ctx sizes are historical and superseded by the D200 v2 shape: ctx keeps
+>   the leading exact-pair header and appends exactly one `odi_runtime *runtime` pointer after
+>   the D157 fields. `odi_runtime` is its own pointer-passed public ABI struct with a leading
+>   exact pair and compatibility table; it carries the control-block pointer (D145/D190),
+>   input-snapshot pointer/boundary view (D93/D117/D150/D174), per-task state/control
+>   word/counters/event latch/task identity (D177/D194/D195), and image/version/epoch/warm-update
+>   link (D199). Legacy v1 ctx pairs remain reachable only through explicit legacy v1 adapters.
+>   Exact v2 ctx/runtime field offsets, sizes and static assertions are owed to the P1-1 D171
+>   layout table and are not invented here.
+>
+> ### Control block and accessor API contract (D145/D177/D178/D190)
+>
+> - The controller control block is a public pointer-passed fixed-layout ABI struct with the
+>   leading exact-pair header at offsets 0/4 under D176. Fixed contents: `odi_u64 tick` (8
+>   bytes, 4-byte aligned; D180), controller stop/request atomic word u32 (D177), stop
+>   cause/status fields (D145/D179), dropped-write count u32 (D178), 256-bit force-mark bitmap
+>   as 8 x u32 atomic words (D178), and 256 forced values as 256 x 4-byte entries (1024 bytes);
+>   reserved/alignment bytes are zero. Exact field offset/width table and static assertions are
+>   owed before implementation. Each program context appends the control-block pointer (D145).
+> - The core accessor/mutator API lives in `opendiads_bc.h` with no heap, callbacks or varargs:
+>   control-block init/reset/validate (power-cycle reset clears tick/force/stop/dropped);
+>   tick get and single-authority advance; force mask/value set/read/clear and dropped-write
+>   count read; controller stop request/status/cause; D131 task getters (task count, period,
+>   priority, instruction count, pause state, release/skip/starved/stuck counters, identity)
+>   sourced from loaded task structures; and host/port task-release reporting (D149). Every
+>   accessor validates the D176 header and uses the D143/D173/D215 seam/short critical section.
+>
+> ### Image header, image_sum, load and error contract (D158/D159/D184/D187/D202)
+>
+> - v2 image integrity: header field `image_sum` is u32 little-endian FNV-1a 32 with offset
+>   basis 2166136261 and prime 16777619, computed over all image bytes from the header through
+>   the image end (header, code, constant table, variable/task tables, extension records) with
+>   the `image_sum` field itself excluded/treated as a fixed placeholder; the loader verifies
+>   `image_sum` before decoding any section and rejects mismatch with a dedicated v2 load error
+>   (not the v1 0x86 code). v1 images keep `code_sum` over the code segment only.
+> - v2 constant table descriptor: header fields `const_off u32`, `const_len u32`,
+>   `const_count u32` little-endian; loader checks 4-byte alignment, `const_len == const_count *
+>   4` with overflow-safe `odi_u64` arithmetic, table entirely within image and non-overlapping
+>   with header/code/variable/task/extension sections, `const_count <= 65536`, and port constant
+>   capacity. Entries are read-only 32-bit little-endian raw bit patterns; no runtime write
+>   path; LTIME uses two adjacent entries low word then high word (D175/D182).
+> - Code segment cap: 65535 instructions = 262140 code bytes; `pc` and jump targets stay
+>   `odi_u16`; over-cap or overflowing header/length arithmetic is rejected before checksum walk
+>   with `ODI_BC_ERR_LOAD_SIZE` at 0x8A (0x8B-0x8F reserved; D159/D187).
+> - Error-code zones (D158/D187): 0x80-0x89 v1 load/header, 0xA1-0xAF runtime faults,
+>   0x90-0x9F task-table load, 0xB0-0xBF variable-table/bus-manifest load, 0xC0-0xCF
+>   exported-ABI/host-API, 0xD0-0xEF load/config reserved (the N0 profile/native-block subset
+>   0xD0-0xD9 is listed in the D254-D257 section), 0xF0-0xFF system/port reserved. Unknown
+>   in-zone codes are forward-compatible; the contract table is the single source for header
+>   identifiers and zone overlap is forbidden.
+> - v2 canonical errors (D202): one 32-bit unsigned extended code is the single identity; low
+>   8 bits are the compatibility projection carried by frozen `ctx->err`; v1 error values map
+>   with high bits zero and unchanged low byte; upper 24 bits carry domain/class/severity, rule
+>   detail and reserved expansion space. Exact bit allocation, C typedef/API shape and the
+>   machine-checkable registry table are owed before any code uses them.
+> - `LOADK` shape: 4-byte instruction, opcode byte + destination register byte + `idx16`
+>   little-endian immediate; loader checks destination < 16 and index < `const_count` (both
+>   words for an LTIME pair); the numeric opcode ID is allocated in segment 0xC0-0xDF with the
+>   v2 opcode spec (owed). Exact v2 header byte offsets for `image_sum`/constant/extension
+>   descriptors and section ordering are settled by the P1-1/P1-2 header slice; unsettled
+>   offsets are not guessed here.
+>
+> ### Typed/constant subset contract (D160/D161/D174/D175/D184)
+>
+> - v2 scalar types are BOOL, INT, DINT, REAL, TIME, each one 4-byte slot; LTIME occupies two
+>   adjacent 4-byte slots (8-byte typed variable) with type code; no LREAL/STRING or other
+>   types (v3). Type codes, slot-reserve rules and LTIME base-index alignment are fixed in the
+>   v2 typed-format slice.
+> - TIME is signed 32-bit milliseconds in its 4-byte slot: range -2^31..2^31-1 ms (about
+>   +/-24.8 days), `T#5s` = 5000, wrap as signed 32-bit two's complement, out-of-range literal
+>   is a compile error. LTIME is signed 64-bit nanoseconds (about +/-292 years). Timers compare
+>   preset `ms * 1000` against `elapsed_ticks * tick_us` with overflow-safe arithmetic and fire
+>   at the first tick where elapsed >= preset, never early.
+> - `odi_u64`/`odi_i64` are pure C89 two-word types: two `odi_u32` fields `lo` then `hi`
+>   (low word first, little-endian word order), 8 bytes, 4-byte alignment, compile-time size and
+>   offset assertions; no `long long`, no `<stdint.h>`, no compiler extensions in header/core.
+>   Wherever a 64-bit value is serialized (image constant table, ring record, typed variable)
+>   it is stored low word then high word. Two-word representation is not atomicity; shared
+>   cross-thread access follows the D143/D173 seam/short critical section or D154 handshake.
+> - The constant table holds read-only raw 32-bit words usable as DINT, TIME tick and REAL bit
+>   patterns; LTIME constants use two adjacent entries `lo` then `hi`; loader validates bounds,
+>   alignment, `idx16` bounds and LTIME pair words; constants are immutable at runtime. v1
+>   remains i16-immediate-limited and unchanged.
+>
+> ### Runtime caps and bus-manifest load-parameter contracts (D192/D193/D155/D163)
+>
+> - Structural maxima: `task_count` u16 (max 65535; port capacity may be lower),
+>   `program_count` u16, `programs_per_task` u16, `variable_count` u16, signal slots u16 (v2
+>   max 256; LTIME counts as 2 slots), `constant_count` u32 with loader cap <= 65536,
+>   `extension_count` u32 bounded by image/port, task/program IDs u16, priority range 0-48,
+>   ring capacity u32 host/platform-declared (not an image field).
+> - `odi_runtime_caps` is a pointer-passed public ABI struct with the leading exact pair
+>   (D176) carrying `max_tasks`, `max_programs_per_task`, `max_programs`, `max_variables`,
+>   `max_constants`, `max_extensions`, `max_signal_slots` (<= 256), `max_ring_records`, plus
+>   port capability declarations (usable OS priority levels and peer-support declaration for
+>   D146/D172). The host obtains caps from platform/port declaration and passes the pointer to
+>   v2 load/init; NULL caps are allowed only for legacy v1 load; v2 load with NULL/invalid caps
+>   or caps above structural maxima is rejected with a D187 zone ABI/argument error. The core
+>   never calls a port for caps; v2 load checks every count, pair/overlap (LTIME = 2 slots) and
+>   priority capability against caps before arming the ctx.
+> - The central bus/device manifest is versioned host/deployment configuration
+>   (`deployment.yaml`/`platform.yaml` or a referenced bus-manifest section/file), not part of
+>   the bytecode image: bus/device id, persona/protocol id, slot indices and direction,
+>   status/heartbeat and optional per-slave/group status slots, refresh period (whole
+>   microseconds or controller ticks), stale threshold, heartbeat encoding, fault/substitute
+>   values and `ODI_RING_BUS` record settings; unknown/malformed schema version is rejected by
+>   the host validator.
+> - The host validator emits a compact resolved slot/direction table (pointer-passed public ABI
+>   struct/array with leading `struct_size`/`abi_version` exact pair under D176) passed as an
+>   additional v2 load parameter alongside D192 caps. The core never parses YAML/protocol
+>   metadata; it mechanically validates entries in range, no overlap, valid direction/owner and
+>   rejects program `SIG` writes or writable mappings targeting read-only status/heartbeat slots
+>   at load with D187 zone errors (ctx un-armed). An absent/empty table (count 0) is allowed;
+>   host/protocol is sole writer of status/heartbeat slots; force/safe/readback declarations on
+>   status slots are rejected; publishing order follows D153/D174 and status-slot layout D155.
+>
+> ### Minimal ring v2 record/kind subset (D186/D225)
+>
+> - Ring v2 record is exactly 32 bytes, little-endian, 4-byte aligned, no implicit padding:
+>   bytes 0-3 `seq_lo` u32; 4-7 `seq_hi` u32 (combined `odi_u64` sequence monotonic from 1,
+>   D175); 8-11 `tick_lo` u32; 12-15 `tick_hi` u32 (`odi_u64` controller tick, D180); 16-17
+>   `task_id` u16 (0 = host/controller, 1.. task identifier); 18 `kind` u8; 19 `error_domain`
+>   u8; 20 `status` u8; 21 `version` u8 = 0x02; 22-23 `record_size` u16 little-endian = 32;
+>   24-27 `payload_a` u32; 28-31 `payload_b` u32. Unused status bits are zero on write; static
+>   assertions verify size/offsets; the v1 16-byte record is not this layout.
+> - Ring descriptor (`odi_ring`) sets `format_version = 2` and `record_size = 32`; fields are
+>   records pointer, capacity, head, `written`, `overwritten`; storage cost is capacity x 32
+>   bytes. `written` counts total records since init; `overwritten` counts overwrite-oldest
+>   evictions; record sequences are 1..written; window size min(written, capacity); surviving
+>   oldest_seq = written - window + 1, newest_seq = written; snapshot returns returned count,
+>   window oldest_seq/newest_seq, `truncated`, `overwritten`; a reader's lost count is the
+>   sequence gap from its last_seq to the oldest surviving seq.
+> - D225 kind registry: append-only stable numeric IDs with reserved ownership partitions
+>   (core runtime, host/system, vendor/experimental, reserved); existing kinds PASS_BEGIN 0x01,
+>   PASS_END 0x02, FAULT 0x03, BUS 0x04; each kind defines error_domain namespace, status
+>   bits/values, payload_a/payload_b meanings, task_id=0 host/controller rule and unused-field
+>   zeroing; unknown kinds pass through/ignored and are never reinterpreted. The no-fault stop,
+>   timeline/lifecycle marker and diagnostic-event kind IDs/payload mappings are fixed before
+>   implementation; structured detail lives in fixed payload mappings or host-export schemas,
+>   never variable-length/pointer data inside the RT ring record.

@@ -89,12 +89,12 @@ integration (R10).
 | Plan ID | `v2-runtime` |
 | Created | 2026-12-17 (D251 plan-of-record creation) |
 | Plan revision | 2026-12-17 rev 5: integrates scheduling adjudications D254-D257, N0/M0 contract-text freeze, updated affected slices/DAG/tests, N0-N7/M0-M6 slice mapping, tier matrix/risk/deferred register and Appendix A scheduling adjudication record; based on 5-role expert panel (Appendix A) and post-panel adjudications D252-D257 |
-| Plan status | drafted rev 5 and expert-panel reviewed; N0/M0 scheduling contract text frozen in `docs/contracts/opendiads-bc-v2.md` and `docs/contracts/deployment-config-v1.md`; E0-3 strict gate protocol/CI and E0-2 traceability ledger/view landed 2026-12-17 (task cards in section 13; strict local `ok=39 skip=0 fail=0`, `gate-selftest` 67 checks, traceability 16 C0 checks); P1-3 automated contract/consistency gates, later slice task cards and execution approvals remain owed |
-| Current phase | Phase 0 started: E0-2 traceability ledger/view and E0-3 strict gate landed; E0-6 contract-sync gate and remaining enablers/v1 fixes/ABI/walking skeleton remain owed |
-| Active slice | E0-2 implemented (task card below); E0-6 contract-sync gate is the next recommended slice, not yet authorized |
+| Plan status | drafted rev 5 and expert-panel reviewed; N0/M0 scheduling contract text frozen in `docs/contracts/opendiads-bc-v2.md` and `docs/contracts/deployment-config-v1.md`; Batch 0 foundations E0-3 strict gate/CI, E0-2 traceability ledger/view and E0-6 contract-sync gate + Phase 1 v2 sections landed 2026-12-17 (task cards in section 13; strict local `ok=40 skip=0 fail=0`, `gate-selftest` 68 checks, traceability 16 C0 checks, contract-sync 15 C0 checks); P1-3 automated contract/consistency gates, later slice task cards and execution approvals remain owed |
+| Current phase | Phase 0 started: E0-2/E0-3/E0-6 landed (Batch 0 foundations); E0-7/E0-10/P1-3 and remaining enablers/v1 fixes/ABI/walking skeleton remain owed |
+| Active slice | E0-6 implemented (task card below); E0-7/E0-10/P1-3 are the next recommended Batch 1 items, not yet authorized |
 | Plan owner | repository maintainer; human backup currently unavailable and disclosed in section 2 (D252: mandatory named human backup/key-custody deputy and dual-control approval/recovery before D2-5 production keys and R1-6 publication); AI/role reviewers are review triggers, not accountable backup owners |
 | Spec baseline | D1-D257; fourth independent review 25/25 queue closed; post-plan adjudications D252-D257 adopted (D252/D253 production-key/release rules; D254/D255/D256/D257 scheduling profile model/multi-VM 4a-4b/native-block admission/schema owner) |
-| Baseline gates | pre-E0-3 local snapshot `ok=36 skip=1 fail=0` (37 legs, 2026-12-14, not D235 strict compliance; `skip deps` was counted as `ok deps` and `commit-shape` was skip-locally). Post-E0-2/E0-3 strict gate: `bash scripts/check.sh --strict` -> `mode=strict ok=39 skip=0 optional_skip=0 fail=0` (2026-12-17); CI mirror uses pinned pixi sha256 + pinned action SHAs and uploads `gate-artifacts/`; `gate-selftest` 67 C0 checks; `gate-traceability` 16 C0 checks |
+| Baseline gates | pre-E0-3 local snapshot `ok=36 skip=1 fail=0` (37 legs, 2026-12-14, not D235 strict compliance; `skip deps` was counted as `ok deps` and `commit-shape` was skip-locally). Post-Batch 0 strict gate: `bash scripts/check.sh --strict` -> `mode=strict ok=40 skip=0 optional_skip=0 fail=0` (2026-12-17); CI mirror uses pinned pixi sha256 + pinned action SHAs and uploads `gate-artifacts/`; `gate-selftest` 68 C0 checks; `gate-traceability` 16 C0 checks; `gate-contract-sync` 15 C0 checks |
 | D230 ledger | not implemented; E0-2 defines the schema for D-ruling rows plus slice rows (`D230:<slice-id>`) and backfill. No slice may be accepted before its E0-2 slice row exists |
 | Expert panel review | 5 independent fresh-context roles completed; findings/dispositions in Appendix A, plus post-panel adjudications D252-D257 and scheduling adjudication closure D254-D257 |
 
@@ -1041,6 +1041,36 @@ Batch 0 sequence starting with E0-3). D230 slice row `D230:E0-3` lands when E0-2
 **NFR declaration:** no runtime behavior/NFR change; ledger JSON ~219 KB and generated Markdown ~70 KB (deterministic, stdlib); gate runtime sub-second; `.agents/memorys/status.md` remains under 8000-byte resident cap with a link to `docs/traceability.md`. **Threat-model update:** no runtime trust boundary; ledger/fixtures contain no secrets; gate fails closed on missing/malformed files (D238 full threat model remains E0-7).
 
 **Rollback:** revert `docs/traceability/*`, `docs/traceability.md`, `scripts/traceability-check.py`, `scripts/gate-traceability.sh`, `tests/gates/fixtures/traceability/*`, `scripts/check.sh`/`scripts/gate-selftest.sh` traceability wiring and plan/status/doc sync together; previous 38-leg strict gate returns; no runtime state/data migration; slice/ruling rows revert to owed.
+
+### Task E0-6.1: contract-sync gate and Phase 1 v2 contract sections
+
+**Status:** implemented 2026-12-17 (Batch 0 third slice after E0-2/E0-3). D230 slice row is
+`slice:E0-6`; D229 is marked implemented in the ledger. Header/vendored/bindings files are
+NOT modified (P1-1 owns D171 alignment).
+
+**Files:**
+- Create: `scripts/contract-sync-check.py` (stdlib checker/renderer-free projection gate; `--root`, `--self-test`)
+- Create: `scripts/gate-contract-sync.sh` (protocol gate leg; fail-closed required files/tool; runs self-test then validation)
+- Create: `tests/gates/fixtures/contract-sync/cases.json` (14 negative mutation cases), `README.md`
+- Modify: `docs/contracts/opendiads-bc-v2.md` (append 164-line blockquoted Phase 1 v2 sections: ABI/context exact-pair, control block/accessor API, image header/image_sum/load/error, typed/constant subset, runtime caps/bus manifest load parameters, minimal ring v2 record/kind subset, extension rule)
+- Modify: `scripts/check.sh` (register `contract-sync` leg), `scripts/gate-selftest.sh` (census includes `contract-sync`; 68 checks)
+- Modify: `docs/traceability/ledger.json` (D229 implemented; slice:E0-6 implemented; D235/E0-3 selftest counts), `docs/traceability.md` (regenerated), `docs/plans/v2-runtime/PLAN.md`, `.agents/memorys/status.md`, `README.md`, `docs/README.md`, `docs/plans/README.md`, `docs/architecture.md`, `docs/plans/product-roadmap/PLAN.md`, `docs/plans/sim-plant-steel/PLAN.md`
+
+**Interfaces:**
+- Consumes: D229/D157-D226 accepted rulings; v1 contract `docs/contracts/opendiads-bc.md`; header `3rdparty/OpenDIADS-RTE/include/opendiads_bc.h`; vendored header `crates/opendiads-rte-sys/c89/include/opendiads_bc.h`; generated bindings `crates/opendiads-rte-sys/src/bindings.rs`; `scripts/lib/gate-protocol.sh`.
+- Produces: v1 projection contract check (41 `ODI_BC_*` macros header↔vendor↔bindings; 7 opcode rows and v1 error table contract↔header; header layout offsets/magic/version/FNV basis+prime/instruction length/ARI selectors; odi_vm_ctx field order header↔bindings; D159 65535/262140 cap and LOAD_SIZE 0x8A); v2 required section headings + anchors + accepted-ruling D resolution + extension rule + forbidden placeholder check; `python3 scripts/contract-sync-check.py [--self-test]`; `bash scripts/gate-contract-sync.sh`; gate leg `contract-sync`.
+
+- [x] Step 1: Write negative mutation fixtures first (`cases.json`): v1 contract opcode/error/FNV mutations, header macro mutation, vendored header mutation, generated bindings constant mutation, ctx field-order mutation, v2 heading removal, ring version anchor, image FNV anchor, placeholder token, extension rule removal, typed anchor, caps anchor.
+- [x] Step 2: Run `python3 scripts/contract-sync-check.py --self-test`; every mutation must be rejected with its named error and baseline temp copy must pass (`ok (15 negative/positive checks)`).
+- [x] Step 3: Append Phase 1 v2 contract sections from accepted rulings only (ABI/context original exact-pair rules D157/D171/D176/D198/D200; control block D145/D177/D178/D190; image/load/errors D158/D159/D184/D187/D202; typed/constant D160/D161/D174/D175/D184; caps/bus D192/D193/D155/D163; ring/kind D186/D225; extension rule D229; unsettled offsets/layouts explicitly owed to P1-1/P1-2/C1 slices), implement checker+gate, wire `contract-sync` leg.
+- [x] Step 4: Verify green: `python3 scripts/contract-sync-check.py` -> `ok (v1 projections synced; v2 phase-1 sections anchored; extension rule present)`; `bash scripts/gate-contract-sync.sh` -> `ok gate-contract-sync: v1 projections synced, v2 phase-1 anchors present, C0 fixtures passed`; `bash scripts/check.sh --strict` -> `mode=strict ok=40 skip=0 optional_skip=0 fail=0`; `gate-selftest` 68 checks; `gate-traceability` view current; docs gates green; status under 8000 bytes.
+- [x] Step 5: Update ledger rows D229/slice:E0-6/D235/E0-3, regenerate traceability view, update task card/status/doc sync, commit with E0-6/D229 IDs; leave unrelated concurrent working-tree changes untouched.
+
+**Tier mapping (T0-T5):** T0 yes (contract-sync leg, projection equality, v2 anchors/extension rule, generated ledger/view sync); T1 yes (`python3 -m py_compile`, baseline validation, strict gate); T2 yes (14 negative mutation fixtures + baseline in self-test); T3-T5 NA (no runtime/numeric/ABI/header/target/release changes; header/vendor/bindings untouched).
+
+**NFR declaration:** no runtime behavior/target NFR change; v2 contract gains 164 lines normative Phase 1 text, checker/gate run in sub-second; no new storage/CPU/stack impact; header/vendored/bindings remain byte-identical (no D171 alignment before P1-1). **Threat-model update:** no new runtime trust boundary; gate reads local files and writes only temp copies for C0 mutations; no secrets; D238 threat model remains E0-7.
+
+**Rollback:** revert `scripts/contract-sync-check.py`, `scripts/gate-contract-sync.sh`, `tests/gates/fixtures/contract-sync/*`, remove appended v2 contract Phase 1 sections, revert `scripts/check.sh`/`scripts/gate-selftest.sh` wiring, ledger/slice row updates and doc sync; header/vendor/bindings untouched; previous 39-leg strict gate returns.
 
 ## Appendix A: Expert Panel Review Record
 

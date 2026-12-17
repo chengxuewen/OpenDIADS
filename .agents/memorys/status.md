@@ -50,19 +50,12 @@ Decisions D1-D257 in `.agents/memorys/decisions.md` (D101 never minted); 2026-12
 | module docs | reference tree mirrored: 41 translated docs + per-layer READMEs under `docs/modules/` |
 
 ## Verification
-E0-2 traceability ledger/view and E0-3 strict gate landed 2026-12-17; the 2026-12-14 row below is historical only.
+Batch 0 foundations (E0-2 traceability, E0-3 strict gate, E0-6 contract-sync) landed 2026-12-17; 2026-12-14 row is historical.
 
 | Check | Command | Result |
 |---|---|---|
-| instructions parse | `python3 -m json.tool .opencode/opencode.json > /dev/null` | pass (2026-12-08) |
-| agents sync idempotent | `python3 scripts/agents/agents-cli.py sync` x2 | pass (2nd run: no change) (2026-12-08) |
-| pixi provisioned | `./bootstrap.sh` (auto) | pixi 0.78.0 installed, env resolved (2026-12-08) |
-| mcp setup live | `./opendiads.sh mcp setup` | exit 0, installed to local prefix (2026-12-08) |
-| mcp index live | `./opendiads.sh mcp index` | exit 0, 124 nodes / 222 edges (2026-12-08) |
-| mcp setup idempotent | `./opendiads.sh mcp setup` x2 | 2nd run skip (1.5s→0.024s); pin drift re-installs (2026-12-08) |
-| MCP handshake | initialize to codegraph/Playwright/Serena | all 3 respond with serverInfo (2026-12-08) |
-| serena env | `pixi install -e serena` | installed (python 3.13 + serena-agent 2.1.0) (2026-12-08) |
-| MCP flat-shape key | `mcp{}` uses `enabled` (not `disabled`) | all 4 uniform; websearch `enabled:false` (2026-12-08) |
+| bootstrap/MCP/agent baseline | `agents-cli.py sync` x2; `./opendiads.sh mcp setup`/`index`; MCP handshake | pass, idempotent, 3 servers respond, 124 nodes/222 edges (2026-12-08) |
+| pixi/serena env | `./bootstrap.sh`; `pixi install -e serena` | pixi 0.78.0; serena python 3.13 + agent 2.1.0 (2026-12-08) |
 | generator tests | `python3 scripts/agents/test_agents.py` | 6 tests pass including absent-/skill negative (2026-12-17) |
 | skill-lint | `python3 scripts/agents/skills-links.py check` | 33 skills, 0 finding (2026-12-17) |
 | entry contract | `bash scripts/check-entry.sh` | pass; bad-mode + native-forward + pixi-required negatives observed red (2026-12-08) |
@@ -70,9 +63,10 @@ E0-2 traceability ledger/view and E0-3 strict gate landed 2026-12-17; the 2026-1
 | agent-lint | `python3 scripts/agents/agent-lint.py` | 9 roles, teams ok, 0 finding (2026-12-08) |
 | MCP full-rewrite negative | ghost server inject -> check red -> sync -> green | pass (2026-12-08) |
 | full local gate | `bash scripts/check.sh` | historical snapshot ok=36 skip=1 fail=0 (37 legs, 2026-12-14); skip = commit-shape |
-| strict gate (E0-2/E0-3) | `bash scripts/check.sh --strict` | ok=39 skip=0 optional_skip=0 fail=0 (2026-12-17); CI pins action SHAs + pixi sha256; selftest 67 checks |
-| gate selftest | `bash scripts/gate-selftest.sh` | 67 negative/positive checks pass (2026-12-17); planted skip/zero-test/missing-result/anchor cases red |
-| traceability | `bash scripts/gate-traceability.sh` | ok 256 rulings/70 slices/3 defects; 16 C0 checks; view [docs/traceability.md](../../docs/traceability.md) (2026-12-17) |
+| strict gate (E0-2/E0-3/E0-6) | `bash scripts/check.sh --strict` | ok=40 skip=0 optional_skip=0 fail=0 (2026-12-17); CI pins action SHAs + pixi sha256 |
+| gate selftest | `bash scripts/gate-selftest.sh` | 68 negative/positive checks pass (2026-12-17); planted skip/zero-test/missing-result/anchor cases red |
+| traceability | `bash scripts/gate-traceability.sh` | ok 256 rulings/70 slices/3 defects; 16 C0 checks; view [docs/traceability.md](../../docs/traceability.md) |
+| contract-sync | `bash scripts/gate-contract-sync.sh` | v1 projections synced; v2 phase-1 sections anchored; 15 C0 checks (2026-12-17) |
 
 ## Open items
 

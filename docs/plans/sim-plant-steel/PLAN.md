@@ -6,7 +6,7 @@
 > steel target to drive the same C89 core through a safe wrapper (Rust `Interp` becomes a
 > test-only oracle; refactor/differential tests owed); D233 makes the steel/Renode cross-target
 > path a first-class `check.sh` leg with a required provisioned CI/release job; D251 sequences
-> this work with the dependency DAG/walking skeleton (plan exists; Batch 0: E0-2/E0-3 landed, later slices not authorized);
+> this work with the dependency DAG/walking skeleton (plan exists; Batch 0: E0-2/E0-3/E0-6 landed, later slices not authorized);
 > D229/D230/D235/D237/D247 add contract-first traceability, strict gates and verification
 > evidence. No code/script changed in this sync.
 
