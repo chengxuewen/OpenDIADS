@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D255: Profile U multi-VM host composition adopts 4a dedicated thread per VM/core and 4b shared cooperative thread; 4c worker-pool leases deferred with explicit unlock; provider keeps extension point (2026-12-17)
 - D254: adopt one logical execution model with explicit per-VM profiles U (unified core scheduler mainline) and P (preemptive OS preserving D135); image/task table profile-neutral; N0 contract freeze/plan revision owed (2026-12-17)
 - D253: production/public release has hard no-waiver gate for T4/G3-1/G3-2/G3-3 heavy/target/safety evidence; separate labeled non-production preview channel R1-7 cannot satisfy production gates or use production keys (2026-12-17)
 - D252: single-maintainer P0-2 review model allowed; D2-5 production keys and R1-6 release require named human backup/key deputy + dual-control approval/recovery; plan updated (2026-12-17)
@@ -327,6 +328,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
+- 2026-12-17: D255 — adopt multi-VM composition 4a/4b for Profile U; defer 4c worker pool with unlock (scheduling adjudication 2 of 4)
 - 2026-12-17: D254 — adopt U/P execution profile model (U mainline, P explicit D135) from scheduling proposal; N0 contract freeze and plan revision owed (scheduling adjudication 1 of 4)
 - 2026-12-17: D253 — production release hard no-waiver gate + labeled non-production preview channel (plan update; D245/D247/D251/D252; docs only)
 - 2026-12-17: D252 — single-maintainer development boundary + human dual control before production keys/publication (plan update; D239/D249; docs only)

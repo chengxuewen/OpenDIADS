@@ -1512,6 +1512,19 @@ normative tables/headers/bindings/tests remain owed, are tracked once the D230 m
 traceability ledger is authorized (D251 extends the backfill through D251), and no code/header/
 script/contract-body/plan change lands without explicit approval. D227-D251 notes are ordered
 newest first above the D171-D226 notes.
+- **Profile U multi-VM host composition scope (D255, 2026-12-17).**
+  Adopt Scenario 4a (dedicated pinned OS thread per VM/core) and 4b (several VMs
+  cooperatively time-sliced on one shared thread) for Profile U; defer 4c worker-pool
+  leases with a provider extension point and explicit unlock (concrete high-density host/
+  simulator workload plus approved lease state machine/ownership fencing/no-TLS state rule/
+  jitter RTA/fault-isolation matrix/test plan; reopening requires explicit ruling). One
+  execution owner per VM/core at a time; lease handoff at step/tick boundary with barriers;
+  worker/handoff jitter in RTA; no VM/port mutable state in thread-local storage; blocking/
+  native calls never migrate mid-call; shared signals use explicit D140/D154/D213 or declared
+  handoff; VM moves only at stop/reload quiescent boundary; shared-thread lease-loss/stall
+  and sibling-VM isolation matrices defined in N0 under fail-closed D94/D210/D240 defaults.
+  N4 accepts 4a/4b only; native-block admission and deployment/config schema ownership remain
+  pending scheduling adjudications; no code/contract changed.
 - **Execution profile model U/P (D254, 2026-12-17).**
   Adopt one logical execution model with explicit per-VM profiles: Profile U (unified core
   scheduler, semantic mainline) places scheduler decisions, tick/release/event collection,
