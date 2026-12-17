@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D233).
+under Open (D129-D234).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,17 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Core-owned lifecycle zeroing and v1 load fix (D234, 2026-12-17).**
+  Caller/host owns storage allocation/lifetime/capacity; the core owns deterministic
+  initialization/zeroing of accepted arrays and lifecycle state after complete validation.
+  v1 `odi_vm_load` validates first, rejects fail-closed with caller arrays untouched and
+  context un-armed (prior image not left armed), then zeroes caller registers/signals before
+  arming; hosts may pre-zero but correctness does not depend on it; port startup still owns
+  `.bss`/startup/clock environment. v2 follows D221 lifecycle matrix and preserve/overlay
+  ordering (complete LTIME pairs, force/tick/boot token/reset cause). Tests cover dirty
+  prefill, rejected load, reload/reset/stop/force/overlay, LTIME pairs and same C core across
+  host/simulator/steel. C load fix, host-header wording, port startup fixes, contract sync and
+  ledger rows remain owed with explicit approval; no code/header/test change today.
 - **Steel/Renode cross-target gate (D233, 2026-12-17).**
   Implement the planned `scripts/gate-steel.sh`, `tests/steel/` corpus,
   `crates/opendiads-sim/tests/steel_x86.rs` and `steel` leg in `scripts/check.sh`:

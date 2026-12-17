@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D234: core owns lifecycle zeroing of caller/host-owned arrays/state after full validation; host owns storage; v1 load zeroes reg+signal and fails closed; D221 v2 matrix; fixes/tests/header sync owed (2026-12-17)
 - D233: steel/Renode cross-target gate is a first-class check.sh leg (visible skip locally, never ok) with required provisioned CI/release job; reusable for v2; gate/corpus/CI/ledger owed (2026-12-17)
 - D232: shipped simulator runs same C89 core as steel via safe wrapper; Rust Interp is test-only reference oracle, not product engine; differential tests and simulator refactor owed (2026-12-17)
 - D231: v2 is sole mainline; early-stage v1 is unsupported prototype reference; no dual support/translator; cleanup prompt tracked as backlog R triggers at first v2 end-to-end mainline gate or before first public release (2026-12-17)
@@ -306,6 +307,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
+- 2026-12-17: D234 — core-owned lifecycle zeroing; host owns storage; v1 load fail-closed fix owed (docs only)
 - 2026-12-17: D233 — steel/Renode gate first-class leg + required CI/release job; skip not ok (docs only; scripts/CI owed)
 - 2026-12-17: D232 — simulator uses same C89 core; Rust Interp test-only oracle (docs only; refactor/tests owed)
 - 2026-12-17: D231 — v2 sole mainline; v1 prototype-unmanaged; cleanup trigger in backlog R (docs only)
