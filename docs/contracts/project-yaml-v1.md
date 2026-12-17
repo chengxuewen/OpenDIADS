@@ -5,6 +5,9 @@
 > hook. This page rules the **values**: what each field may contain, and which of them the
 > validator rejects. Where D31 and this page disagree, D31 wins; where D31 is silent, this
 > page is the answer.
+>
+> Ruling sync (D227-D251): D229 makes versioned contracts the sole normative text; this is the normative `project.yaml` value contract. D242 treats project/config files as untrusted input (allowlist schema, checked numeric/path conversion, path confinement before I/O, centralized resource limits, C/Rust parity, fuzz/negative tests owed). D250 user-facing schema docs/examples remain owed.
+
 
 ## 1. The file
 

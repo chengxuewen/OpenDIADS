@@ -1,6 +1,7 @@
 # OpenDIADS — Architecture
 
-> Status: living. The five-layer split is ruled; implementations land phase by phase.
+> Status: living, informative (D229). The five-layer split is ruled; implementations land phase
+> by phase. Versioned contracts in `docs/contracts/` are the sole normative spec (D229).
 > Revised 2026-12-14 for D102-D128: partitioning, the scheduler seam, bytecode interpretation,
 > IEC alignment, the native level, event-triggered tasks, and the task lifecycle that followed a
 > panel review (bound, stuck, late ticks, stop, pause, event data, priority, vocabulary).
@@ -211,6 +212,17 @@
 > (status, implementation pointers, tests/evidence, docs, deferred unlock conditions,
 > generated views) integrated with C0/C5, `check.sh` and CI; formal requirements tooling
 > stays deferred until a real certification/audit need exists.
+> Revised 2026-12-17 for D227-D251: the fourth independent re-review's adjudicated queue -
+> present-state single source and documentation currency; dual licensing; contract-sole
+> authority; JSON traceability ledger; v2 mainline with v1 prototype status; one C89 core
+> for simulator and steel; first-class steel/Renode gate; core-owned lifecycle zeroing;
+> gate tri-state/strict CI; C4 full generation; cross-repo lockstep slices; threat model;
+> key/session/auth contract; safety-stop priority; diagnostic privacy and secure endpoints;
+> untrusted-input confinement; donor namespace/archive; layered standards/interoperability;
+> independent safety supervisor and OTA policy; NFR budgets; verification baseline;
+> documentation/context scale governance; community/release/supply-chain baseline; user
+> documentation/public status surface; and a v2 implementation dependency DAG with a
+> walking-skeleton first slice. All remain ruled and implementation/tooling owed.
 
 ## Overview
 
@@ -234,11 +246,14 @@ C89 runtime executes them. Once frozen, the two sides evolve independently.
 
 **Reading order.** The rest of this document is long because the scheduler is specified to the
 ruling. Read it in this order: the Ruled shape table below (one line per decision); the platform
-matrix (what exists on which platform); "Architecture after D102-D170" with its four diagrams
-(the stack, one tick, tailoring, and what is built versus ruled); the Scheduling model table only
-when a scheduling question needs its exact wording; and the Open section last, which lists what is
-not built, not measured or not designed. Every ruling is cited as `D<n>` and lives in
-`.agents/memorys/decisions.md`; the present state of the runtime is in `.agents/memorys/status.md`.
+matrix (what exists on which platform); "Architecture after D102-D251" with its diagrams (the
+stack, one tick, tailoring, and what is built versus ruled); the v2 runtime/governance contract
+summaries; the Scheduling model table only when a scheduling question needs its exact wording;
+and the Open section last, which lists what is not built, not measured or not designed. Every
+ruling is cited as `D<n>` and lives in `.agents/memorys/decisions.md`; the audience-separated
+docs index is [`docs/README.md`](README.md); the internal present-state digest is
+`.agents/memorys/status.md` (D227's machine-readable status source and generated public status
+remain owed).
 
 ## Ruled shape
 
@@ -256,6 +271,14 @@ not built, not measured or not designed. Every ruling is cited as `D<n>` and liv
 | IEC 61131-3 alignment follows what the user can see (D105) | languages, the configuration hierarchy, global variables declared in a table that travels with the program (D123), cyclic and event-triggered tasks (D107), the monitor and force face. Not the execution model, scheduling or partitioning, which the standard does not prescribe. No conformance claim is made |
 | Partitioning belongs to the operating system, not to this runtime (D102) | space partitioning needs an MPU and time partitioning a clock-reading scheduler; the core has neither on purpose. The runtime owes a partitioning OS a bound on its execution time, unmeasured today |
 | The scheduler is split: the core decides who runs, a port supplies the switch (D103); on an OS port one OS thread per task and the OS preempts (D135) | `src/task.c` owns release and priority; a port supplies how execution moves between tasks. On an OS port each IEC task is an OS thread (D135). This is what a SylixOS port is: the four shim functions plus the switch |
+| Versioned contracts are the sole normative spec; decisions are rationale/history; architecture is informative; header/bindings are checked projections (D229) | v1 contract frozen v1-only; v2 contract is the sole normative v2 home; contract-sync gate/consolidation owed |
+| Early v1 is an unsupported prototype reference; v2 is the sole mainline (D231) | no dual support or translator layer; backlog item R triggers the v1 cleanup prompt at the first v2 end-to-end mainline gate or before first public release |
+| Simulator and steel run the same C89 core (D232), with the steel/Renode path a first-class gate leg (D233) | Rust interpreter is a test-only reference oracle; cross-target gate leg/CI job owed; D234 makes core-owned lifecycle zeroing mandatory |
+| Host owns storage; core validates then performs lifecycle zeroing; failure is fail-closed/unarmed (D234/D221) | v1 load zeroes registers/signals after validation; v2 follows the D221 matrix and force-preserve/overlay order |
+| Security, safety-stop, privacy and input boundaries are layered around a security-agnostic core (D238-D242) | threat model, key/session contract, safety-stop priority over gateway/audit blocking, redacted diagnostics/secure endpoints, untrusted-input/path/resource limits; implementations/tests owed |
+| Standards/interoperability is layered and subset-declared, without conformance claims (D244) | standards-neutral C89 core; L1 IEC 61131-3/PLCopen XML/CNC and host/L5 OPC UA/fieldbus adapters; explicit subset profiles and interop tests owed |
+| Safety supervisor and OTA policy stay active through all updates; NFR budgets and layered verification gate each target/slice (D245-D247) | supervisor acceptance/self-test/fault-injection contract, per-target NFR profile evidence, strict PR/nightly verification tiers; no certification claim |
+| Documentation/community/product surface and delivery follow scale governance, release baseline and a slice DAG (D248-D251) | context/status budgets, generated/validated views, community/supply-chain files, Diataxis user docs/public status, dependency DAG with walking-skeleton first slice; all owed with explicit approval |
 
 ## Platform matrix (D24)
 
@@ -408,13 +431,16 @@ a gate yet), closing the roadmap risk "if the simulator ever gets its own engine
 becomes marketing".
 ```
 
-## Architecture after D102-D226
+## Architecture after D102-D251
 
 Diagrams of the ruled system. What each box is allowed to do is fixed by the ruling named in it;
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D251).
+under Open (D129-D251). Under D231 the v1/host shape below is an unsupported prototype
+reference; v2 is the sole mainline and its implementation order is the D251 dependency DAG
+with a walking-skeleton first slice. D232 removes the product role of the Rust interpreter:
+simulator and steel execute the same C89 core (implementation/refactor owed).
 
 ### The stack: who owns what
 
@@ -1051,6 +1077,49 @@ D226 adds one machine-readable ruling ledger keyed by D-ID plus `gate-traceabili
 status/implementation/test/evidence/docs/deferred-unlock fields, generated views and C0
 negative proof, integrated with C0/C5/check.sh/CI; formal requirements tooling stays deferred.
 
+### Governance, compliance and delivery contracts added by D227-D251 (informative; implementation owed)
+
+The per-ruling notes under Open (D227-D251) are the detailed direction; this summary sets the
+architecture-level boundaries so the design docs and implementation slices have one map.
+
+- **Authority and licensing.** Versioned contracts (`contracts/opendiads-bc.md` v1,
+  `contracts/opendiads-bc-v2.md` v2) are the sole normative specification; decisions record
+  rationale/history, architecture is informative, and header/bindings are checked projections
+  (D229). Main repo remains Apache-2.0 and `OpenDIADS-RTE`/vendored C89 stays MIT with
+  attribution/NOTICE and fail-closed license/provenance gates owed (D228).
+- **Product baseline.** v2 is the sole mainline; early v1 is an unsupported prototype reference
+  with the cleanup trigger in backlog R (D231). The shipped simulator and steel target use the
+  same C89 core via a safe wrapper; Rust `Interp` is test-only (D232). The steel/Renode
+  cross-target leg is first-class in `check.sh` and required provisioned CI/release (D233).
+- **Data ownership and lifecycle.** Host owns storage; core validates then owns lifecycle
+  zeroing, fail-closed on validation failure (D234). D221's lifecycle matrix and force-preserve/
+  overlay order govern v2; existing v1 code fixes remain owed.
+- **Delivery gates.** Every gate leg is explicit `ok`/`skip`/`fail`, skips are never `ok`, and CI
+  runs the same strict script with provisioned pinned tools, artifacts and C0 negative
+  self-tests (D235). C4 fully generates host layers from `.agents/` with committed deterministic
+  `.mcp.json` and fresh-clone checks (D236). Main repo and RTE stay separate repos coordinated
+  by slices with a lockstep manifest and coupled contract/header/vendor/bindings/pin gates
+  (D237). Traceability uses the versioned JSON ledger and stdlib gate (D230/D226); present state
+  has one machine-readable source with generated/validated views (D227).
+- **Security, safety and untrusted input.** The versioned threat model, key/session/auth/replay
+  contract, safety-stop priority over gateway/audit blocking, diagnostic privacy/secure-by-default
+  endpoints, and untrusted input/path/resource confinement are ruled in D238-D242. The independent
+  safety supervisor acceptance contract and its active-through-OTA policy are D245; all of these
+  stay outside the security-agnostic core and require host/port/gateway implementations and tests
+  owed.
+- **Quality and interoperability.** Per-target NFR budgets/profiles with evidence and admission
+  gates are D246; layered verification tiers with sanitizer/static/Miri/32-bit/fuzz-smoke/
+  hermetic/artifacts/C0 and nightly heavy tiers are D247; layered standards/interoperability
+  with explicit subset profiles and no unsupported conformance claims is D244; only the C89 core
+  is standards-neutral and L1 compilers/host adapters carry language/protocol profiles.
+- **Docs, community and slices.** Documentation/context budgets, generated indexes, verse
+  decision archive chunks and pruning are D248; community/release/supply-chain baseline is D249;
+  audience-separated user docs plus public status are D250. Implementation proceeds by an
+  explicit dependency DAG with a permanent walking-skeleton first slice, small owner-assigned
+  self-contained slices, DoD/acceptance/rollback and D230 ledger rows; standards/host adapters,
+  real-hardware NFR measurements and certification preparation may run parallel/deferred but must
+  not block the walking skeleton (D251).
+
 ## 61499 execution model (D25)
 
 ECC is a compile target, not a core mechanism. The compiler lowers each FB's ECC into the
@@ -1175,26 +1244,33 @@ host tier, where alarms, state machines and 61499 chains are queued as events.
 
 ## Documents
 
-This file is the single entry point of the `docs/` tree.
+This file is the architecture entry point; [`docs/README.md`](README.md) is the canonical
+audience-separated documentation index (D227/D250), and contracts are the sole normative spec.
 
 | What | Where |
 |---|---|
 | Product positioning, scenarios, phasing | [`plans/product-roadmap/PLAN.md`](plans/product-roadmap/PLAN.md) |
-| Bytecode contract v1 (frozen) | [`contracts/opendiads-bc.md`](contracts/opendiads-bc.md) |
-| Bytecode contract v2 (normative home; ruling index D157-D226 + direction bodies D202-D226; earlier bodies consolidation owed) | [`contracts/opendiads-bc-v2.md`](contracts/opendiads-bc-v2.md) |
+| Audience-separated docs index (D227/D250) | [`README.md`](README.md) |
+| Bytecode contract v1 (frozen v1-only; early prototype reference under D231) | [`contracts/opendiads-bc.md`](contracts/opendiads-bc.md) |
+| Bytecode contract v2 (sole normative v2 home D229; v2 ruling index D157-D226 + D227-D251 related-rulings pointers + direction bodies D202-D226; D157-D201 body consolidation owed) | [`contracts/opendiads-bc-v2.md`](contracts/opendiads-bc-v2.md) |
 | RTE Phase-1 execution plan | [`plans/rte-phase1/PLAN.md`](plans/rte-phase1/PLAN.md) |
 | Agent governance layer | [`plans/agent-governance-port/PLAN.md`](plans/agent-governance-port/PLAN.md) |
 | Plant simulation and steel-target plan | [`plans/sim-plant-steel/PLAN.md`](plans/sim-plant-steel/PLAN.md) |
-| Module design docs (full index) | [`modules/README.md`](modules/README.md) |
-| Reference corpus + source analysis | [`reference/README.md`](reference/README.md) |
-| Plans index | [`plans/README.md`](plans/README.md) |
+| Module design docs (full index; donor pages non-normative reference scope D243) | [`modules/README.md`](modules/README.md) |
+| Reference corpus + source analysis (non-normative donor/reference scope) | [`reference/README.md`](reference/README.md) |
+| Plans index (plan-state reconciliation and archive migration owed per D227/D243) | [`plans/README.md`](plans/README.md) |
+| Decided rulings / rationale ledger | `.agents/memorys/decisions.md` |
 | Outward-facing authority | `.refinfo/OpenDIADS-whitepaper.md` (read-only) |
 
 ## Modules
 
 `docs/modules/` mirrors the reference module tree one-to-one: 41 translated design docs across
 8 domains, plus our own `bc/` and `deploy/` layers. Per-layer rulings live in each
-directory's `README.md`; the full index is [`modules/README.md`](modules/README.md).
+directory's `README.md`; the full index is [`modules/README.md`](modules/README.md). Under D243
+these translated/donor pages are non-normative reference scope (their bare donor `D<n>` ids are
+not local rulings); OpenDIADS ruling overlays at the top of design docs and directory READMEs
+govern any conflict. Provenance banners, `REF-D<n>` collision mapping/errata and a tracked
+provenance manifest independent of `.refinfo` remain owed.
 
 | Layer | Directory | Reference domain(s) | Status |
 |---|---|---|---|
@@ -1368,9 +1444,11 @@ Ruled but unbuilt, with the gap named:
   signals/force/tick, not snapshot rewind. Pre-commit failure aborts old state intact; quiesce/
   join timeout -> D148/D179/D211 stop-safe path (no mixed state); post-commit fault follows D94
   stop, no auto-rollback/ping-pong; hooks/checkers/tests owed.
-The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
-normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
-traceability ledger is authorized, and no code/header change lands without explicit approval.
+The per-ruling direction notes for D171-D251 below complete this architecture ledger; exact
+normative tables/headers/bindings/tests remain owed, are tracked once the D230 machine-readable
+traceability ledger is authorized (D251 extends the backfill through D251), and no code/header/
+script/contract-body/plan change lands without explicit approval. D227-D251 notes are ordered
+newest first above the D171-D226 notes.
 - **v2 implementation slice DAG and walking-skeleton first slice (D251, 2026-12-17).**
   Create/maintain a v2 implementation DAG plan (slice ID, dependencies, ruling/contract
   section mapping, files/APIs/headers/bindings, accountable owner+backup/reviewer, in/out of

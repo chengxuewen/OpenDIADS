@@ -10,6 +10,14 @@
 > Authority chain: this spec -> `OpenDIADS-RTE/include/opendiads_bc.h` -> generated Rust
 > constants. Never two hand-written copies (T-1).
 >
+> Product status (D231): this v1 contract remains frozen/normative for the v1 format only, but
+> early v1 is an unsupported prototype reference, not a maintained support line; v2 is the sole
+> mainline and the cleanup prompt is tracked as backlog item R (first v2 end-to-end mainline gate
+> or before first public release). D228 keeps main-repo licensing Apache-2.0 while
+> `OpenDIADS-RTE`/vendored C89 stays MIT with attribution/NOTICE updates owed. D242 untrusted
+> input/loader validation and D229 contract-sync requirements remain rules for any v1-facing
+> test/loader maintenance, not new v1 features.
+>
 > Implementation order (D171, 2026-12-15; D200, 2026-12-15): before any D143-D170 implementation
 > slice lands, one minimal alignment updates the settled ABI pieces (leading `struct_size`/`abi_version`,
 > D200 ctx layout with one appended `odi_runtime *` and exact new 32/64-bit ctx/runtime layout

@@ -1,9 +1,10 @@
 # The OpenDIADS bytecode contract v2
 
-> Status: **normative home established (D201); D229 fixes this contract as the sole v2 normative spec; direction bodies D202-D226 recorded; D157-D201 direction bodies consolidation owed.**
+> Status: **normative home established (D201); D229 fixes this contract as the sole v2 normative spec; direction bodies D202-D226 recorded; D157-D201 direction bodies consolidation owed; D227-D251 related governance/runtime rulings recorded by pointer below.**
 > This file is the sole authoritative home for the complete version-2 byte-level and
-> runtime contract (D157-D226). It is intentionally a scaffold now: no v2 values are invented
-> here, and unsettled fields are never guessed (D171).
+> runtime contract (D157-D251; the bytecode/runtime ruling index is D157-D226 plus the
+> related-ruling pointer section below). It is intentionally a scaffold now: no v2 values
+> are invented here, and unsettled fields are never guessed (D171).
 >
 > Version map (D201): image/runtime version 1 uses the frozen v1 contract
 > [`opendiads-bc.md`](opendiads-bc.md); version 2 uses this file. A v3 opens another
@@ -31,9 +32,11 @@
 >   61499/CNC host/L5 layering (D223);
 > - numeric fault policy, type-safety boundaries and C89 representation helpers (D222/D224);
 > - diagnostic observability kinds, timeline/clock mapping and loss APIs (D225);
-> - ruling-to-implementation/test traceability ledger and gate (D226).
+> - ruling-to-implementation/test traceability ledger and gate (D226, extended to D1-D251 by D251);
+> - post-D226 governance/security/safety/NFR/verification/docs/delivery boundaries recorded
+>   by pointer (D227-D251; see related-rulings section below).
 >
-> ## Ruling index (D157-D226)
+> ## Ruling index (bytecode/runtime rulings D157-D226)
 >
 > This index identifies every v2 ruling; the direction bodies for D202-D226 are written
 > below, while D157-D201 section bodies remain to be consolidated from the accepted
@@ -115,6 +118,41 @@
 > | D224 | strict fail-fast numeric faults and type-safety boundaries | section below |
 > | D225 | diagnostic kinds, timeline/host-clock mapping and loss APIs | section below |
 > | D226 | ruling-to-implementation/test traceability ledger and gate | section below |
+>
+> ### Related post-index rulings (D227-D251; normative by reference, no byte layout here)
+>
+> D227-D251 govern authority, licensing, implementation order, security/safety/privacy,
+> interoperability, NFR/verification, docs/community and slice delivery around the v2
+> contract. They do not add byte-level values in this pass; unsettled fields stay unguessed
+> (D171) and any implementation slice still lands its normative section first (D229/D251).
+>
+> | Ruling | Subject | Contract relevance |
+> |---|---|---|
+> | D227 | present-state single source + docs-currency gate | status/owed views; no competing status copies |
+> | D228 | main Apache-2.0 + RTE/vendored C89 MIT | contract artifacts' license/attribution chain |
+> | D229 | contract-sole authority chain; header/bindings projections | this file is sole v2 normative text; D200 amends D198 |
+> | D230 | JSON traceability ledger/gate | row linkage for every v2 ruling/slice |
+> | D231 | v2 sole mainline; v1 prototype reference | v1 contract remains v1-only, cleanup trigger backlog R |
+> | D232 | one C89 core for simulator and steel | product execution path is the same core; Rust Interp test oracle |
+> | D233 | steel/Renode first-class gate leg | same-image cross-target evidence for v2 |
+> | D234 | core-owned lifecycle zeroing; host storage ownership | v1/v2 load/init/reload/reset tests and D221 order |
+> | D235 | gate tri-state/strict CI | required legs/fail-closed evidence for contract slices |
+> | D236 | C4 full generation + committed .mcp.json | generated projections/checks |
+> | D237 | cross-repo lockstep slices | contract/header/vendored/bindings/pin coupling |
+> | D238 | versioned threat model | assets/trust boundaries/STRIDE+ICS/OT controls |
+> | D239 | key/session/auth/replay contract | production key storage vs explicit simulation; host gateway |
+> | D240 | safety-stop priority vs gateway/audit | local/supervisor/timeout stop always enters D210 stop/safe outputs |
+> | D241 | diagnostic privacy/retention + secure endpoints | no secrets/PII in ring/log/exports; default-off/loopback listeners |
+> | D242 | untrusted inputs/path confinement/resource limits | project/config/image/DAP/CLI parsing, C/Rust parity, fuzz/negative tests |
+> | D243 | donor/reference scope, REF-D IDs and archive | provenance banners/manifest for reference docs/plans |
+> | D244 | layered standards/interoperability | standards-neutral core; L1/host adapters; subset profiles/no conformance claim |
+> | D245 | safety supervisor acceptance + OTA policy | supervisor active/enforcing through updates/OTA; self-tests/fault injection |
+> | D246 | NFR baseline and per-target profiles | stack/CPU/boot/update/storage/availability evidence; sim reference only |
+> | D247 | layered verification baseline | PR/nightly verification tiers, fuzz/sanitizer/Miri/32-bit/hermetic/artifacts/C0 |
+> | D248 | documentation/context scale governance | budgets, generated indexes, decision archive chunks, pruning |
+> | D249 | community/release/supply-chain baseline | governance files, SemVer/CHANGELOG, signed tags, SBOM/provenance/CI hardening |
+> | D250 | user docs + public status surface | Diataxis docs, tested examples, generated public status; no planned-as-shipped |
+> | D251 | v2 slice DAG + walking-skeleton first slice | enablers precede/gate slices; owner/DoD/acceptance/rollback/ledger linkage |
 >
 
 >
@@ -1062,7 +1100,7 @@
 >   details to the ledger/plan; `gate-ruling-evidence`, `gate-doc-recon`, `gate-memory-
 >   digest` remain complementary.
 > - Gate/workflow: add `scripts/gate-traceability.sh` (plus checker helper) wired into
->   `scripts/check.sh` and CI; first backfill classifies D1-D226 honestly (`ruled-not-
+>   `scripts/check.sh` and CI; first backfill classifies D1-D251 honestly (`ruled-not-
 >   built` for v2 docs-only rules, `deferred` with unlock condition where applicable,
 >   existing v1 implemented behavior/tests/code pointers where real, never pretending v2
 >   obligations are done); sabotage/negative fixtures observed red per C0 (missing row,
@@ -1074,7 +1112,7 @@
 >   check does not replace test execution or certification-grade coverage); no external
 >   requirements SaaS/ReqIF tooling now; ledger is the export source if a real
 >   certification/audit need appears later.
-> - Owed with explicit code/script approval: ledger schema/location, D1-D226 backfill,
+> - Owed with explicit code/script approval: ledger schema/location, D1-D251 backfill,
 >   checker/gate script, CI/check.sh wiring, generated matrix/summary view, C5 extension/
 >   documentation, negative-proof fixtures/tests, plan/status/README generated region/link
 >   reconciliation, process note for implementation commits.

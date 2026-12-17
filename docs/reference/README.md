@@ -15,6 +15,14 @@ OpenDIADS implements the described capability — see
 [`../plans/product-roadmap/PLAN.md`](../plans/product-roadmap/PLAN.md) section 2 for the
 present-state vs vision discipline.
 
+Ruling sync (D243, 2026-12-17): under D243 every donor/reference document is non-normative,
+scoped reference material; mandatory provenance banners, `REF-D<n>` IDs with a complete
+collision mapping/erratum (earlier bare donor refs such as D119/D114 are donor IDs), a tracked
+clean-clone provenance manifest independent of `.refinfo`, and historical-plan archive status
+remain owed with explicit doc/gate approval. D244 layered standards/interoperability profiles
+and D250 audience-separated user docs are recorded as owed; nothing in this directory is a
+local ruling or a conformance claim (D238/D244).
+
 ## Translation provenance
 
 - Source: `.refinfo/AUDESYS/docs/reference/*.md` (48 files, 40,275 lines).

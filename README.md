@@ -12,7 +12,7 @@ Peers: CODESYS, TwinCAT, Rockwell Studio 5000, Eclipse 4diac (IEC 61499).
 
 ## Differentiators
 
-1. **Open source** -- Apache-2.0. Every peer above is closed and commercial.
+1. **Open source** -- main repo Apache-2.0; `OpenDIADS-RTE`/vendored C89 remains MIT (D228).
 2. **Code-first** -- projects live in git as text, not a proprietary binary format plus GUI config.
 3. **Modular** -- each component is independently consumable; the host substrate (ModuKit) is replaceable.
 
@@ -30,16 +30,21 @@ Family projects live under `3rdparty/` as manually-wired submodules.
 
 ## Status
 
-Early product: the C89 runtime core runs one program on x86 and on a Cortex-M3 under Renode, and
-the Rust toolchain has a working ST-to-bytecode path with a simulator and a DAP debugger
-(eight crates). v1 contract/ABI are frozen; the task scheduler and the v2 runtime rules are
-ruled and not yet written (D76-D226; third independent review closed, docs only, D171 minimal
-ABI alignment is the first implementation slice). Three committed v1 code defects remain open
-(D80 bound, pause clearing, register block zeroing). Architecture and design docs are
-synchronized to the rulings; see `docs/architecture.md`, `docs/contracts/opendiads-bc-v2.md` and
-`.agents/memorys/status.md` (loaded every turn) for the present state.
+Early product. The C89 runtime core runs one program on x86 and on a Cortex-M3 under Renode; the
+Rust toolchain has an ST-to-bytecode path with a simulator and a DAP debugger, and the plant/steel
+track has landed through the Renode run. Early v1 is an unsupported prototype reference; **v2 is
+the sole mainline** (D231). The task scheduler and the v2 runtime rules are ruled and not yet
+written; the fourth independent review queue (25/25, D227-D251) is closed as docs-only rulings
+whose implementation/tooling is owed, with D171 minimal settled-ABI alignment first and the
+D251 dependency DAG/walking-skeleton first slice. Three committed v1 code defects remain open
+(D80 bound, pause clearing, register block zeroing). Under D232 the product simulator and steel
+target will run the same C89 core via a safe wrapper and the Rust interpreter is test-only
+(refactor/tests owed).
 
 ## Getting started
+
+Architecture, contracts and design docs are indexed in [`docs/README.md`](docs/README.md).
+Quick local checks:
 
 ```bash
 bash scripts/check.sh                # local gate (single source; CI mirrors it)
@@ -48,6 +53,14 @@ python3 scripts/agents/agents-cli.py sync   # regenerate host layers
 
 Build with pixi (`pixi run cargo ...`) or the native fallback (`cargo ...`).
 
+## Help, contributors and governance
+
+User/contributor documentation and community files are ruled in D249/D250 and remain owed; until
+those land, start from [`docs/README.md`](docs/README.md) and the maintainer-governance tree
+under `.agents/`; `CONTRIBUTING.md` and the other D249 community files are owed. Release/versioning
+and supply-chain policy is ruled in D249; the first public release requires separate explicit approval.
+
 ## License
 
-Apache-2.0 (see `LICENSE`).
+Main repository Apache-2.0 (see [`LICENSE`](LICENSE)); `OpenDIADS-RTE` and vendored C89 components
+remain MIT with attribution/NOTICE updates owed per D228 (see [`NOTICE`](NOTICE)).
