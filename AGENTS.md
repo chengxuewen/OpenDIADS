@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D231: v2 is sole mainline; early-stage v1 is unsupported prototype reference; no dual support/translator; cleanup prompt tracked as backlog R triggers at first v2 end-to-end mainline gate or before first public release (2026-12-17)
 - D230: traceability ledger is versioned JSON at docs/traceability/ledger.json with Python stdlib gate, generated Markdown views and honest D1-D230 backfill; ledger/schema/helper/gate/backfill/fixtures owed (2026-12-17)
 - D229: versioned contracts are sole normative spec; decisions rationale/history, architecture informative, header/bindings checked projections; D200 amends D198; v1 cleanup/v2 consolidation/contract-sync gate/D171 alignment owed (2026-12-17)
 - D228: keep main repo Apache-2.0 and RTE/vendored C89 MIT; ship MIT text/attribution/SPDX combined expression/NOTICE; fail-closed license/deps/provenance gates and release artifact checks owed; no relicense (2026-12-17)
@@ -303,6 +304,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
+- 2026-12-17: D231 — v2 sole mainline; v1 prototype-unmanaged; cleanup trigger in backlog R (docs only)
 - 2026-12-17: D230 — JSON traceability ledger + stdlib gate + generated views + D1-D230 backfill (docs only; files/gate owed)
 - 2026-12-17: D229 — contract-sole authority chain, D200 amends D198, v1 cleanup/v2 consolidation/contract-sync gate owed (docs only)
 - 2026-12-17: D228 — dual Apache-2.0/MIT licensing + attribution/NOTICE/compliance gates (docs only; files/gates owed)

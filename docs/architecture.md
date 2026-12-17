@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D230).
+under Open (D129-D231).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,16 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **v1 prototype status and v2-only mainline (D231, 2026-12-17).**
+  v2 is the sole product mainline; there is no long-term v1 maintenance, dual-version
+  runtime support, or v1->v2 translator commitment. Early-stage v1 code/tests/goldens may
+  remain temporarily as reference/regression comparison with no support promise; D200
+  legacy entries/D201 frozen v1 contract are historical boundaries. Backlog item R tracks
+  a cleanup prompt triggered at the first end-to-end v2 mainline gate (D171 alignment +
+  v2 runtime/host/toolchain with a v2 image in simulator and target/steel) or immediately
+  before the first public release, whichever comes first; cleanup itself needs separate
+  confirmation. Automatic gate wiring and actual removal/archival remain owed with
+  explicit approval; no code/contract/header/script change today.
 - **Traceability ledger implementation choice (D230, 2026-12-17).**
   The D226 ledger is a versioned JSON file at `docs/traceability/ledger.json` (one row per
   `## Dnnn`, ordered by ID, D226 fields/status enum), validated by a Python stdlib helper
