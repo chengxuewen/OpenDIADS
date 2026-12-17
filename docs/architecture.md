@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D248).
+under Open (D129-D249).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,29 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Community governance, release and supply-chain baseline (D249, 2026-12-17).**
+  Add root README product usage/status/support/license pointer, CONTRIBUTING (build/test/gate,
+  coding/docs rules, issue/PR/commit process, DCO sign-off), CODE_OF_CONDUCT (Contributor
+  Covenant/equivalent with reporting/enforcement contact), SECURITY (root private
+  vulnerability reporting channel/response targets/coordinated disclosure; RTE points to it),
+  SUPPORT, issue/PR templates, CODEOWNERS/maintainer roles (single-maintainer/backup reality
+  disclosed), DCO inbound=outbound per D228 (CLA only future ruling), consistent
+  license/NOTICE. Adopt SemVer with crates/version; Keep a Changelog-style CHANGELOG
+  (Unreleased + Added/Changed/Deprecated/Removed/Fixed/Security; every release, first release
+  per D61); signed/annotated protected tags and release checklist (all gates/CI green,
+  license/NOTICE/SBOM, CHANGELOG/version alignment, D237 lockstep manifest/contract/RTE pin/
+  ABI/image map, reproducible artifacts/checksums, rollback notes); actual tag/publish/release
+  requires a separate explicit release approval. Fix CMake install/export/find_package for
+  D46 C SDK and correct crate metadata/remote URLs/license pointers. Supply chain: CI actions
+  SHA-pinned, least-privilege permissions, pinned/verified toolchains/downloads, fail-closed
+  dependency/license/advisory gates, release SBOM (CycloneDX/SPDX), artifact signing and
+  provenance/attestation (Sigstore/cosign/SLSA-compatible), checksums/immutable releases,
+  least-privilege rotatable release credentials (D239), periodic OpenSSF Scorecard-style
+  audits with tracked remediation. Governance docs follow D248 size/index and D243
+  provenance rules; no secrets/keys in repo; vulnerabilities private until coordinated
+  disclosure. Community files/templates/DCO/CHANGELOG/release setup/SBOM/signing/provenance/
+  CI permissions/packaging/metadata/audits/ledger rows remain owed with explicit approval;
+  no code, script, CI, tag or publish today.
 - **Documentation/context scale governance (D248, 2026-12-17).**
   Set a hard always-on `instructions[]` budget initially 64 KiB and keep status under 8,000
   bytes; increasing requires explicit policy change. `AGENTS.md` becomes a compact entry map
