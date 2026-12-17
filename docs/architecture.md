@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D241).
+under Open (D129-D242).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,23 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Untrusted input/path confinement and resource limits (D242, 2026-12-17).**
+  Project/ST files, `project.yaml`/`sim.yaml`, `.hex`/v2 images/manifests, DAP JSON/frames,
+  CLI args/paths are untrusted until validated; local privilege is not file trust; updates
+  require D167/D204 signature unless explicit non-production dev mode. Project paths are
+  relative to workspace root; reject absolute/drive/UNC/NUL/CR/LF/control/overlong/`..`/
+  non-canonical separators; decode/normalize once, canonicalize (realpath/symlink/reparse),
+  verify resolved target stays inside canonical workspace root before I/O; prevent symlink/
+  reparse escape/TOCTOU; allowlist names/extensions/lengths; errors redact sensitive paths.
+  Strict allowlist schemas reject unknown/duplicate keys/tabs/anchors/wrong types; checked
+  integer conversion/ranges; semantic checks; C/Rust loader validation parity (header/
+  padding/checksum/cap/tables); ST/DAP/CSV/YAML/hex parser bounds and never-swallowed errors.
+  Central numbered limits table checked before allocation; DAP launch confined with size caps
+  and D191/D219/D239 for privileged actions; D241 secure transports. Tests/negative-property-
+  fuzz cover traversal/symlink/Windows separators/Unicode, config malformed keys/edges,
+  oversized/malformed images/frames, OOM/overflow and C/Rust parity under D235 strict CI.
+  Policy/helpers/strict parsers/aligned loaders/tests and ledger rows remain owed with
+  explicit approval; no code or contract body today.
 - **Diagnostic data privacy/retention and secure-by-default endpoints (D241, 2026-12-17).**
   Classify diagnostic/telemetry/audit/export data (public/internal/sensitive/restricted);
   prohibit secrets, tokens, keys, auth headers/cookies, PII, credentials/connection strings

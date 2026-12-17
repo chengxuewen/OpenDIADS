@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D242: project/config/image/DAP/CLI inputs untrusted; allowlist schemas, cross-platform canonical path confinement, numbered resource limits, fail-closed errors, C/Rust loader parity, fuzz/negative tests owed (2026-12-17)
 - D241: classify/minimize/redact diagnostic-telemetry-audit data, protect access/retention, no secrets/PII in ring/log/export; endpoints default off/loopback with auth+TLS+limits outside loopback; explicit non-prod override; scrubbers/endpoints/tests owed (2026-12-17)
 - D240: safety-stop paths (local physical/stop-only, D211 supervisor, D148/D179 timeout) always enter D210 stop and bypass gateway auth/fail-closed audit availability; restart/mutation and remote stop remain authenticated/audited fail-closed; tests/contracts owed (2026-12-17)
 - D239: one versioned security key/session contract covers key hierarchy/lifecycle, authn, replay/freshness, binding, rotation/revocation/zeroization; standard primitives, core security-agnostic, production hardware storage vs explicit sim; contract/tests owed (2026-12-17)
@@ -314,6 +315,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
+- 2026-12-17: D242 — untrusted input/path confinement and resource limits (docs only; code/tests owed)
 - 2026-12-17: D241 — diagnostic data redaction/retention and secure-by-default endpoints (docs only; code/tests owed)
 - 2026-12-17: D240 — safety-stop bypasses auth/audit blocking; restart/mutation/remote stop fail-closed (docs only; tests owed)
 - 2026-12-17: D239 — unified key/session/auth/replay contract (docs only; contract/tests owed)
