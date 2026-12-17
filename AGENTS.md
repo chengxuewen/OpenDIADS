@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D236: C4 full generation from .agents for hub regions/files + committed deterministic .mcp.json; local overlays gitignored; check passes fresh clone without sync; CI drift fails before sync; generators/hook/CI/tests owed (2026-12-17)
 - D235: gate legs expose explicit ok/skip/fail; skips never ok; zero-test/missing required checks fail; CI runs same check.sh strict with provisioned pinned tools, drift/commit-shape checks, artifacts and C0 negative self-tests; script/CI changes owed (2026-12-17)
 - D234: core owns lifecycle zeroing of caller/host-owned arrays/state after full validation; host owns storage; v1 load zeroes reg+signal and fails closed; D221 v2 matrix; fixes/tests/header sync owed (2026-12-17)
 - D233: steel/Renode cross-target gate is a first-class check.sh leg (visible skip locally, never ok) with required provisioned CI/release job; reusable for v2; gate/corpus/CI/ledger owed (2026-12-17)
@@ -308,6 +309,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
+- 2026-12-17: D236 — C4 full generation + committed .mcp.json; fresh-clone check/CI strict drift (docs only; scripts owed)
 - 2026-12-17: D235 — gate tri-state/skip-not-ok + strict provisioned CI equivalence (docs only; scripts/CI owed)
 - 2026-12-17: D234 — core-owned lifecycle zeroing; host owns storage; v1 load fail-closed fix owed (docs only)
 - 2026-12-17: D233 — steel/Renode gate first-class leg + required CI/release job; skip not ok (docs only; scripts/CI owed)
