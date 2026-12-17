@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D232).
+under Open (D129-D233).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,17 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Steel/Renode cross-target gate (D233, 2026-12-17).**
+  Implement the planned `scripts/gate-steel.sh`, `tests/steel/` corpus,
+  `crates/opendiads-sim/tests/steel_x86.rs` and `steel` leg in `scripts/check.sh`:
+  same image/pass count on x86 through the C core (D232) and ARM firmware under Renode,
+  signals compared and mismatch red; local missing cross tools print visible skip counted
+  as skip (never ok); CI has a dedicated provisioned/pinned cross-tool job that actually
+  runs the gate and publishes artifacts, required before any public release/mainline gate
+  green; Renode proves result parity only, not timing (D128). Gate mechanism survives the
+  D231 v1 cleanup and stays reusable for v2 targets. Scripts, corpus, CI job, provisioning
+  fixes, status/plan truth and ledger rows remain owed with explicit approval; no code/
+  script/CI/test change today.
 - **Single simulator engine: C89 core, Rust interpreter as test oracle (D232, 2026-12-17).**
   The shipped simulator (Session/plant loop, `opendiads run`, DAP/debug and any future host
   simulation) drives the same C89 runtime core as steel through the safe wrapper; no
