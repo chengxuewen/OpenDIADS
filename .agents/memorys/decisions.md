@@ -5888,3 +5888,87 @@ and selected the dual-license-with-complete-compliance option over relicensing.
 **Long-term account**: one normative contract per version gives implementers, external clients, auditors and certification a single stable reference while keeping decisions as an auditable rationale trail; projection checks stop header/binding drift and D200/D198 ambiguity resolves at the source.
 
 **Impact**: no code, header, binding, script, or contract-body rewrite today beyond the D229 authority note. Added this D229 ruling, updated the v1/v2 contract authority notes and synchronized status/digest/architecture notes. v1 cleanup, v2 consolidation, contract-sync gate, D171 alignment and D198/D200 ledger links remain owed with explicit approval. D229 is tracked by the D226 traceability ledger once authorized.
+## D230: The ruling traceability ledger is a versioned JSON ledger at `docs/traceability/ledger.json` with a Python stdlib gate, generated Markdown views and honest D1-D230 backfill (2026-12-17)
+
+**Status**: accepted (user-adjudicated one by one, adjudication 4 of 25 of the fourth independent review queue: A).
+
+**Context**: D226 (`.agents/memorys/decisions.md:5733-5747`) required a repository-owned
+machine-readable ledger keyed by ruling ID, a `gate-traceability` consistency gate wired into
+`check.sh`/CI, generated views never hand-edited, a D1-D226 backfill and C0 negative fixtures, but
+left the schema/format/location/backfill mechanics owed. Today no ledger file, no
+`scripts/gate-traceability.sh` and no traceability leg exist; `scripts/gate-ruling-evidence.sh:55-67`
+self-tests a fictional `tests/sched_watchdog.rs` and therefore does not prove a named test exists.
+Format choice is constrained by the Python environment: system `python3` has PyYAML 5.3.1 while
+`.pixi/envs/default/bin/python3` reports `No module named 'yaml'`, and all existing repository gates
+use the Python standard library. The fourth independent review selected the JSON-plus-generated-
+Markdown model over YAML and TSV.
+
+**Ruling**:
+1. **Canonical ledger**: one repository-owned JSON ledger at `docs/traceability/ledger.json`
+   with a top-level `schema_version` and a `rulings` array ordered by numeric ruling ID. Every
+   `## Dnnn` entry in `.agents/memorys/decisions.md` has exactly one row keyed by ruling ID
+   (`D1`..`Dnnn`, D101 never minted is not a row) and every row resolves to an existing D entry.
+   Each row carries the D226 fields: ruling ID, title/summary pointer, status enum
+   (`ruled-not-built`, `deferred`, `implemented`, `verified`, `superseded`), layer/slice,
+   implementation pointers (files + symbols/APIs/headers), test pointers (named test file/case and
+   command/gate), evidence pointer, doc pointers, deferred unlock condition (required for
+   `deferred`), supersedes/amends links. Field meaning/schema documentation lives in
+   `docs/traceability/README.md` (or a schema doc beside the ledger). No external service/account.
+2. **Checker and gate**: a Python standard-library helper validates the JSON schema, status enum,
+   unique/ordered IDs, one-to-one D↔row mapping, required fields per status, path existence for
+   machine-checkable implementation/test/doc pointers, named test/command/evidence presence for
+   `implemented`/`verified`, unlock condition for `deferred`, successor resolution for
+   `superseded`, no fake test/impl paths, generated-view freshness, and contradictory done/tested
+   claims against documents/plans/status (extending C5). `scripts/gate-traceability.sh` wraps the
+   helper, fails closed on missing ledger/helper/generated view/tool, and is wired into
+   `scripts/check.sh` and CI. C0 negative fixtures/self-tests must be observed red for at least:
+   missing row, orphan ID, duplicate row, unknown status, fake implementation path, fake test
+   path, implemented/verified without test/command, deferred without unlock, superseded without
+   successor, contradictory done claim, and generated-view drift.
+3. **Generated views**: one deterministic generator produces `docs/traceability.md` (the full
+   traceability matrix plus owed/deferred/defect summary) from the ledger; optional generated
+   regions/links in PLAN/README may be added later. Generated output is never hand-edited (C4);
+   the gate regenerates or diffs it deterministically. `.agents/memorys/status.md` remains the
+   <8000-byte resident digest and links to the generated view; gate-ruling-evidence,
+   gate-doc-recon and gate-memory-digest remain complementary.
+4. **Backfill D1-D230**: the initial backfill classifies every existing ruling honestly:
+   v2 docs-only directions are `ruled-not-built` (or `deferred` with its unlock condition);
+   D227-D230 themselves are owed/ruled-not-built; existing v1 behavior with real code/tests gets
+   truthful pointers/evidence where they exist; known open defects stay visible (not marked
+   implemented/verified); no v2 obligation is dressed as done; D101 absence is not fabricated.
+   The D226 ledger covers D230 and the backfill range is D1-D230.
+5. **Update workflow and honesty**: every new ruling lands with its ledger row (or an explicit
+   owed row) in the same exchange; implementation slices update implementation/test/evidence/doc
+   pointers and reference the ruling ID in commits/plans; the static ledger check does not replace
+   real test execution or certification-grade coverage; the ledger is the export source if a real
+   certification/audit need later requires ReqIF/SaaS tooling.
+6. **Owed with explicit code/script/doc approval**: `docs/traceability/ledger.json`,
+   `docs/traceability/README.md`/schema doc, Python stdlib helper, `scripts/gate-traceability.sh`,
+   `scripts/check.sh`/CI wiring, generated `docs/traceability.md` and any plan/status generated
+   regions, D1-D230 backfill values, C0 negative fixtures/tests, and generated-view drift test.
+   No code, script, ledger or generated file is created by this ruling alone; D230 is included in
+   its own ledger backfill once implemented.
+
+**Sources**:
+- Repo anchors: `.agents/memorys/decisions.md:5733-5747` (D226 requirements); D229 (contract
+  authority/ledger linkage); `docs/contracts/opendiads-bc-v2.md` D226 direction section;
+  `docs/architecture.md` D226 bullet; `scripts/gate-ruling-evidence.sh:20-55` and its
+  `tests/sched_watchdog.rs` self-test; `scripts/check.sh --list` 37 legs without traceability;
+  local format check: system `python3` has PyYAML 5.3.1, `.pixi/envs/default/bin/python3` has
+  no `yaml` module.
+- Live-web, checked 2026-12-17 (full pages opened): NASA SWE-052 Bidirectional Traceability
+  (`https://swehb.nasa.gov/display/SWEHBVD/SWE-052+-+Bidirectional+Traceability`) makes the RTM
+  the primary evidence linking requirements, design, code, tests and hazards, with version-control
+  records as evidence; trace-manifest v4 (`https://www.trace-manifest.org/spec/v4`) defines a
+  portable machine-readable JSON matrix with schemaVersion, rows, status counts and gate failures
+  for silent gaps/orphans/registry drift; `rtm-yaml-schema` (`https://github.com/TestAny-io/rtm-yaml-schema`,
+  archived 2026-10-24) shows JSON-Schema validation/CI integration for YAML RTMs and illustrates
+  why machine-readable, scriptable formats beat unvalidatable spreadsheets; ISO/IEC/IEEE 29119-1
+  search excerpt describes traceability as a discernible association among requirements/verification
+  entities (IEEE standard page is subscription-only; snippet only, weaker caliber).
+
+**Community baseline**: safety-critical and modern requirements engineering uses machine-readable RTMs/matrix artifacts with stable IDs, status enums, bidirectional or orphan/drift checks in CI, and generated human-readable reports; spreadsheets or hand-synced copies are rejected because they cannot be validated or diffed reliably.
+
+**Long-term account**: a stdlib-verified JSON ledger with generated Markdown scales across all 230+ rulings, makes D226 real without adding a Python dependency, keeps status.md small, and gives future certification/audit consumers a deterministic export source.
+
+**Impact**: no code, script, ledger file or generated view today. Added this D230 ruling and synchronized status/digest/architecture notes; the JSON ledger, schema doc, stdlib helper, gate/CI wiring, generated view, D1-D230 backfill and negative fixtures remain owed with explicit approval. D230 is tracked by its own ledger backfill once implemented.
