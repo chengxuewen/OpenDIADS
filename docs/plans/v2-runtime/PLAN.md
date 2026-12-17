@@ -41,7 +41,7 @@ integration (R10).
 |---|---|
 | Plan ID | `v2-runtime` |
 | Created | 2026-12-17 (D251 plan-of-record creation) |
-| Plan revision | 2026-12-17 rev 3: revised after 5-role expert panel review (Appendix A) and post-panel adjudication 1 (D252 production-key/release dual control) |
+| Plan revision | 2026-12-17 rev 4: revised after 5-role expert panel review (Appendix A), post-panel adjudication 1 (D252 production-key/release dual control) and adjudication 2 (D253 production-release no-waiver hard gate + non-production preview channel) |
 | Plan status | drafted and expert-panel reviewed; execution not started and requires explicit per-batch/slice approval and task-card completion (section 13) |
 | Current phase | Phase 0 (enablers and blocker fixes) not started |
 | Active slice | none |
@@ -72,7 +72,8 @@ integration (R10).
   conformance claims in the walking skeleton; these remain gated/deferred by D82/D166/D244/
   D246/D247/D251.
 - No actual release, tag, publish or signing operation without separate explicit approval
-  (D249); R1-6 is the separate publication step.
+  (D249); R1-6 is the separate production publication step; R1-7 is the separate
+  non-production preview/dev-snapshot channel, not production release (D253).
 - No production real-output or production-key claim based only on mock/simulator evidence;
   G3-2 target/HIL evidence and D2-5 production key storage are required for such claims.
 - No production key issuance/custody or public release publication before a named human
@@ -141,6 +142,13 @@ plan is amended through a formal plan update or ruling.
   issuance/custody and R1-6 publication, a named human backup/key-custody deputy and
   recorded dual-control approval/recovery procedure are mandatory; otherwise remain
   non-production.
+- **D253:** Production/public release (R1-5/R1-6) is a hard no-waiver gate requiring all
+  T4/G3-1/G3-2/G3-3 evidence green; no production-release waiver is allowed. Only the
+  explicit R1-7 non-production preview/dev-snapshot channel may publish while prerequisites
+  are incomplete: maintainer approval, clear `non-production preview/dev snapshot` label,
+  no production signing keys/custody, no production safety/security/compliance/stability/
+  SemVer claims, public missing-evidence/risk/unlock disclosure, cannot satisfy R1-5/R1-6
+  and cannot be relabeled without completing the production gates.
 - **Approval:** no code, header, binding, script, CI, contract-body or test-fixture change
   lands just because it appears in this plan; each batch/slice must be explicitly authorized
   by the maintainer, have a completed task card (section 13), and pass the slice acceptance
@@ -201,7 +209,7 @@ delegated without an explicit plan/ruling amendment.
 | Security/safety/update: D1-1, D2-1..D2-8 | Maintainer | Fresh security + correctness + evidence reviewers (`R-S`, `R-C`, `R-E`); fault-injection/negative reports required; retain `R-T` for update/state tests; maintainer approval before merge. D2-5 additionally requires D252 named human backup/key-custody deputy and dual-control approval/recovery before production key issuance/custody |
 | Observability/debug/host/standards: F1-1..F1-3, G2-1, G2-2, G2-3a..G2-3c, G2-4, G3-1, G3-2 | Maintainer | Fresh correctness + test/evidence + security-privacy reviewer where applicable (`R-C`, `R-T`, `R-S`, `R-E`) |
 | v1 cleanup: R1-1 | Maintainer | `R-G`, `R-E`; archive/cleanup evidence and negative stale-v1 check inspected |
-| Supply chain/release: R1-4, R1-5, R1-6 | Maintainer | Fresh governance + security + evidence reviewers (`R-G`, `R-S`, `R-E`); actual publication additionally requires separate explicit approval in R1-6 and D252 named human backup/key-custody deputy + recorded dual-control approval/recovery |
+| Supply chain/release: R1-4, R1-5, R1-6, R1-7 | Maintainer | Fresh governance + security + evidence reviewers (`R-G`, `R-S`, `R-E`); actual production publication additionally requires separate explicit approval in R1-6 and D252 named human backup/key-custody deputy + recorded dual-control approval/recovery; R1-7 preview requires maintainer approval + D253 labels/no-production-key rules |
 | User docs/examples: R1-3 | Maintainer | Fresh governance/evidence reviewers (`R-G`, `R-E`); link/example CI/status checks inspected |
 
 Review roles use the repo's skills/rules (e.g., `code-review-and-quality`, `security-hardening`,
@@ -275,7 +283,8 @@ plan changes are committed.
                          │ R1-3 user docs/examples/public status            │
                          │ R1-4 supply chain/SBOM/signing/packaging         │
                          │ R1-5 pre-publication readiness/dry-run gate      │
-                         │ R1-6 publication (separate explicit approval)    │
+                         │ R1-6 production publication (separate approval)   │
+                         │ R1-7 non-production preview channel (D253)       │
                          └──────────────────────────────────────────────────┘
 ```
 
@@ -302,7 +311,7 @@ Phase 1 exit. Slice task cards must cite these commands or exact per-slice comma
 | T1 unit/static | every code slice | `pixi run cargo check --workspace`; `RUN_DIR="$(mktemp -d)"; trap 'rm -rf "$RUN_DIR"' EXIT`; `pixi run cargo test --workspace > "$RUN_DIR/opendiads-test.txt" 2>&1` then inspect that file; per-crate `pixi run cargo test -p <crate> <test>`; `pixi run cargo clippy --workspace --all-targets -- -D warnings`; RTE current v1 baseline `(cd 3rdparty/OpenDIADS-RTE && bash check.sh)` only as legacy evidence until E0-5/slice task cards add v2/negative/ctest legs; single-file `rustfmt --edition 2024 <changed.rs> --check` if touched; no unwrap in production, no debug prints | redirected test summary/suite counts from file; command exit status; clippy log; RTE check output |
 | T2 contract/golden/differential | contract/ABI/runtime/loader slices | contract-sync gate; bindgen idempotence; header/vendored/bindings hash pin; golden cases; C core vs Rust `Interp` differential; C/Rust loader parity error codes; 32/64-bit layout assertions; negative fixtures (bad header/version/size/checksum/index/path/TLV) | golden outputs, test names, layout matrix, negative-proof red logs |
 | T3 sanitizers/static/32-bit/fuzz-smoke/hermetic/artifacts/coverage | required per D247 for per-change tiers; E0-7 pins exact commands/flags | ASan+UBSan C build+ctest: `cmake -S 3rdparty/OpenDIADS-RTE -B "$RUN_DIR/rte-asan" -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -O1 -g"` then `cmake --build "$RUN_DIR/rte-asan"` and `ctest --test-dir "$RUN_DIR/rte-asan" --output-on-failure`; C static analysis (scan-build/clang-tidy pinned by E0-7); eligible Rust Miri tests `pixi run cargo +nightly miri test -p <crate> <test>` with exclusion list; 32-bit Rust `pixi run cargo test --target i686-unknown-linux-gnu -p <crate>` and C `-m32` build/ctest; fuzz-smoke/property target per parser/format `pixi run cargo test -p <crate> --test fuzz_smoke` or pinned cargo-fuzz target with bounded corpus/seeds; hermetic runner `[planned: E0-7] bash scripts/run-hermetic.sh -- <command>` (unique HOME/temp, no network, clock injection, cleanup on panic); coverage `[planned: E0-7]` C `llvm-cov/gcov` + Rust `cargo llvm-cov` JSON; JUnit/artifact upload; C0 gate self-tests; TSan/helgrind or documented exclusion+runtime decision from E0-7 | CI job URLs/artifact names, command logs, unique log path, exit statuses recorded in ledger; coverage JSON/baseline/judgement record |
-| T4 nightly/release heavy tier | nightly and pre-release (G3-3 owns campaign execution; E0-7 provisions jobs) | long fuzz/property campaigns; `cargo-mutants`/sabotage runs; Renode/steel HIL and target supervisor fault injection (G3-2/G3-1); NFR target measurements/soak (G3-1); expanded OS/compiler/platform matrix; coverage baseline/ratchet report judged on critical paths | nightly/release job links/artifact names; evidence recorded in ledger; failures block release or require formal D-ruling waiver row |
+| T4 nightly/release heavy tier | nightly and pre-release (G3-3 owns campaign execution; E0-7 provisions jobs) | long fuzz/property campaigns; `cargo-mutants`/sabotage runs; Renode/steel HIL and target supervisor fault injection (G3-2/G3-1); NFR target measurements/soak (G3-1); expanded OS/compiler/platform matrix; coverage baseline/ratchet report judged on critical paths | nightly/release job links/artifact names; evidence recorded in ledger; failures block production release (no waiver, D253); non-production preview R1-7 is a separate labeled channel |
 | T5 release only | separate approval | D249 release checklist, SBOM/signing/provenance/checksums/immutable release, SemVer/CHANGELOG, D228 license/attribution, D227/D250 public status/docs, D231 v1 cleanup, packaging metadata/CMake install/export/find_package | R1-5 preflight evidence + R1-6 release approval record; actual publish/tag/sign is separate explicit decision |
 
 **Acceptance command rules:**
@@ -320,8 +329,9 @@ Phase 1 exit. Slice task cards must cite these commands or exact per-slice comma
 - Coverage is measured with the pinned E0-7 command, compared with the recorded baseline/ratchet,
   and new critical paths are judged in the slice record; a bare percentage without judgement is
   not coverage evidence.
-- T4 applicability must be declared per slice/task card; when T4 is deferred, the release gate
-  remains blocked unless a formal D-ruling waiver row exists in the ledger (no silent bypass).
+- T4 applicability must be declared per slice/task card; when T4 is deferred, the production
+  release gate remains blocked with no waiver (D253); an R1-7 non-production preview may be
+  published separately only with its labels/disclosures and cannot satisfy R1-5/R1-6.
 - Acceptance evidence is compact: command, exact exit status, test names/counts, CI/artifact
   reference, unique log path, date/tool version if relevant, coverage judgement, NFR/threat-
   model declaration; never secrets/large logs/full dumps.
@@ -348,8 +358,9 @@ D1-1/D2-6/D2-7 consume it:
 
 Every slice ID maps to one class below; `R` = required, `NA` = not applicable with reason, and
 slice task cards must instantiate exact commands/tests/oracles before authorization. All slices
-require T0. R1-5/R1-6 are the only T5 slices; release readiness requires T4 evidence via
-G3-1/G3-2/G3-3 or a formal D-ruling waiver row.
+require T0. R1-5/R1-6 are the only production T5 slices; R1-7 is preview-only T5 (not
+production release). Production release readiness requires all T4 evidence via G3-1/G3-2/
+G3-3 with no waiver (D253); R1-7 preview cannot satisfy that gate.
 
 | Class | Slice IDs | T0 | T1 | T2 | T3 | T4 | T5 |
 |---|---|---|---|---|---|---|---|
@@ -365,7 +376,7 @@ G3-1/G3-2/G3-3 or a formal D-ruling waiver row.
 | F-HOST | F1-1, F1-2, F1-3 | R | R | R | R (fuzz/property/privacy/input/hermetic) | NA (release blocked until G3-3) | NA |
 | G-FEAT | G1-1, G1-2, G2-1, G2-2, G2-3a, G2-3b, G2-3c, G2-4 | R | R | R | R (parser/compiler/adapter fuzz/property/sanitizer/32-bit where applicable) | NA (release blocked until G3-3) | NA |
 | G-TARGET | G3-1, G3-2, G3-3 | R | R | R | R | R (target/nightly/HIL/long fuzz/mutation/soak/matrix/coverage ratchet) | NA |
-| R-REL | R1-1, R1-3, R1-4, R1-5, R1-6 | R | R (scripts/examples where code) | R (release/contract/artifact checks) | R (release artifacts/supply chain/hermetic/examples) | R (R1-5 requires G3-1/G3-2/G3-3 evidence or D-ruling waiver) | R1-5 preflight + R1-6 actual publication only |
+| R-REL | R1-1, R1-3, R1-4, R1-5, R1-6, R1-7 | R | R (scripts/examples where code) | R (release/contract/artifact checks) | R (release artifacts/supply chain/hermetic/examples) | R (R1-5/R1-6 require all G3-1/G3-2/G3-3 evidence green with no waiver per D253; R1-7 is preview-only, not production T4 satisfaction) | R1-5 preflight + R1-6 production publication only; R1-7 preview cannot satisfy production T5 |
 
 ### NFR declaration rule
 
@@ -672,8 +683,9 @@ certification claim; no open Blocking/High finding; reviewer approvals recorded.
 | R1-2 | Community/release governance baseline + packaging metadata/CMake export: CONTRIBUTING/CODE_OF_CONDUCT/SECURITY/SUPPORT/issue-PR templates/CODEOWNERS/maintainer roles, DCO sign-off, SemVer/CHANGELOG policy, signed/annotated tag/release checklist; CMake install/export/find_package + crate metadata/remote URLs/license fixes; release checklist enumerates reproducible artifacts/checksums/rollback notes/D237 lockstep pin contract-RTE ABI-image map. Out: no actual release/tag/CLA/legal decision. | none (may start Phase 0 parallel; merge after E0-3/E0-4 for checks) | D249/D228/D46/D237/D248 | M / R-G,R-E | Files exist and link/DCO/commit-shape/CI checks enforced; CHANGELOG format check; CMake install/export/find_package test (consumer build/install/find_package) passes; crate metadata/url/license checks pass; release checklist dry-run enumerates all D249 items and fails when missing; SECURITY contact/process matches RTE pointer; C0 negative fixtures | Revert files/workflow/policy commits; no published artifact; ledger reverts | D230:R1-2 |
 | R1-3 | User docs per Diataxis (tutorials/how-to/reference/explanation), audience-separated `docs/README.md`, runnable CI-tested examples (`examples/`: g001, sim.yaml plant, DAP, diag export, RTE C/CMake), fresh-clone quickstart smoke, public status generated/validated from D227 source. Out: no planned feature shown as shipped; no implementation feature work. | E0-1, E0-12, F1-3, P1-2, G1/G2 documented features | D250/D227/D248/D242/D243/D249 | M / R-G,R-E | Docs link/authority/scope checks; every example command executes in CI on fresh setup; quickstart smoke; status generated/validated from D227 source; implemented/limited/planned labels checked; donor scope/banners and archived-plan separation respected; no broken-link/planned-as-shipped negative fixtures; C0 negatives | Revert docs/examples/index commits; no product behavior change; ledger reverts | D230:R1-3 |
 | R1-4 | Supply-chain/release engineering: SBOM (CycloneDX/SPDX), artifact signing/provenance (Sigstore/cosign or equivalent selected and verified in R1-4 task card), checksums/immutable releases, SHA-pinned CI actions/least privilege, pinned/verified toolchains/downloads (checksum/signature verification), fail-closed license/deps/advisory gates, periodic OpenSSF Scorecard-style audit; production signing key issuance/custody per D2-5/D239/D252. Out: no production signing key issuance without D2-5 D252 dual-control record/approval/ceremony; no certification claim. | E0-3, E0-4, E0-7, E0-8, D2-5 | D228/D239/D249/D235/D237/D252 | M / R-S,R-G,R-E | CI permissions/pins lint; tool download checksum/signature verification tests; license/deps/advisory failure negatives; SBOM generation/validation on build artifact; signing/provenance verification in CI using configured/test key; checksum/immutable-release checklist; Scorecard-style audit report; negative unsigned/tampered artifact rejected; C0 sabotage red | Revert workflow/scripts/config; revoke/rotate test-only keys; ledger reverts | D230:R1-4 |
-| R1-5 | Pre-publication readiness/dry-run gate: assemble release checklist evidence, version/tag candidate, CHANGELOG/SBOM/signing/checksum verification dry-run, clean-clone install/run smoke, docs/status/license links, T4/G3-1/G3-2/G3-3 evidence or formal blocking ruling waiver, threat-model pre-release review, negative publication gate proving publication aborts without approval. Out: no tag/publish/sign/publication action. | R1-1, R1-2, R1-3, R1-4, Phase 1-5 exits, G3-1/G3-2/G3-3 evidence or ruling waiver | D249/D61/D228/D227/D231/D250/D246/D247/D238 | M / R-G,R-S,R-E | Checklist all green recorded; dry-run verifies SBOM/signing/checksum/clean-clone docs/status/license; negative publication gate aborts without separate approval record; T4/G3-2/G3-3 evidence present or waiver row with unlock; threat-model pre-release review recorded; evidence archive hash/approval record template completed; C0 negatives | Revert dry-run artifacts/approval record; no published artifact; ledger reverts | D230:R1-5 |
-| R1-6 | Release publication: version/tag/changelog, signed tag/release notes, publish artifacts/checksums/SBOM/provenance, final verification of actual artifacts, archive evidence. Requires the separate explicit maintainer approval record prepared by R1-5 plus D252 dual-control prerequisites (named human backup/key-custody deputy and recorded dual-control approval/recovery procedure); no automatic first release. Out: any publication without that approval/dual-control record. | R1-5 + separate explicit maintainer approval record + D252 dual-control prerequisites | D249/D61/D228/D239/D231/D252 | M / R-G,R-S,R-E | Approval record template contains approver + named human backup/key-custody deputy/dual-control confirmation/date/evidence hashes/exact tag-commit-artifact identities/separate tag-publish authorization; actual artifacts verified (SBOM/signing/checksum/clean-clone smoke); publication action and evidence archived; negative gate without approval/dual-control record fails; C0 negative proof | Protected release rollback procedure; never silently delete immutable releases; ledger updated with outcome | D230:R1-6 |
+| R1-5 | Production pre-publication readiness/dry-run gate: assemble release checklist evidence, version/tag candidate, CHANGELOG/SBOM/signing/checksum verification dry-run, clean-clone install/run smoke, docs/status/license links, **all** T4/G3-1/G3-2/G3-3 evidence green, threat-model pre-release review, negative publication gate proving publication aborts without approval. Out: no tag/publish/sign/publication action; no production-release waiver allowed (D253); R1-7 preview cannot substitute. | R1-1, R1-2, R1-3, R1-4, Phase 1-5 exits, all G3-1/G3-2/G3-3 evidence green (no waiver) | D249/D61/D228/D227/D231/D250/D246/D247/D238/D253 | M / R-G,R-S,R-E | Checklist all green recorded; dry-run verifies SBOM/signing/checksum/clean-clone docs/status/license; negative publication gate aborts without separate approval record; all T4/G3-1/G3-2/G3-3 evidence present in ledger (no waiver row path); threat-model pre-release review recorded; evidence archive hash/approval record template completed; C0 negatives | Revert dry-run artifacts/approval record; no published artifact; ledger reverts | D230:R1-5 |
+| R1-6 | Production release publication: version/tag/changelog, signed tag/release notes, publish artifacts/checksums/SBOM/provenance, final verification of actual artifacts, archive evidence. Requires R1-5 all-green preflight, the separate explicit maintainer approval record plus D252 dual-control prerequisites, and all production T4/target evidence; no production-release waiver (D253); no automatic first release. Out: any production publication without that approval/dual-control/evidence record; R1-7 preview cannot be relabeled as R1-6. | R1-5 + separate explicit maintainer approval record + D252 dual-control prerequisites + all D253 production evidence | D249/D61/D228/D239/D231/D252/D253 | M / R-G,R-S,R-E | Approval record template contains approver + named human backup/key-custody deputy/dual-control confirmation/date/evidence hashes/exact tag-commit-artifact identities/separate tag-publish authorization/no production waiver confirmation; actual artifacts verified (SBOM/signing/checksum/clean-clone smoke); publication action and evidence archived; negative gate without approval/dual-control/evidence record fails; C0 negative proof | Protected release rollback procedure; never silently delete immutable releases; ledger updated with outcome | D230:R1-6 |
+| R1-7 | Non-production preview/dev-snapshot channel: when production prerequisites are incomplete, publish only an explicitly labeled `non-production preview/dev snapshot` with maintainer approval; no production signing keys/key custody, no production safety/security/compliance/stability/SemVer compatibility claims, public missing-evidence/known-risks/unlock list, ledger owed rows, revocable; cannot satisfy R1-5/R1-6 or unlock production keys and cannot be silently relabeled as production release. Out: no production release; no production key use; no replacement of R1-5/R1-6 gates. | Any green slice subset; production prerequisites may be incomplete (D253); maintainer approval | D253/D249/D235/D247/D245/D252/D227/D250 | M / R-G,R-S,R-E | Preview label/claim scan enforces `non-production preview/dev snapshot` and rejects production/stable/safety/SemVer claims; approval record/date stored; evidence shows no production key/signing use; public missing-evidence/known-risk/unlock list matches ledger; no R1-5/R1-6 satisfaction claim; negative fixture attempts to relabel preview as production fails; C0 red/green | Withdraw/delete preview artifacts/tags per preview rollback; no production keys retained; ledger updated with preview outcome/limits | D230:R1-7 |
 
 **Release approval record template (R1-6):**
 ```text
@@ -682,23 +694,37 @@ Approver (maintainer) / date: <explicit approval statement>
 Named human backup / key-custody deputy (D252): <name/role/date>
 Dual-control approval/recovery confirmation (D252): <second approval/recovery procedure reference>
 R1-5 preflight evidence hashes/artifacts: <paths/hashes>
-T4/G3-1/G3-2/G3-3 evidence or waiver ruling: <links/ids>
+Production evidence waiver: none allowed (D253)
+T4/G3-1/G3-2/G3-3 all-green evidence: <links/ids>
 SBOM/signing/provenance/checksum verification: <results>
 Separate tag/publish authorization: <explicit statement>
 Rollback contact/procedure: <reference>
 ```
 
-**Phase 6 exit gate:** R1-1..R1-5 complete (R1-6 only after its separate approval); D249/D250/
-D228/D231/D227 checks green; threat-model pre-release review recorded; release approval record
-complete; actual publication separately approved and evidenced.
+**Non-production preview approval record template (R1-7):**
+```text
+Preview label: non-production preview/dev snapshot  Commit/artifacts: <hashes>
+Maintainer approval / date: <explicit statement>
+Missing production evidence / known risks / ledger unlock rows: <links>
+No production signing keys/key custody used confirmation: <statement>
+No production safety/security/compliance/stability/SemVer claims confirmation: <statement>
+Withdrawal/rollback reference: <reference>
+```
+
+**Phase 6 exit gate:** R1-1..R1-5 complete with all production evidence green and no waiver
+(D253); R1-6 only after its separate approval/D252 dual-control record; R1-7 preview optional
+separate channel never substitutes; D249/D250/D228/D231/D227 checks green; threat-model
+pre-release review recorded; release approval record complete; actual production publication
+separately approved and evidenced.
 
 ## 11. Phase Exit and Release Gates; Severity Scale
 
 **Severity scale (from code-review-and-quality-compatible labels):** `Blocking` = cannot
 accept/merge; `High` = must fix before slice/phase acceptance; `Medium` = must be recorded in
 ledger/plan with owner/date or accepted risk; `Low`/`Nit`/`FYI` = optional/documentation. Any
-waiver of Blocking/High requires a recorded D/ruling and ledger row; an undefined/ambiguous
-severity is treated as High until adjudicated.
+finding waiver of Blocking/High requires a recorded D/ruling and ledger row; an
+undefined/ambiguous severity is treated as High until adjudicated. This finding-waiver rule
+does not permit a production-release evidence waiver, which D253 prohibits.
 
 | Gate | Required evidence (in this plan + ledger) |
 |---|---|
@@ -707,8 +733,8 @@ severity is treated as High until adjudicated.
 | Phase 2 exit | C1-1..C1-14 concurrency/scheduler/task_state/lifecycle/numerical/error/differential/32-bit/fuzz-smoke evidence; T0-T3 required legs green; coverage judged; NFR non-production declaration; no open Blocking/High finding |
 | Phase 3 exit | D1-1/D2-1..D2-8 fault-injection/security/safety-stop/audit/rollback/anti-rollback/update/key-storage tests; threat model updated/reviewed; supervisor mock evidence labeled non-production; production real-output claim requires G3-2 or recorded unlock; no open Blocking/High finding; independent security review + maintainer approval |
 | Phase 4 exit | F1-1..F1-3 ring/timeline/loss/debug/input/example tests; shared scrubber/privacy/redaction/endpoint/resource-limits; fuzz-smoke/property; threat model updated; reviewer approvals |
-| Phase 5 exit | G1/G2/G3 each slice profile/interop/same-image steel/NFR/fault evidence; G3-2/G3-3 complete or release-blocked deferred with unlock; no unsupported conformance/certification claim; threat model updated; reviewer approvals |
-| Release readiness (R1-5) | R1-1..R1-5 complete except R1-6; T4/G3-2/G3-3 evidence present or formal D-ruling waiver row; D249/D250/D228/D231/D227 checks green; threat-model pre-release review; release approval record prepared; actual publication separately approved (R1-6) |
+| Phase 5 exit | G1/G2/G3 each slice profile/interop/same-image steel/NFR/fault evidence; G3-2/G3-3 complete for production readiness or release-blocked deferred with unlock (no production release until green per D253); no unsupported conformance/certification claim; threat model updated; reviewer approvals |
+| Release readiness (R1-5) | R1-1..R1-5 complete except R1-6; all T4/G3-1/G3-2/G3-3 evidence green with no production waiver (D253); D249/D250/D228/D231/D227 checks green; threat-model pre-release review; release approval record prepared; actual production publication separately approved with D252 dual control (R1-6); R1-7 preview is separate and cannot satisfy this gate |
 
 ## 12. Risk Register and Change Control
 
@@ -724,7 +750,7 @@ severity is treated as High until adjudicated.
 | v1 defects/oracle divergence invalidate comparisons | medium/high | B0-1/B0-2a/b/c/B0-3 before large v2 comparisons; C-core differential and RTE check; ledger truth |
 | Security/safety regressions or audit blocking safety stop | low/high | D1-1/D2-1..D2-8 fault-injection/negative tests; independent security review; safety-stop bypass/remote-stop/cancel tests mandatory; production claim gated by G3-2/D2-5 |
 | Gate false green / test-count misparse / cold flakes | medium/medium | C0 negative proofs per gate; redirected unique-temp logs; exact exit status; capture before touching timing test (PIT-32); TSan/determinism policy |
-| Release pressure compromises tags/security checks | medium/high | R1-5 dry-run negative gate; R1-6 separate explicit approval record; R1-2/R1-4/D249 checklist; immutable release procedure; T4 evidence or ruling waiver |
+| Release pressure compromises tags/security checks | medium/high | R1-5 hard no-waiver all-green gate (D253); R1-7 labeled non-production preview only; R1-6 separate explicit approval + D252 dual control; R1-2/R1-4/D249 checklist; immutable release procedure |
 
 **Change control:** changes to slice dependency, scope, owner/backup, acceptance commands or
 rollback require a plan update and, when they alter a ruling/contract boundary, a new D entry
@@ -815,7 +841,7 @@ Example task card template for an authorized slice (expand fully before coding):
 | CORR-3 | Correctness | High | P1-2 required D242 path/limit checks while owning slice F1-3 depended on P1-2 (reverse dependency) | Added E0-10 contract + B0-3 shared limits/path helper before W1; P1-2 consumes B0-3; F1-3 owns extended CLI/schema examples, not central helper; dependency order fixed |
 | CORR-4 | Correctness | High | Warm update omitted mandatory gateway/audit dependencies (D206/D207) | Split warm update into D2-6 prepare and D2-7 commit; D2-7 depends D2-6, D2-3 audit, D2-4 safety-stop, D1-1; D2-6 depends D2-2/D2-3/D2-4/D2-1 |
 | CORR-5 | Correctness | High | D239 security contract ordering implicit/cycle; D212 fencing duplicated between C1-3 and D2-1 | Added E0-9 D239 contract/key-profiled slice before D2-1/D2-2/D2-5; D2-1 is sole owner of D212 boot/reset token fencing; C1-8 consumes hooks only |
-| CORR-6 | Correctness | High | D247 tier gaps per slice; release could bypass T4/nightly/target safety evidence | Added per-slice tier matrix (all IDs mapped), mandatory fuzz/property/T3 for parsers/DAP/config/compiler, E0-7 T4 provisioning, G3-1/G3-2/G3-3 T4/target evidence, R1-5 requires T4/target evidence or formal ruling waiver |
+| CORR-6 | Correctness | High | D247 tier gaps per slice; release could bypass T4/nightly/target safety evidence | Added per-slice tier matrix (all IDs mapped), mandatory fuzz/property/T3 for parsers/DAP/config/compiler, E0-7 T4 provisioning, G3-1/G3-2/G3-3 T4/target evidence, R1-5 requires all T4/target evidence green with no production waiver (D253; preview R1-7 separate) |
 | CORR-7 | Correctness | High | D1-1 omitted fail-closed refusal of real outputs and non-production labeling of mock evidence | D1-1 now tests port-without-supervisor/failing-self-test refuses real outputs; labels mock evidence non-production; production real-output claim gated by G3-2 target/HIL |
 | CORR-8 | Correctness | High | D243/D248/D249 packaging obligations lacked owning slices/phase exits | Added E0-12 (D248), E0-13 (D243), expanded R1-2 with CMake install/export/find_package + crate metadata/URLs/license; release gates include them |
 | CORR-9 | Correctness | Medium | E0-5/E0-6 cycle; B0 RTE changes omitted D237 pin/vendor/lockstep updates | E0-6 -> E0-5 ordered; B0-1/B0-2a/b/c scope/acceptance/rollback include coordinated RTE commit/pin/vendor/lockstep update and maintainer approval |
@@ -843,7 +869,7 @@ Example task card template for an authorized slice (expand fully before coding):
 | EVID-3 | Evidence | High | Contract ownership inversion P1-2 vs E0-6/C1-4/F1-1 | E0-6 now owns minimal D186/D225 ring subset, D202 error/type/constant subset, D192/D193 load parameters; P1-1 freezes them; later slices extend only and cannot redefine |
 | EVID-4 | Evidence | High | Conditional `?` dependencies/cycle/contradictory parallel claims | E0-6 -> E0-5 ordered; all `?`/partial/conditional deps removed and explicit IDs assigned; parallel rule restricted to green-dependency slices; DAG redrawn |
 | EVID-5 | Evidence | High | Provenance gate skip-exit-0 was normalized as green | T0 no longer qualifies provenance; E0-13 owns fail-closed provenance manifest/gate and C0 negative; D235 aggregator rejects skip/fail-closed requirement |
-| EVID-6 | Evidence | High | T4/nightly/mutation/HIL/coverage ratchet had no owning slice/commands | E0-7 provisions T4 jobs/coverage/mutation tooling; G3-3 owns nightly long fuzz/mutation/matrix/soak/coverage ratchet; G3-2 owns target/HIL; R1-5 requires evidence or formal D-ruling waiver |
+| EVID-6 | Evidence | High | T4/nightly/mutation/HIL/coverage ratchet had no owning slice/commands | E0-7 provisions T4 jobs/coverage/mutation tooling; G3-3 owns nightly long fuzz/mutation/matrix/soak/coverage ratchet; G3-2 owns target/HIL; R1-5 requires all evidence green with no production waiver (D253; preview R1-7 separate) |
 | EVID-7 | Evidence | Medium | D248 doc/context budget obligations unowned | Added E0-12 covering 64KiB budget, status cap, decisions chunks/master index/D230 index, dedup/split, skills/rules pruning, size/freshness gates + C0 negatives |
 | EVID-8 | Evidence | Medium | Per-slice NFR obligations deferred to G3-1 | Added NFR declaration rule + DoD/template field; slices default non-production with unlock until G3-1/G3-2 measured evidence; phase exits verify declaration |
 | EVID-9 | Evidence | Medium | Release gate/R1-5 boundary and v1 cleanup trigger ambiguous | Split R1-5 pre-publication dry-run/negative gate and R1-6 actual publication; R1-1 objective trigger predicate/command depends G3-1; R1-5 requires R1-1; explicit approval record template added |
@@ -852,7 +878,7 @@ Example task card template for an authorized slice (expand fully before coding):
 | GOV-2 | Governance | High | Dependency cycle E0-5/E0-6, prose/conditional deps and contract-first conflict | Fixed E0-6 -> E0-5 ordering; resolved all conditional/prose deps to explicit IDs; D239/D242 contracts precede consumers; DAG/parallel rule updated |
 | GOV-3 | Governance | High | D243/D248 horizontal obligations unowned/incomplete | Added E0-12 (D248) and E0-13 (D243) with scope/acceptance/rollback/ledger/phase exit evidence and C0 negatives |
 | GOV-4 | Governance | Medium/High | `D230:<slice-id>` rows mismatched D230 schema; slices could run before ledger | E0-2 now defines/validates ruling rows + slice rows (`slice:<id>` fields); all slices require E0-2 slice row before acceptance; DoD/Global Constraints updated |
-| GOV-5 | Governance | High | Per-slice D247 tiers/commands/evidence incomplete, T4 ungoverned | Added full per-slice tier matrix (T0-T5 incl NA reasons), E0-7 `VERIFICATION.md`, G3-3 T4 owner, mandatory T4 evidence/waiver at release, task-card gate; self-review record in Appendix A |
+| GOV-5 | Governance | High | Per-slice D247 tiers/commands/evidence incomplete, T4 ungoverned | Added full per-slice tier matrix (T0-T5 incl NA reasons), E0-7 `VERIFICATION.md`, G3-3 T4 owner, mandatory T4 all-green evidence at release, no production waiver (D253; preview R1-7 separate), task-card gate; self-review record in Appendix A |
 | GOV-6 | Governance | Medium | R1-1 cleanup trigger ambiguous/contradicted first-mainline-gate trigger | Defined objective predicate = P1-2 simulator + G3-1 steel/Renode same-v2-image gate; R1-1 depends G3-1 and before R1-5; named `gate-v1-cleanup-trigger.sh` command + stale-v1 negative proof |
 | GOV-7 | Governance | Medium | Reviewer matrix inconsistent; backup/continuity/periodic review under-defined | Corrected section 2 class mapping to match slices (R1-1 R-G/R-E; R1-4/R1-5/R1-6 R-G/R-S/R-E); clarified AI reviewers are not backup owners; disclosure/continuity pause + periodic reconciliation cadence added; missing risks added |
 | GOV-8 | Governance | Medium | Phase 6 sequencing contradicted parallel deps; D249 checklist items omitted; release approval record absent | R1-2/R1-4 explicitly marked parallel from Phase 0/after deps; D249 items enumerated incl CMake/metadata/URLs; R1-5/R1-6 split with release approval record template and checklist |
@@ -895,4 +921,6 @@ Example task card template for an authorized slice (expand fully before coding):
   above. Re-review is recommended after E0-* tooling and before any code batch authorization.
 - **Post-panel adjudication 1 (2026-12-17):** user adjudicated Adjudication 1 of 2 as C ->
   minted D252; plan sections 1/2, D2-5, R1-4/R1-6, release template, risk register and
-  residual risks updated. Adjudication 2 (release waiver policy) is pending.
+  residual risks updated. Adjudication 2 (release waiver policy) was adjudicated C -> minted D253; R1-5/R1-6 now
+  have a hard no-waiver production gate and R1-7 is the separate labeled non-production
+  preview channel; release template/risk/gates/tier matrix updated.

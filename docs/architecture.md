@@ -1512,6 +1512,17 @@ normative tables/headers/bindings/tests remain owed, are tracked once the D230 m
 traceability ledger is authorized (D251 extends the backfill through D251), and no code/header/
 script/contract-body/plan change lands without explicit approval. D227-D251 notes are ordered
 newest first above the D171-D226 notes.
+- **Production-release hard gate and non-production preview channel (D253, 2026-12-17).**
+  Production/public release (R1-5/R1-6) requires all T4/G3-1/G3-2/G3-3 heavy verification,
+  target/HIL/safety-supervisor, NFR, supply-chain and release evidence green in the D230
+  ledger; no production-release waiver is allowed. A separate explicit R1-7 channel may
+  publish a clearly labeled `non-production preview/dev snapshot` with maintainer approval
+  when production prerequisites are incomplete, but it uses no production signing keys/custody,
+  makes no production safety/security/compliance/stability/SemVer claims, publicly lists
+  missing evidence/risks/unlock conditions, cannot satisfy R1-5/R1-6 and cannot be silently
+  relabeled as production release; D252 still governs production keys and R1-6.
+  Adopted in `docs/plans/v2-runtime/PLAN.md` DAG, tier matrix, acceptance rules, Phase 5/6
+  gates, R1-5/R1-6, new R1-7 preview slice, release approval template and Appendix A.
 - **Single-maintainer review boundary and production-key/release dual control (D252, 2026-12-17).**
   Phase 0-2 and non-production development may proceed with the maintainer as sole accountable
   owner, fresh-context independent role reviewers as review triggers and maintainer approval
