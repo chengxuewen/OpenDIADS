@@ -16,7 +16,7 @@
 | Users of the current toolchain | [`../examples/`](../examples/), [`contracts/project-yaml-v1.md`](contracts/project-yaml-v1.md), [`contracts/st-subset-v1.md`](contracts/st-subset-v1.md) | CLI/DAP/diagnostic examples expansion and fresh-clone quickstart are owed (D250) |
 | Toolchain/runtime developers | [`architecture.md`](architecture.md), [`modules/README.md`](modules/README.md), [`contracts/opendiads-bc-v2.md`](contracts/opendiads-bc-v2.md) | v2 is the sole mainline (D231); D171 minimal ABI alignment is first, then the D251 walking-skeleton slice DAG |
 | Contract readers | [`contracts/opendiads-bc.md`](contracts/opendiads-bc.md) (v1, frozen v1-only, prototype reference), [`contracts/opendiads-bc-v2.md`](contracts/opendiads-bc-v2.md) (sole v2 normative home), [`contracts/project-yaml-v1.md`](contracts/project-yaml-v1.md), [`contracts/st-subset-v1.md`](contracts/st-subset-v1.md) | Contracts win over design prose; header/bindings are checked projections (D229); v2 consolidation of D157-D201 bodies is owed |
-| Plan/delivery readers | [`plans/README.md`](plans/README.md), [`plans/v2-runtime/PLAN.md`](plans/v2-runtime/PLAN.md) | v2-runtime plan drafted and 5-role expert-panel reviewed with Appendix A record; execution/slice authorization/task cards, generated status views (D227/D248), historical-plan archive (D243) and D230 ledger rows remain owed |
+| Plan/delivery readers | [`plans/README.md`](plans/README.md), [`plans/v2-runtime/PLAN.md`](plans/v2-runtime/PLAN.md) | v2-runtime plan drafted, 5-role expert-panel reviewed with Appendix A record and D252 production-key/release dual-control gate; execution/slice authorization/task cards, generated status views (D227/D248), historical-plan archive (D243) and D230 ledger rows remain owed |
 | Donor/reference readers | [`reference/README.md`](reference/README.md), [`modules/PROVENANCE.md`](modules/PROVENANCE.md) | Non-normative research inputs, not product claims or local rulings; provenance banners, REF-D collision mapping/errata and tracked manifest are owed (D243) |
 | Contributors and maintainers | [`../.agents/memorys/status.md`](../.agents/memorys/status.md) (internal present-state digest), [`../.agents/memorys/decisions.md`](../.agents/memorys/decisions.md), [`../AGENTS.md`](../AGENTS.md), [`../CONSTRAINTS.md`](../CONSTRAINTS.md) | Internal agent/governance surfaces, not a general-user status page; public status is generated/validated per D227/D250 |
 
@@ -26,6 +26,11 @@
   per-ruling notes; synchronized through D251.
 - [`modules/README.md`](modules/README.md) — module design docs, donor translations and layer
   ruling pages.
+- [`modules/runtime/execution-scheduling-design.md`](modules/runtime/execution-scheduling-design.md)
+  — scheduling design proposal (pending ruling): shared VM/core scheduler, U/P execution
+  profiles, six scenarios, deployment composition and milestones.
+- [`reference/plc-runtime-scheduling.md`](reference/plc-runtime-scheduling.md) — verified
+  scheduling research notes (CODESYS, TwinCAT, OpenPLC source, QP/C; 2026-12-17).
 - [`contracts/`](contracts/) — normative contract files (D229).
 - [`plans/README.md`](plans/README.md) — plan index and current plan-state notes.
 - [`reference/README.md`](reference/README.md) — peer-product reference corpus (non-normative).

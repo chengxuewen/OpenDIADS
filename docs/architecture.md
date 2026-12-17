@@ -223,6 +223,14 @@
 > documentation/context scale governance; community/release/supply-chain baseline; user
 > documentation/public status surface; and a v2 implementation dependency DAG with a
 > walking-skeleton first slice. All remain ruled and implementation/tooling owed.
+> Revised 2026-12-17 (scheduling research and design proposal; informative, no new ruling):
+> official CODESYS/TwinCAT/OpenPLC source research clarified task/thread/core behavior
+> (TwinCAT is vendor RT task contexts, not one OS thread per task; CODESYS does not always
+> pin one controller's tasks to one core; CODESYS priority inheritance withdrawn as
+> undocumented); added the proposed U/P execution-profile model and six-scenario roadmap
+> in [`modules/runtime/execution-scheduling-design.md`](modules/runtime/execution-scheduling-design.md)
+> and evidence notes in [`reference/plc-runtime-scheduling.md`](reference/plc-runtime-scheduling.md).
+> D93, D103, D135, D166, D216 and D218 remain the current rulings until explicit adjudication.
 
 ## Overview
 
@@ -807,10 +815,12 @@ ruling-to-implementation/test traceability ledger and gate (D226).
 |   cheapest model: nothing can stop a task in the middle, so an output frame is always complete   |
 +--------------------------- OURS: no. Ruled by D91, superseded by D93. ---------------------------+
 
-+============  MODEL 2  PREEMPTIVE BY THE OS: one OS thread per task, the OS preempts  ============+
-|   each IEC task is an OS thread; the OS scheduler switches between them at its own points        |
-|   priorities are the OS's levels; equal IEC priorities are distinct OS levels by table order     |
-|   CODESYS, TwinCAT and OpenPLC work this way (their pages read 2026-12-15, community lens)       |
++============  MODEL 2  PREEMPTIVE BY AN OS/RT KERNEL: task-level preemption  =====================+
+|   CODESYS (Linux) maps IEC task priorities to Linux thread priorities (SCHED_FIFO/SCHED_OTHER) |
+|   OpenPLC spawns one SCHED_FIFO pthread per IEC task (in-repo source)                           |
+|   TwinCAT uses its own RT kernel task contexts (stack + registers, basic-tick scheduling),      |
+|   NOT one ordinary OS thread per IEC task (official pages read 2026-12-17)                     |
+|   priorities are mapped to OS/RT levels; equal IEC priorities use OS/RT time slicing           |
 +------------------ OURS: OS-backed ports, D135. Bare metal has no OS to do it. -------------------+
 
 +=============  MODEL 3  PREEMPTIVE AT A STEP BOUNDARY: between any two instructions  =============+
@@ -866,6 +876,57 @@ the host reads counts through D131 core accessors under the D143 seam and keeps 
 schedule/late-tick counters (D109).
 
 The port is an include shim, never a core fork (the QP/C lesson, qpc.md section 4).
+
+#### Scheduling research notes (2026-12-17, informative)
+
+Research evidence and URLs are recorded in
+[`reference/plc-runtime-scheduling.md`](reference/plc-runtime-scheduling.md). Findings that
+correct or bound the table above:
+
+- **CODESYS (official pages):** IEC task priority 0..31; on one core a higher-priority task
+  interrupts a lower-priority task, equal priorities round-robin time-slice; Linux mapping is
+  IEC 0..15 -> `SCHED_FIFO` 56..41 and 16..31 -> `SCHED_OTHER` 0. Windows Control Win SL is
+  documented as soft real-time, not hard real-time; Linux hard real-time requires RT kernel
+  configuration/isolation/jitter validation. Without the Multicore feature the OS can
+  distribute one application's tasks across cores; with Multicore, task groups bind tasks to
+  dedicated cores. Blocking calls are explicitly offloaded to low-priority tasks (file access
+  example); a watchdog overrun halts the task/application with an exception and resets outputs
+  to defaults if configured. CODESYS priority inheritance is **withdrawn** as an earlier claim:
+  no official page checked documents it.
+- **TwinCAT (official pages):** its own real-time kernel (Windows/BSD kernel mode or Beckhoff
+  RT Linux extension) schedules per-task RT contexts with their own stack and registers from a
+  synchronous basic tick; per-core kernels are independent and support core isolation; the
+  preemption point is an interrupt/scheduling point, and cycle overruns continue the old cycle
+  into the next with an exceed counter. This is not CODESYS-style one OS thread per IEC task.
+- **OpenPLC (in-repo source):** `.refinfo/openplc-runtime/core/src/plc_app/plc_state_manager.cpp`
+  spawns one `SCHED_FIFO` pthread per IEC task, optional CPU affinity, Linux-only.
+- **No-OS single-stack:** no primary mainstream-PLC vendor documentation was found for a
+  strictly no-OS single-stack runtime; QP/C QV/QK source (`src/qv/qv.c`, `src/qk/qk.c`)
+  provides class-level evidence of cooperative/preemptive single-stack kernels.
+- **Pin choice:** pinning all task threads of one controller to one core is D135 item 11's
+  OpenDIADS single-core choice (D82/D166), not a CODESYS default.
+
+#### Execution profiles and deployment composition (design proposal, pending ruling)
+
+A design proposal covering all six combinations is in
+[`modules/runtime/execution-scheduling-design.md`](modules/runtime/execution-scheduling-design.md)
+(informative; no ruling yet; D135/D166 stay as ruled). It separates one shared logical model
+from two explicitly declared per-VM execution profiles:
+
+```text
+Deployment: VM list + profile (U | P) + execution groups (threads/pool) + core/affinity
+Logical VM/core: coordinator (tick/snapshot/release) + scheduler (priority/rotation/bounds)
+                 + task contexts (ctx/regs/task_state), shared image/signal/control block
+U profile (1-5): core-owned scheduler, step-boundary preemption, per-tick shared snapshot,
+                 cyclic equal-priority order; providers: bare-metal CPU context, pinned OS
+                 thread per VM/core, dedicated/shared/worker-pool multi-VM, per-core multi-core
+P profile (6):   D135 per-task pinned OS threads, OS priority mapping, arbitrary scheduling-
+                 point preemption, per-task release snapshot, OS-defined equal-priority order
+```
+
+The proposal includes six-scenario diagrams, ownership/lease invariants, profile declaration
+rules, and staged nodes/milestones M0-M6. Turning it into rulings requires explicit
+adjudication before any contract or code change.
 
 ### Shared-state synchronization (D143, seam shape D173)
 
@@ -1257,7 +1318,9 @@ audience-separated documentation index (D227/D250), and contracts are the sole n
 | Agent governance layer | [`plans/agent-governance-port/PLAN.md`](plans/agent-governance-port/PLAN.md) |
 | Plant simulation and steel-target plan | [`plans/sim-plant-steel/PLAN.md`](plans/sim-plant-steel/PLAN.md) |
 | Module design docs (full index; donor pages non-normative reference scope D243) | [`modules/README.md`](modules/README.md) |
+| Execution scheduling design (proposal, pending ruling; six scenarios, U/P profiles, M0-M6) | [`modules/runtime/execution-scheduling-design.md`](modules/runtime/execution-scheduling-design.md) |
 | Reference corpus + source analysis (non-normative donor/reference scope) | [`reference/README.md`](reference/README.md) |
+| PLC runtime scheduling research (verified official docs/source, 2026-12-17) | [`reference/plc-runtime-scheduling.md`](reference/plc-runtime-scheduling.md) |
 | Plans index (plan-state reconciliation and archive migration owed per D227/D243) | [`plans/README.md`](plans/README.md) |
 | Decided rulings / rationale ledger | `.agents/memorys/decisions.md` |
 | Outward-facing authority | `.refinfo/OpenDIADS-whitepaper.md` (read-only) |
@@ -1449,6 +1512,14 @@ normative tables/headers/bindings/tests remain owed, are tracked once the D230 m
 traceability ledger is authorized (D251 extends the backfill through D251), and no code/header/
 script/contract-body/plan change lands without explicit approval. D227-D251 notes are ordered
 newest first above the D171-D226 notes.
+- **Single-maintainer review boundary and production-key/release dual control (D252, 2026-12-17).**
+  Phase 0-2 and non-production development may proceed with the maintainer as sole accountable
+  owner, fresh-context independent role reviewers as review triggers and maintainer approval
+  (pause on unavailability; AI reviewers are not backup owners). Before production key
+  issuance/custody (D239/D2-5) and public release publication (R1-6), a named human backup/
+  key-custody deputy and recorded dual-control approval/recovery procedure are mandatory;
+  otherwise development may continue non-production but no production keys/release. Adopted
+  in `docs/plans/v2-runtime/PLAN.md` sections 1/2, D2-5, R1-6, release template and Appendix A.
 - **v2 implementation slice DAG and walking-skeleton first slice (D251, 2026-12-17).**
   Create/maintain a v2 implementation DAG plan (slice ID, dependencies, ruling/contract
   section mapping, files/APIs/headers/bindings, accountable owner+backup/reviewer, in/out of

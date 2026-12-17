@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D252: single-maintainer P0-2 review model allowed; D2-5 production keys and R1-6 release require named human backup/key deputy + dual-control approval/recovery; plan updated (2026-12-17)
 - D251: v2 implementation uses dependency DAG + walking-skeleton first slice + small owner-assigned self-contained slices with DoD/acceptance/rollback/D230 ledger; enablers precede/gate slices; standards/hardware/cert parallel/deferred; DAG/plan/backlog owed (2026-12-17)
 - D250: user/contributor product docs (concise README, Diataxis tutorials/how-to/reference/explanation, docs index) + runnable CI-tested examples + public status from D227 source; no stale/donor/planned-as-done claims; migration/content owed (2026-12-17)
 - D249: community/release/supply-chain baseline: README/CONTRIBUTING/CoC/SECURITY/SUPPORT/templates/CODEOWNERS/DCO; SemVer+CHANGELOG+signed tags/release checklist; SBOM/signing/provenance/CI SHA pin+least privilege/Scorecard; actual release separately approved (2026-12-17)
@@ -324,6 +325,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
+- 2026-12-17: D252 — single-maintainer development boundary + human dual control before production keys/publication (plan update; D239/D249; docs only)
 - 2026-12-17: D251 — v2 implementation slice DAG, walking skeleton and ownership rules (docs only; plan/backlog owed)
 - 2026-12-17: D250 — user docs, Diataxis structure, tested examples, public status (docs only; content/tests owed)
 - 2026-12-17: D249 — community governance + release/versioning + supply-chain baseline (docs only; files/pipeline owed)
