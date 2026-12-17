@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D239: one versioned security key/session contract covers key hierarchy/lifecycle, authn, replay/freshness, binding, rotation/revocation/zeroization; standard primitives, core security-agnostic, production hardware storage vs explicit sim; contract/tests owed (2026-12-17)
 - D238: maintain versioned threat model (assets, trust boundaries/data flows, STRIDE+ICS/OT threats, controls/gaps/residual risk, review triggers); certification-grade IEC/ISO assessment deferred; doc/checklist owed (2026-12-17)
 - D237: keep main/RTE repos separate; coordinated slices + machine-readable lockstep manifest + contract/header/vendored/bindings/pin gates; maintainer manual submodule integration; RTE standalone decoupling; manifest/helpers/gates owed (2026-12-17)
 - D236: C4 full generation from .agents for hub regions/files + committed deterministic .mcp.json; local overlays gitignored; check passes fresh clone without sync; CI drift fails before sync; generators/hook/CI/tests owed (2026-12-17)
@@ -311,6 +312,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
+- 2026-12-17: D239 — unified key/session/auth/replay contract (docs only; contract/tests owed)
 - 2026-12-17: D238 — versioned threat model + review triggers; certification assessment deferred (docs only; model owed)
 - 2026-12-17: D237 — cross-repo coordinated-slice lockstep manifest/gates; manual submodule pin (docs only; helpers/gates owed)
 - 2026-12-17: D236 — C4 full generation + committed .mcp.json; fresh-clone check/CI strict drift (docs only; scripts owed)

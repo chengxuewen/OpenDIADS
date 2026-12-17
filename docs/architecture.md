@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D238).
+under Open (D129-D239).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,22 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Unified security key/session/auth/replay contract (D239, 2026-12-17).**
+  One versioned normative contract (`docs/contracts/security-key-session-v1.md` proposal)
+  governs keys (purpose-separated hierarchy incl boot/image/manifest/session/audit/device/
+  diagnostic/tool keys; CSPRNG generation, provision/enroll, protected hardware storage on
+  production ports vs explicit non-production simulation, cryptoperiod/rotation, revocation/
+  compromise, zeroization, backup/recovery, KEK/DEK and key/data separation; no keys in logs/
+  ring/dumps; established standard primitives/libraries, no homegrown crypto) and sessions/
+  authentication/replay/freshness (D191 gateway authn/authz, high-entropy tokens, directional
+  nonce/sequence or standard equivalent with bounded replay window/tolerance, peer/connection/
+  role binding, absolute/idle expiry, rotation/revocation of all related token generations,
+  bounded caches, fail-closed on malformed/expired/replayed/misbound/auth failures; core
+  remains security-agnostic and never reads wall clock; audit/timeline correlation). Feeds
+  D167/D191/D204-D207/D212/D219/D225/D238; local emergency/safe-stop bypass is adjudication
+  14. Contract tables/key inventory/algorithm+storage profiles/port declarations, test vectors/
+  negative/fuzz/leak checks and ledger rows remain owed with explicit approval; no code or
+  contract body today.
 - **Versioned threat model and review triggers (D238, 2026-12-17).**
   Maintain a repository-owned versioned threat model (`docs/security/threat-model.md`
   proposal): assets (safety outputs/process, program/image integrity, force/stop/debug
