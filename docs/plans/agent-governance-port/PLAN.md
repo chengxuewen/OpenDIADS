@@ -10,6 +10,14 @@
 >
 > `.refinfo/**` is read-only reference material. Nothing under it is ever edited, `git add`-ed,
 > or treated as project content.
+>
+> Post-delivery ruling sync (D227-D251, docs-only): D236 requires C4 full generation of the
+> governed host layers including committed deterministic `.mcp.json` plus fresh-clone checks,
+> D235 requires gate tri-state/strict CI equivalence and C0 self-tests, D248 sets docs/context
+> budgets and decision archive chunks with pruning/size/freshness gates, D249 adds community
+> and supply-chain baseline files, and D250 adds audience-separated user docs/public status.
+> These are owed with explicit script/CI/file approval; this plan's delivered P1/P2 status is
+> unchanged until the relevant generated layers are re-synced.
 
 ## 0. Why this plan
 

@@ -1,8 +1,14 @@
 # RTE Phase 1 — plan of record
 
-> Plan status: **ruled, not started.** Every scope item below is a maintainer ruling
-> recorded during the 2026-12-08 architecture discussion; nothing here is invented by an
-> agent. Reference: `.agents/memorys/decisions.md` D2.
+> Plan status: **landed through P1-9a; two manual P1 legs remain; v2 runtime ruled, not built.**
+> The original scope items are maintainer rulings recorded during the 2026-12-08 architecture
+> discussion; nothing here is invented by an agent. Reference: `.agents/memorys/decisions.md`
+> D2. Ruling sync (D227-D251): v2 is the sole mainline and early v1 is an unsupported prototype
+> reference (D231); simulator and steel target use the same C89 core (D232, refactor owed);
+> implementation proceeds after D171 minimal settled-ABI alignment through the D251 dependency
+> DAG/walking skeleton with D229 contract-first slices, D230 ledger rows, D234 zeroing fix,
+> D237 lockstep and D235/D247 gates (all owed with explicit approval). D157-D251 v2 rules are
+> documents only; three v1 code defects remain open.
 
 ## Status card
 
@@ -13,9 +19,10 @@
 | RTE repo state | P0-1..P0-5 landed (2ee52c3..c40601a); the D35 ring, the linux shim and host, the bare-metal port with the D127 clock and its gate leg 6 landed after; `bash check.sh` = ok=14 fail=0 bare |
 | C compiler | host `gcc`; the ARM cross toolchain and Renode come from `scripts/provision-cross.sh` (D68, D74) |
 | Rust side | landed through P1-9a (D54): bytecode, rte-sys, rte, st, sim, diag, cli, dap-adapter |
-| Gate today | main repo `bash scripts/check.sh` = ok=36 skip=1 fail=0 (37 legs, 2026-12-14) |
+| Gate today | main repo `bash scripts/check.sh` = ok=36 skip=1 fail=0 (37 legs, 2026-12-14 snapshot); D235 strict tri-state CI and D233 steel gate leg remain owed |
 | Second review | 29 real-discretion findings adjudicated D171-D199 (docs only, implementation owed; D171 minimal ABI alignment first; no code/header/binding change) |
 | Third review | 27/27 real-discretion findings adjudicated and landed as D200-D226 (docs only; no code/header/binding change; closure recorded below; implementation owes D171 alignment first) |
+| Fourth review | 25/25 real-discretion findings adjudicated and landed as D227-D251 (docs only; no code/header/binding/script change; implementation/tooling/plan artifacts owed with explicit approval; D171 alignment and D251 slice DAG first) |
 
 ## Ruling ledger (this round)
 

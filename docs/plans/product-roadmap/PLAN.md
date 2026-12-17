@@ -1,9 +1,12 @@
 # Product plan of record — OpenDIADS
 
-> Status: **ruled, not started.** Altitude: product. The RTE execution slice lives in
-> [`../rte-phase1/PLAN.md`](../rte-phase1/PLAN.md); the bytecode spec lives in
-> [`../../contracts/opendiads-bc.md`](../../contracts/opendiads-bc.md).
-> Ruling source: `.agents/memorys/decisions.md` D2.
+> Status: **ruled; present-state reconciliation/generated views owed (D227/D250).** Altitude:
+> product. The RTE execution slice lives in [`../rte-phase1/PLAN.md`](../rte-phase1/PLAN.md);
+> the bytecode specs live in [`../../contracts/opendiads-bc.md`](../../contracts/opendiads-bc.md)
+> (v1 frozen v1-only; D231 makes early v1 an unsupported prototype reference and v2 the sole
+> mainline) and [`../../contracts/opendiads-bc-v2.md`](../../contracts/opendiads-bc-v2.md) (sole
+> v2 normative home, D229). Ruling source: `.agents/memorys/decisions.md` D2 and D227-D251.
+> Product/user documentation and public status surfaces are ruled by D249/D250 and remain owed.
 
 ## 1. Status card
 
@@ -13,8 +16,14 @@
 | Tagline | *One program. Simulator and steel.* |
 | Peers | CODESYS, TwinCAT, Rockwell Studio 5000, Eclipse 4diac |
 | Language split | Rust toolchain (this repo) + C89 runtime (`OpenDIADS-RTE`, separate repo) |
-| Phase now | **P0, blocked**: the RTE submodule is not wired (S-1 manual) |
-| Landed today | agent-governance layer, contract spec (D26-D47 patched), crate map, reference profiles (7), this plan, RTE Phase-1 plan |
+| Phase now | **P0/P1 execution slices landed; v2 mainline ruled, not built**; D171 minimal settled-ABI alignment is first, then the D251 dependency-DAG walking skeleton (owed) |
+| Landed today | agent-governance layer, P1 Rust crates through P1-9a, RTE P0/P1, simulator/plant/steel track through Renode, contract specs (v1 frozen; v2 normative scaffold), crate map, reference profiles, plans; RTE submodule wired/pinned (S-1 resolved 2026-12-10); D227-D251 fourth-review rulings (docs only, implementation/tooling owed) |
+
+> Present-state note (D227/D231/D250): this section's rule is tightened beyond vision wording:
+> present-state facts (phase/landed/unbuilt/deferred, plan status, verification) must come from
+> the D227 single machine-readable source with generated/validated views rather than hand-copied
+> statements; early v1 is an unsupported prototype reference and v2 is the sole mainline
+> (D231). The status cards above are a manual snapshot until that source and gate are authorized.
 
 ## 2. Positioning (F-3 = C)
 

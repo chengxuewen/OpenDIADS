@@ -1,11 +1,26 @@
 # docs/plans — plan index
 
-> Status source of truth: this table. A plan is a record with a status, never a draft directory.
-> Files live at `docs/plans/<slug>/PLAN.md`; delivered rounds move to `docs/plans/_archive/<slug>/`.
+> Status source of truth: this table for plan presence/role; present-state facts are being
+> migrated to the D227 machine-readable source with generated/validated views (owed). A plan is
+> a record with a status, never a draft directory. Files live at `docs/plans/<slug>/PLAN.md`;
+> delivered/historical plans move to `docs/plans/_archive/<slug>/` once the D243 archive
+> migration is authorized (still owed). Reconcile plan status cards with D227/D230/D251 views
+> when those land; no planned feature is presented as shipped (D250).
 
 | Slug | Status | Purpose |
 |---|---|---|
-| `agent-governance-port` | ⏳ planned | Port agent governance (files/config/scripts/MCP/agents/rules/skills) from `.refinfo/` donors into the empty OpenDIADS repo. See [PLAN.md](agent-governance-port/PLAN.md). |
-| `rte-phase1` | ⛔ blocked | RTE track: the P0 vertical slice (six batches + implementation manual + failure protocol; four goldens) and the RTE-side P1 nodes. Blocked on the manually-wired submodule (S-1). See [PLAN.md](rte-phase1/PLAN.md). |
-| `product-roadmap` | ✅ ruled | Product altitude: positioning, scenarios, five-layer capability map, P0-P3 phasing, risk. See [PLAN.md](product-roadmap/PLAN.md). |
-| `sim-plant-steel` | ⏳ planned | Plant simulation and the steel target: three built-in plant models driven between passes on a virtual clock from `sim.yaml` (D64-D66, D69, D71), then the same image built for a Cortex-M3 and run under Renode with a cross-target gate (D67, D68). Implements the D64-D71 rulings. See [PLAN.md](sim-plant-steel/PLAN.md). |
+| `agent-governance-port` | ✅ delivered (P1+P2; P3 trigger-based) | Port agent governance (files/config/scripts/MCP/agents/rules/skills) from `.refinfo/` donors into OpenDIADS. See [PLAN.md](agent-governance-port/PLAN.md). D227-D251 governance/tooling items remain owed. |
+| `rte-phase1` | landed through P1-9a; two manual P1 legs remain; v2 ruled not built | RTE track: P0 vertical slice (six batches + manual + failure protocol; four goldens) and RTE-side P1 nodes. Submodule wired/pinned (S-1 resolved 2026-12-10). v2 runtime implementation is ruled (D157-D251) and awaits explicit approval, D171 alignment first, D251 slice DAG. See [PLAN.md](rte-phase1/PLAN.md). |
+| `product-roadmap` | ✅ ruled; present-state reconciliation owed | Product altitude: positioning, scenarios, five-layer capability map, P0-P3 phasing, risk. See [PLAN.md](product-roadmap/PLAN.md). Status/roadmap views are to be generated/validated from D227 source; D231 makes v2 sole mainline and v1 prototype reference; D248-D250 docs/product surface owed. |
+| `sim-plant-steel` | Track A landed; Track B landed through Renode run | Plant simulation and steel target implementing D64-D71, with virtual-clock plant models and Cortex-M3/Renode x86 comparison. D232 requires simulator/steel to use the same C89 core (Rust Interp test-only); D233 makes steel/Renode a first-class gate leg/CI job; refactor/gates owed. See [PLAN.md](sim-plant-steel/PLAN.md). |
+| `v2-runtime` | owed (D251) | Dependency-DAG implementation plan with walking-skeleton first slice, owner/backup, DoD/acceptance/evidence/rollback and D230 ledger rows; no plan file exists yet (explicit approval required). See `.agents/memorys/decisions.md` D251 and `docs/architecture.md` Open notes. |
+
+## Plan-status rules (D227-D251)
+
+- A plan status is a projection of the single present-state source once D227 is implemented;
+  until then this table and each status card are manually synchronized and must not claim
+  unimplemented features as done (C5/D230 once the ledger exists).
+- Historical/delivered plans keep archive status via D243 `git mv` migration (owed); do not
+  invent new plan documents as part of a docs-only sync.
+- D251 requires explicit DAG plan/backlog/owners/DoD/acceptance/rollback/ledger rows before v2
+  implementation starts; that plan is owed with explicit approval.
