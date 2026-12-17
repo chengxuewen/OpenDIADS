@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D236).
+under Open (D129-D237).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,19 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Cross-repo coordinated slice and lockstep manifest (D237, 2026-12-17).**
+  Main repo and OpenDIADS-RTE remain separate: main owns contracts/architecture/decisions/
+  Rust toolchain/traceability; RTE owns C header/source/ports/CMake/tests; vendored c89 and
+  bindings are never hand-edited. Contract/ABI/header/code changes are one coordinated slice:
+  RTE commit(s) by maintainer per R10, then main contract/docs/commit pin + regenerated
+  vendor/bindings/tests/manifest; C2 standalone bump preserved unless amended; master only
+  accepts a gate-verified consistent pair. A machine-readable lockstep manifest records
+  contract/RTE pin/vendored source/bindings input/hash/crate/ABI/image versions and last
+  verified slice; gates check contract↔header↔bindings↔vendor↔pin consistency plus
+  D229/D233/D235 checks; RTE standalone checks/corpora must not require main-repo tools or
+  silently skip; releases/traceability record exact version/commit pairs. Manifest schema,
+  helper/gates, vendor/bindings alignment, RTE tool decoupling and ledger rows remain owed
+  with explicit approval; no code/script/gitlink change today.
 - **C4 full generation and committed `.mcp.json` (D236, 2026-12-17).**
   `.agents/` is the single source; generators own `AGENTS.md` marked skill-directory/memory-
   digest regions, `CONSTRAINTS.md`, `SKILL.md`, `.opencode/opencode.json`, and `.mcp.json`;
