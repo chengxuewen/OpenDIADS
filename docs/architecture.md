@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D240).
+under Open (D129-D241).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,22 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Diagnostic data privacy/retention and secure-by-default endpoints (D241, 2026-12-17).**
+  Classify diagnostic/telemetry/audit/export data (public/internal/sensitive/restricted);
+  prohibit secrets, tokens, keys, auth headers/cookies, PII, credentials/connection strings
+  in ring/log/exports/traces; raw payload capture only explicit protected debug mode; shared
+  source/whitelist redaction across ring/MCAP/CSV/text/DAP; audit also excludes secrets and
+  keeps restricted necessary identity/action/result fields; diagnostics remain droppable,
+  never audit evidence. Protect logs/exports/ring dumps/audit from unauthorized read/write/
+  delete with access control, bounded retention/rotation/deletion, optional at-rest
+  encryption and resource-exhaustion limits. All optional listeners (metrics/Prometheus,
+  WebSocket/Panel, RPC, diagnostic HTTP) default disabled or loopback-only; non-loopback
+  requires explicit config + authentication + TLS/mTLS (D239 keys/certs) and size/rate/
+  timeout limits; startup rejects insecure exposure unless explicit marked non-production
+  override. Tests verify default exposure, planted secret/PII absence, auth/TLS rejection,
+  limits/retention/ACL and D207/D225 isolation. Policy/endpoint matrix, scrubbers/adapters,
+  listener defaults/limits/tests and ledger rows remain owed with explicit approval; no
+  code or contract change today.
 - **Safety-stop priority vs gateway/fail-closed audit (D240, 2026-12-17).**
   Safety-stop paths (physical E-stop/safety input, D211 independent supervisor, D148/D179
   join/watchdog timeout, strictly local stop-only control) unconditionally enter D210 stop,
