@@ -1477,9 +1477,12 @@ newest first above the D171-D226 notes.
   slice security/NFR evidence or non-production status, docs/status/plan, truthful D230
   ledger row with pointers/tests/evidence/docs/unlock, rollback path, no hidden regression;
   missing/over-budget evidence visible/not fake done. Gates run under D235/D247/D246/
-  D238-D245/D237; periodic reconciliation via D227/D230. DAG plan/backlog/owners/DoD/
-  walking-skeleton definition/tracking process/ledger rows remain owed with explicit
-  approval; no code, header, binding, script, contract body or plan file today.
+  D238-D245/D237; periodic reconciliation via D227/D230. The DAG/phase/slice plan,
+  walking-skeleton definition, owner/reviewer roles, DoD/acceptance/evidence/rollback and
+  risk register now exist at `docs/plans/v2-runtime/PLAN.md` (drafted 2026-12-17; rev 2
+  after 5-role expert panel review as recorded in Appendix A); executable slice task cards,
+  D230 ledger rows, tools/scripts and implementation remain owed with explicit per-slice
+  approval. No code, header, binding, script or contract body changed with the plan.
 - **User documentation, onboarding and public status (D250, 2026-12-17).**
   Root README is concise and reader-facing (what/why/get started/help/maintainers/license)
   linking user docs, CONTRIBUTING/SECURITY/SUPPORT/LICENSE and public status; it stops
