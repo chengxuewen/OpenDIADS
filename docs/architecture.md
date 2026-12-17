@@ -1512,6 +1512,17 @@ normative tables/headers/bindings/tests remain owed, are tracked once the D230 m
 traceability ledger is authorized (D251 extends the backfill through D251), and no code/header/
 script/contract-body/plan change lands without explicit approval. D227-D251 notes are ordered
 newest first above the D171-D226 notes.
+- **Profile U native-block admission (D256, 2026-12-17).**
+  U hard-RT execution accepts a native block only with trusted build/port metadata declaring
+  it bounded/non-blocking or providing explicit cooperative checkpoints; loader/port validates
+  the declaration against image/build registry; declared bound/checkpoint cost is included in
+  D196/D203 RTA with the 20% margin; missing/invalid declaration, exceeded bound or missed
+  checkpoint follows controller stop/supervisor fail-closed and records cause. Unbounded or
+  non-checkpointed native blocks run only under explicit Profile P (D135 item 10 OS
+  preemption/priority policy) or an explicitly declared non-hard-RT mode with the
+  outer-watchdog dependency named and truthful non-hard-RT status; no silent U->P fallback or
+  watchdog-only hard-RT claim. N0 fixes metadata/checkpoint ABI/validation/error IDs/build
+  registry/profile matrices; no code/contract changed.
 - **Profile U multi-VM host composition scope (D255, 2026-12-17).**
   Adopt Scenario 4a (dedicated pinned OS thread per VM/core) and 4b (several VMs
   cooperatively time-sliced on one shared thread) for Profile U; defer 4c worker-pool
