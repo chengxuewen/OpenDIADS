@@ -48,6 +48,7 @@ LEGS=(
   traceability
   contract-sync
   verification-baseline
+  scheduling-contract
   doc-recon
   cargo-check
   cargo-test
@@ -146,6 +147,7 @@ leg_ruling_evidence() { bash scripts/gate-ruling-evidence.sh; }
 leg_traceability()  { bash scripts/gate-traceability.sh; }
 leg_contract_sync() { bash scripts/gate-contract-sync.sh; }
 leg_verification_baseline() { bash scripts/gate-verification-baseline.sh; }
+leg_scheduling_contract() { bash scripts/gate-scheduling-contract.sh; }
 leg_doc_recon()     { bash scripts/gate-doc-recon.sh; }
 
 _leg_cargo() {  # _leg_cargo <leg> <cargo-args...>
@@ -229,6 +231,7 @@ run_leg() {
     traceability) leg_traceability ;;
     contract-sync) leg_contract_sync ;;
     verification-baseline) leg_verification_baseline ;;
+    scheduling-contract) leg_scheduling_contract ;;
     doc-recon) leg_doc_recon ;;
     cargo-check) leg_cargo_check ;;
     cargo-test) leg_cargo_test ;;

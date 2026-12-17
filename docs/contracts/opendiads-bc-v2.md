@@ -1250,12 +1250,15 @@
 > ### N0/M0 status and owed work
 >
 > This section and [`deployment-config-v1.md`](deployment-config-v1.md) constitute the
-> N0/M0 contract-text freeze for D254-D257 (2026-12-17). Owed with explicit approval before
-> any implementation claim: D171-aligned exact header/binding/layout/struct/TLV/checkpoint
-> ABI and D202 32-bit registry upper-bit encoding; D242 numbered limit values; D204 manifest
-> schema/verifier fields; validators/projections/gates; docs/contract consistency gate and
-> C0 negative fixtures; profile-by-profile test matrices/fixtures and D230 rows. No code,
-> header, binding, script or CI change is made by this documentation freeze.
+> N0/M0 contract-text freeze for D254-D257 (2026-12-17). The P1-3 consistency gate
+> (`scripts/gate-scheduling-contract.sh`) and C0 negative fixtures enforce this section;
+> D242 numbered limit values are fixed in
+> [`runtime-limits-v1.md`](runtime-limits-v1.md) (`LIM-001..LIM-039`). Owed with explicit
+> approval before any implementation claim: D171-aligned exact header/binding/layout/struct/
+> TLV/checkpoint ABI and D202 32-bit registry upper-bit encoding; D204 manifest
+> schema/verifier fields; validators/projections; profile-by-profile test matrices/fixtures
+> and D230 rows. No code, header, binding, vendor or CI change is made by this documentation
+> freeze.
 > ## Phase 1 v2 contract sections (E0-6; consolidated from accepted rulings, D157-D226)
 >
 > Contract extension rule (D229): this file is the sole v2 normative authority; header, bindings

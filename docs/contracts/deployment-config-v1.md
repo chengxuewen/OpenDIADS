@@ -162,9 +162,12 @@ profiles or between hard-RT and non-hard-RT modes.
 ## 6. N0/M0 status and owed work
 
 The field set, invariants, ownership, profile/error identifiers and validation order above
-are the N0/M0 contract-text freeze (D254-D257, 2026-12-17). Still owed with explicit
-code/script/header approval: C/Rust validators/parsers and projections (CLI/Studio/Renode/
-CMake/deploy), shared negative/fuzz fixtures, D242 numbered limit values, D202 canonical
-32-bit registry entries/header identifiers/bindings, D204 manifest schema/verifier fields,
-D171-aligned header/bindings/vendor updates, docs consistency gate and C0 negative fixtures.
-No code, header, binding, script or CI change is made by this document freeze.
+are the N0/M0 contract-text freeze (D254-D257, 2026-12-17). The P1-3 N0/M0 consistency gate
+(`scripts/gate-scheduling-contract.sh`) and its C0 negative fixtures enforce the frozen
+contract text; D242 numbered limit values are fixed in
+[`runtime-limits-v1.md`](runtime-limits-v1.md) (`LIM-001..LIM-039`). Still owed with
+explicit code/header approval: C/Rust validators/parsers and projections (CLI/Studio/Renode/
+CMake/deploy), shared negative/fuzz fixtures beyond E0-10/E0-7, D202 canonical 32-bit
+registry entries/header identifiers/bindings, D204 manifest schema/verifier fields, and
+D171-aligned header/bindings/vendor updates. No code, header, binding, vendor or CI change
+is made by this document freeze.

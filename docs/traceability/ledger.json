@@ -5156,7 +5156,8 @@
         "docs/architecture.md",
         "docs/contracts/opendiads-bc-v2.md",
         "docs/contracts/deployment-config-v1.md",
-        "docs/modules/runtime/execution-scheduling-design.md"
+        "docs/modules/runtime/execution-scheduling-design.md",
+        "docs/contracts/project-yaml-v1.md"
       ],
       "unlock": null,
       "superseded_by": null,
@@ -5185,7 +5186,8 @@
         "docs/architecture.md",
         "docs/contracts/opendiads-bc-v2.md",
         "docs/contracts/deployment-config-v1.md",
-        "docs/modules/runtime/execution-scheduling-design.md"
+        "docs/modules/runtime/execution-scheduling-design.md",
+        "docs/contracts/project-yaml-v1.md"
       ],
       "unlock": "4c worker-pool lease slice after multi-VM 4a/4b evidence (D255 deferred register)",
       "superseded_by": null,
@@ -5206,7 +5208,8 @@
         "docs/architecture.md",
         "docs/contracts/opendiads-bc-v2.md",
         "docs/contracts/deployment-config-v1.md",
-        "docs/modules/runtime/execution-scheduling-design.md"
+        "docs/modules/runtime/execution-scheduling-design.md",
+        "docs/contracts/project-yaml-v1.md"
       ],
       "unlock": null,
       "superseded_by": null,
@@ -5227,7 +5230,8 @@
         "docs/architecture.md",
         "docs/contracts/opendiads-bc-v2.md",
         "docs/contracts/deployment-config-v1.md",
-        "docs/modules/runtime/execution-scheduling-design.md"
+        "docs/modules/runtime/execution-scheduling-design.md",
+        "docs/contracts/project-yaml-v1.md"
       ],
       "unlock": null,
       "superseded_by": null,
@@ -7337,12 +7341,31 @@
         "D230",
         "D231"
       ],
-      "status": "ruled-not-built",
-      "impl": [],
-      "tests": [],
-      "evidence": null,
+      "status": "implemented",
+      "impl": [
+        "docs/contracts/opendiads-bc-v2.md",
+        "docs/contracts/deployment-config-v1.md",
+        "docs/contracts/project-yaml-v1.md",
+        "docs/architecture.md",
+        "docs/plans/v2-runtime/PLAN.md",
+        "scripts/scheduling-contract-check.py",
+        "scripts/gate-scheduling-contract.sh",
+        "tests/gates/fixtures/scheduling-contract/cases.json"
+      ],
+      "tests": [
+        {
+          "path": "scripts/gate-scheduling-contract.sh",
+          "name": "scheduling-contract N0/M0 consistency + 16 C0 mutations",
+          "command": "bash scripts/gate-scheduling-contract.sh"
+        }
+      ],
+      "evidence": "N0/M0 anchors/error 0xD0-0xD9/10-concern profile matrix/schema owner/forbidden claims enforced; scheduling-contract self-test 17 checks; strict gate ok=42",
       "docs": [
-        "docs/plans/v2-runtime/PLAN.md"
+        "docs/plans/v2-runtime/PLAN.md",
+        "docs/contracts/opendiads-bc-v2.md",
+        "docs/contracts/deployment-config-v1.md",
+        "docs/contracts/project-yaml-v1.md",
+        "docs/architecture.md"
       ],
       "rollback": "revert contract/plan/architecture/doc edits to previous revision; ledger row",
       "unlock": null,

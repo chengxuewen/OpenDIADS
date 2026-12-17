@@ -236,7 +236,7 @@
 > signed manifest. Normative contract text is frozen in
 > [`contracts/opendiads-bc-v2.md`](contracts/opendiads-bc-v2.md) and
 > [`contracts/deployment-config-v1.md`](contracts/deployment-config-v1.md); plan rev5 maps
-> N0-N7/M0-M6 to D251 slices; P1-3 gate/C0/header/layout/tests remain owed. Design basis:
+> N0-N7/M0-M6 to D251 slices; P1-3 N0/M0 consistency gate/C0 landed; header/layout/tests remain owed. Design basis:
 > [`modules/runtime/execution-scheduling-design.md`](modules/runtime/execution-scheduling-design.md);
 > evidence notes: [`reference/plc-runtime-scheduling.md`](reference/plc-runtime-scheduling.md).
 
@@ -294,7 +294,7 @@ remain owed).
 | Security, safety-stop, privacy and input boundaries are layered around a security-agnostic core (D238-D242) | threat model, key/session contract, safety-stop priority over gateway/audit blocking, redacted diagnostics/secure endpoints, untrusted-input/path/resource limits; implementations/tests owed |
 | Standards/interoperability is layered and subset-declared, without conformance claims (D244) | standards-neutral C89 core; L1 IEC 61131-3/PLCopen XML/CNC and host/L5 OPC UA/fieldbus adapters; explicit subset profiles and interop tests owed |
 | Safety supervisor and OTA policy stay active through all updates; NFR budgets and layered verification gate each target/slice (D245-D247) | supervisor acceptance/self-test/fault-injection contract, per-target NFR profile evidence, strict PR/nightly verification tiers; no certification claim |
-| Documentation/community/product surface and delivery follow scale governance, release baseline and a slice DAG (D248-D257) | context/status budgets, generated/validated views, community/supply-chain files, Diataxis user docs/public status, dependency DAG with walking-skeleton first slice; D251 plan exists at `docs/plans/v2-runtime/PLAN.md` (rev 5, drafted/reviewed; N0/M0 contract text frozen; E0-2 traceability ledger/view, E0-3 strict gate/CI, E0-6 contract-sync gate/Phase 1 v2 sections, E0-10 runtime-limits contract/shared fixtures and E0-7 threat model/verification baseline landed; P1-3 gate and later execution not authorized); slice task cards/ledger rows/remaining owners and implementation remain owed with explicit approval; D252-D257 production-key/release rules and scheduling profile model/multi-VM/native-block/schema apply |
+| Documentation/community/product surface and delivery follow scale governance, release baseline and a slice DAG (D248-D257) | context/status budgets, generated/validated views, community/supply-chain files, Diataxis user docs/public status, dependency DAG with walking-skeleton first slice; D251 plan exists at `docs/plans/v2-runtime/PLAN.md` (rev 5, drafted/reviewed; N0/M0 contract text frozen; E0-2 traceability ledger/view, E0-3 strict gate/CI, E0-6 contract-sync gate/Phase 1 v2 sections, E0-10 runtime-limits contract/shared fixtures, E0-7 threat model/verification baseline and P1-3 N0/M0 scheduling contract gate landed; later execution not authorized); slice task cards/ledger rows/remaining owners and implementation remain owed with explicit approval; D252-D257 production-key/release rules and scheduling profile model/multi-VM/native-block/schema apply |
 
 ## Platform matrix (D24)
 
@@ -953,8 +953,10 @@ Profile validation is fail-closed with canonical errors 0xD0-0xD9 and no U<->P f
 The design includes six-scenario diagrams, ownership/lease invariants and staged nodes/
 milestones N0-N7/M0-M6; plan rev5 maps them into D251 slices (N0/M0=P1-3 gate, N1=C1-13/14,
 N2=C1-15, N3=C1-16 deferred unlock, N4=C1-17, N5=C1-18 D166 deferred unlock, N6=C1-19,
-N7/M6=G3-1/G3-2/G3-3+R1-5/R1-6). P1-3 gate/C0 negative fixtures/header/layout/tests remain
-owed with explicit approval; no implicit implementation is authorized.
+N7/M6=G3-1/G3-2/G3-3+R1-5/R1-6). P1-3 N0/M0 consistency gate
+(`scripts/gate-scheduling-contract.sh`) and C0 negative fixtures enforce the frozen contract
+text; header/layout/validators/tests remain owed with explicit approval; no implicit
+implementation is authorized.
 
 ### Shared-state synchronization (D143, seam shape D173)
 
@@ -1349,7 +1351,7 @@ audience-separated documentation index (D227/D250), and contracts are the sole n
 | RTE Phase-1 execution plan | [`plans/rte-phase1/PLAN.md`](plans/rte-phase1/PLAN.md) |
 | Agent governance layer | [`plans/agent-governance-port/PLAN.md`](plans/agent-governance-port/PLAN.md) |
 | Plant simulation and steel-target plan | [`plans/sim-plant-steel/PLAN.md`](plans/sim-plant-steel/PLAN.md) |
-| v2-runtime implementation plan (rev5; D251-D257; N0/M0 contract-text freeze; P1-3 gate owed) | [`plans/v2-runtime/PLAN.md`](plans/v2-runtime/PLAN.md) |
+| v2-runtime implementation plan (rev5; D251-D257; N0/M0 contract-text freeze; P1-3 gate landed) | [`plans/v2-runtime/PLAN.md`](plans/v2-runtime/PLAN.md) |
 | Module design docs (full index; donor pages non-normative reference scope D243) | [`modules/README.md`](modules/README.md) |
 | Execution scheduling design (adopted design basis D254-D257; six scenarios, U/P profiles, 4a/4b, 4c deferred, N0-N7/M0-M6) | [`modules/runtime/execution-scheduling-design.md`](modules/runtime/execution-scheduling-design.md) |
 | Reference corpus + source analysis (non-normative donor/reference scope) | [`reference/README.md`](reference/README.md) |
@@ -1652,7 +1654,7 @@ newest first above the D171-D226 notes.
   walking-skeleton definition, owner/reviewer roles, DoD/acceptance/evidence/rollback and
   risk register now exist at `docs/plans/v2-runtime/PLAN.md` (drafted 2026-12-17; rev 5
   after 5-role expert panel review, D252-D257 post-panel adjudications and N0/M0 scheduling
-  contract-text freeze); executable slice task cards, P1-3 gate/C0 fixtures, D230 ledger
+  contract-text freeze; P1-3 gate/C0 fixtures landed); remaining slice task cards, D230 ledger
   rows, tools/scripts and implementation remain owed with explicit per-slice approval.
   D254-D257 scheduling profiles/multi-VM/native-block/schema normative sections are in
   `contracts/opendiads-bc-v2.md` and `contracts/deployment-config-v1.md`; design basis is

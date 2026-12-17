@@ -1,0 +1,116 @@
+{
+  "cases": [
+    {
+      "name": "v2-missing-native-heading",
+      "file": "v2_contract",
+      "find": "### Native-block admission (D256)",
+      "replace": "### Native blocks",
+      "expect": "v2 contract missing heading: ### Native-block admission (D256)"
+    },
+    {
+      "name": "v2-missing-profile-error-id",
+      "file": "v2_contract",
+      "find": "| 0xD0 | `ODI_BC_ERR_PROFILE_MISSING` |",
+      "replace": "| 0xD0 | `ODI_BC_ERR_OTHER` |",
+      "expect": "v2 contract error mapping mismatch"
+    },
+    {
+      "name": "v2-missing-matrix-row",
+      "file": "v2_contract",
+      "find": "| Native block handling |",
+      "replace": "| Native block policy |",
+      "expect": "scheduling matrix missing concern: Native block handling"
+    },
+    {
+      "name": "v2-4c-claim",
+      "file": "v2_contract",
+      "find": "4c worker-pool leases with per-VM/core\n>   leases are explicitly deferred (D255)",
+      "replace": "4c worker-pool leases with per-VM/core\n>   leases are accepted in v1 (D255)",
+      "expect": "forbids 4c accepted/in-scope claim"
+    },
+    {
+      "name": "v2-unbounded-u-admitted",
+      "file": "v2_contract",
+      "find": "Unbounded or non-checkpointed native blocks never",
+      "replace": "Unbounded or non-checkpointed native blocks are admitted under U hard-RT; never",
+      "expect": "forbids unbounded U native-block admission"
+    },
+    {
+      "name": "v2-parallel-schema-accepted",
+      "file": "v2_contract",
+      "find": "no parallel\n> scheduling YAML schema exists (D257).",
+      "replace": "a parallel scheduling YAML schema is accepted (D257).",
+      "expect": "forbids parallel scheduling schema claim"
+    },
+    {
+      "name": "v2-missing-profile-default-anchor",
+      "file": "v2_contract",
+      "find": "Every VM declares exactly one profile at deployment/load: `U` or `P` (D254). No default",
+      "replace": "Every VM picks a profile.",
+      "expect": "v2 contract missing anchor: Every VM declares exactly one profile"
+    },
+    {
+      "name": "v2-missing-gate-reference",
+      "file": "v2_contract",
+      "find": "scripts/gate-scheduling-contract.sh",
+      "replace": "scripts/gate-missing.sh",
+      "expect": "v2 contract missing anchor: scripts/gate-scheduling-contract.sh"
+    },
+    {
+      "name": "deploy-implicit-fallback-accepted",
+      "file": "deploy_config",
+      "find": "`vm_instances[].profile` is mandatory; no default profile and no implicit U<->P fallback.",
+      "replace": "`vm_instances[].profile` is optional; default profile and implicit U<->P fallback are accepted.",
+      "expect": "forbids implicit profile fallback/default"
+    },
+    {
+      "name": "deploy-missing-profile-error-id",
+      "file": "deploy_config",
+      "find": "| 0xD4 | `ODI_BC_ERR_PROFILE_WARM_UPDATE` |",
+      "replace": "| 0xD4 | `ODI_BC_ERR_OTHER` |",
+      "expect": "deployment-config error mapping mismatch"
+    },
+    {
+      "name": "deploy-missing-manifest-profile",
+      "file": "deploy_config",
+      "find": "The signed deployment manifest (D204/D257) carries the per-VM profile declaration",
+      "replace": "The deployment manifest omits the per-VM profile declaration",
+      "expect": "deployment-config missing anchor: carries the per-VM profile declaration"
+    },
+    {
+      "name": "deploy-worker-pool-accepted",
+      "file": "deploy_config",
+      "find": "`worker_pool` is **not** accepted in v1",
+      "replace": "`worker_pool` is accepted in v1",
+      "expect": "deployment-config missing anchor: `worker_pool` is **not** accepted in v1"
+    },
+    {
+      "name": "deploy-missing-limits-reference",
+      "file": "deploy_config",
+      "find": "LIM-001..LIM-039",
+      "replace": "LIM-000..LIM-039",
+      "expect": "deployment-config missing anchor: LIM-001..LIM-039"
+    },
+    {
+      "name": "project-missing-d257-crossref",
+      "file": "project_yaml",
+      "find": "Deployment/platform scheduling configuration is not part of `project.yaml`",
+      "replace": "Scheduling configuration is part of `project.yaml`",
+      "expect": "project-yaml missing D257 cross-reference anchor"
+    },
+    {
+      "name": "architecture-missing-scheduling-section",
+      "file": "architecture",
+      "find": "#### Execution profiles and deployment composition (D254-D257 adopted; N0/M0 contract freeze)",
+      "replace": "#### Deployment profiles",
+      "expect": "architecture missing scheduling/profile anchor"
+    },
+    {
+      "name": "plan-missing-p13-section",
+      "file": "plan",
+      "find": "### P1-3: N0/M0 scheduling contract freeze gate (D254-D257)",
+      "replace": "### P1-3",
+      "expect": "PLAN missing P1-3 section"
+    }
+  ]
+}

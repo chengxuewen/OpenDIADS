@@ -7,7 +7,7 @@
 | Entity | Total | Status counts |
 |---|---|---|
 | Rulings | 256 | deferred=9, implemented=45, ruled-not-built=199, superseded=3 |
-| Slices | 70 | implemented=5, ruled-not-built=65 |
+| Slices | 70 | implemented=6, ruled-not-built=64 |
 | Defects | 3 | open=3 |
 
 ## Deferred rulings
@@ -288,10 +288,10 @@
 | D251 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
 | D252 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
 | D253 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md | - |
-| D254 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md, docs/contracts/opendiads-bc-v2.md, docs/contracts/deployment-config-v1.md, docs/modules/runtime/execution-scheduling-design.md | amends: D93, D103, D135, D146, D147, D152, D172 |
-| D255 | deferred | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md, docs/contracts/opendiads-bc-v2.md, docs/contracts/deployment-config-v1.md, docs/modules/runtime/execution-scheduling-design.md | unlock: 4c worker-pool lease slice after multi-VM 4a/4b evidence (D255 deferred register) |
-| D256 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md, docs/contracts/opendiads-bc-v2.md, docs/contracts/deployment-config-v1.md, docs/modules/runtime/execution-scheduling-design.md | - |
-| D257 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md, docs/contracts/opendiads-bc-v2.md, docs/contracts/deployment-config-v1.md, docs/modules/runtime/execution-scheduling-design.md | - |
+| D254 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md, docs/contracts/opendiads-bc-v2.md, docs/contracts/deployment-config-v1.md, docs/modules/runtime/execution-scheduling-design.md, docs/contracts/project-yaml-v1.md | amends: D93, D103, D135, D146, D147, D152, D172 |
+| D255 | deferred | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md, docs/contracts/opendiads-bc-v2.md, docs/contracts/deployment-config-v1.md, docs/modules/runtime/execution-scheduling-design.md, docs/contracts/project-yaml-v1.md | unlock: 4c worker-pool lease slice after multi-VM 4a/4b evidence (D255 deferred register) |
+| D256 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md, docs/contracts/opendiads-bc-v2.md, docs/contracts/deployment-config-v1.md, docs/modules/runtime/execution-scheduling-design.md, docs/contracts/project-yaml-v1.md | - |
+| D257 | ruled-not-built | governance-delivery | - | - | - | .agents/memorys/decisions.md, docs/plans/v2-runtime/PLAN.md, docs/architecture.md, docs/contracts/opendiads-bc-v2.md, docs/contracts/deployment-config-v1.md, docs/modules/runtime/execution-scheduling-design.md, docs/contracts/project-yaml-v1.md | - |
 
 ## Slice traceability matrix
 
@@ -366,4 +366,4 @@
 | slice:R1-7 | ruled-not-built | M | R-G,R-S,R-E | - | D253, D249, D235, D247, D245, D252, D227, D250 | - | - | - | docs/plans/v2-runtime/PLAN.md | Withdraw/delete preview artifacts/tags per preview rollback; no production keys retained; ledger updated with preview outcome/limits | - |
 | slice:P1-1 | ruled-not-built | M | R-C,R-G,R-E | slice:E0-2, slice:E0-5, slice:E0-6, slice:E0-7 | D254, D255, D256, D257, D171, D157, D176, D198, D200, D202, D190, D192, D193, D186, D225, D143, D170, D230 | - | - | - | docs/plans/v2-runtime/PLAN.md | revert header/vendor/bindings/tests/contract section together; gitlink pin restored; | - |
 | slice:P1-2 | ruled-not-built | M | R-C,R-T,R-E | slice:P1-1, slice:E0-2, slice:E0-6, slice:E0-7, slice:B0-2a, slice:B0-3 | D254, D255, D256, D257, D192, D193, D232, D186, D225, D230, D201, D202, D234, D221, D94, D119, D210 | - | - | - | docs/plans/v2-runtime/PLAN.md | revert W1 commits (encoder/st/loader/wrapper/sim/cli/fixtures/contract section) | - |
-| slice:P1-3 | ruled-not-built | M | R-C,R-G,R-E | slice:E0-2, slice:E0-3, slice:E0-6, slice:E0-7, slice:E0-10 | D254, D255, D256, D257, D204, D171, D230, D231 | - | - | - | docs/plans/v2-runtime/PLAN.md | revert contract/plan/architecture/doc edits to previous revision; ledger row | - |
+| slice:P1-3 | implemented | M | R-C,R-G,R-E | slice:E0-2, slice:E0-3, slice:E0-6, slice:E0-7, slice:E0-10 | D254, D255, D256, D257, D204, D171, D230, D231 | docs/contracts/opendiads-bc-v2.md, docs/contracts/deployment-config-v1.md, docs/contracts/project-yaml-v1.md, docs/architecture.md, docs/plans/v2-runtime/PLAN.md, scripts/scheduling-contract-check.py, scripts/gate-scheduling-contract.sh, tests/gates/fixtures/scheduling-contract/cases.json | scheduling-contract N0/M0 consistency + 16 C0 mutations :: scripts/gate-scheduling-contract.sh :: bash scripts/gate-scheduling-contract.sh | N0/M0 anchors/error 0xD0-0xD9/10-concern profile matrix/schema owner/forbidden claims enforced; scheduling-contract self-test 17 checks; strict gate ok=42 | docs/plans/v2-runtime/PLAN.md, docs/contracts/opendiads-bc-v2.md, docs/contracts/deployment-config-v1.md, docs/contracts/project-yaml-v1.md, docs/architecture.md | revert contract/plan/architecture/doc edits to previous revision; ledger row | - |

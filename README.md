@@ -40,14 +40,16 @@ implementation/tooling is owed. The D251 v2-runtime plan exists (rev 5, drafted/
 Batch 0 foundations landed: E0-3 strict tri-state gate, E0-2 traceability ledger/view,
 E0-6 contract-sync gate + Phase 1 v2 contract sections, Batch 1 E0-10 D242 runtime-limits
 contract/shared input fixture corpus and E0-7 threat model/verification baseline + hermetic
-runner/nightly skeleton (pinned CI provisioning/artifacts, C0 gate self-tests,
-`docs/traceability.md`); P1-3 and later slices await explicit approval: Phase 0 enablers plus
+runner/nightly skeleton and P1-3 N0/M0 scheduling contract gate/C0 fixtures (pinned CI
+provisioning/artifacts, C0 gate self-tests, `docs/traceability.md`); remaining slices await
+explicit approval: Phase 0 enablers plus
 v1 blocker fixes come first, then P1-1 D171
 settled-ABI alignment as the first ABI slice, P1-2 walking skeleton (profile-neutral), and P1-3
 N0/M0 scheduling contract gate. D254-D257 adopt execution profiles U/P (U mainline, P preserves
 D135), multi-VM 4a/4b (4c deferred), strict U native-block admission, and platform/deployment
 scheduling schema ownership; N0/M0 contract text is frozen in `docs/contracts/opendiads-bc-v2.md`
-and `docs/contracts/deployment-config-v1.md`, while P1-3 gates/C0/headers/tests remain owed.
+and `docs/contracts/deployment-config-v1.md`; P1-3 N0/M0 consistency gate/C0 fixtures landed,
+while header/layout/validators/tests remain owed.
 Three committed v1 code defects remain open (D80 bound, pause clearing, register block zeroing).
 Under D232 the product simulator and steel target will run the same C89 core via a safe wrapper
 and the Rust interpreter is test-only (refactor/tests owed).
