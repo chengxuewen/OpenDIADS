@@ -1512,6 +1512,20 @@ normative tables/headers/bindings/tests remain owed, are tracked once the D230 m
 traceability ledger is authorized (D251 extends the backfill through D251), and no code/header/
 script/contract-body/plan change lands without explicit approval. D227-D251 notes are ordered
 newest first above the D171-D226 notes.
+- **Deployment config schema ownership and profile declaration (D257, 2026-12-17).**
+  Scheduling/profile fields (VM instances, per-VM profile U/P, core, execution_group, affinity,
+  priority) belong to the existing planned platform.yaml/deployment.yaml schema owner
+  (backlog L/H); no parallel scheduling/deployment YAML schema; Studio forms/CLI/Renode/CMake/
+  deploy tooling are validated projections of the same schema (D31/D40). D204 signed
+  deployment manifest carries per-VM profile plus validated config reference/hash/version;
+  image/instruction/task format stays profile-neutral; loader/port rejects unsupported/
+  mismatched/misdeclared profile fail-closed with D202 canonical error in D158 zone fixed in
+  N0; no implicit U<->P fallback; warm update/rollback preserves profile or requires
+  stop+full reload/ruled transition. D242 untrusted-input allowlist schema/conversion/path
+  confinement/numbered limits/C-Rust parity/negative+fuzz tests apply. N0 defines minimal
+  fields/version/ownership split/validation/error IDs; full v2-runtime plan revision after all
+  four scheduling adjudications maps N0-N7/M0-M6 into D251 slices and updates profile-
+  dependent slices; no code/contract changed.
 - **Profile U native-block admission (D256, 2026-12-17).**
   U hard-RT execution accepts a native block only with trusted build/port metadata declaring
   it bounded/non-blocking or providing explicit cooperative checkpoints; loader/port validates

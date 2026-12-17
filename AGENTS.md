@@ -90,6 +90,7 @@ OpenDIADS/
 ## MEMORY DIGEST (titles only; full text in .agents/memorys/)
 
 ### decisions (last)
+- D257: scheduling/profile fields belong to existing planned platform.yaml/deployment.yaml schema owner (backlog L/H); D204 signed manifest carries per-VM profile; no parallel schema; N0 freezes fields/version/error IDs/validation (2026-12-17)
 - D256: Profile U native-block admission requires trusted bounded/non-blocking or cooperative-checkpoint metadata validated against image and in D196/D203 RTA; unbounded blocks require explicit P or declared non-hard-RT with outer-watchdog dependency; violations stop/supervisor fail-closed (2026-12-17)
 - D255: Profile U multi-VM host composition adopts 4a dedicated thread per VM/core and 4b shared cooperative thread; 4c worker-pool leases deferred with explicit unlock; provider keeps extension point (2026-12-17)
 - D254: adopt one logical execution model with explicit per-VM profiles U (unified core scheduler mainline) and P (preemptive OS preserving D135); image/task table profile-neutral; N0 contract freeze/plan revision owed (2026-12-17)
@@ -329,6 +330,7 @@ OpenDIADS/
 - C0 executable checks; C1 English artifacts; C2 master + gitlink pins; C3 commit shape; C4 no hand-edited generated layers; C5 claims name their evidence
 
 ### status (last)
+- 2026-12-17: D257 — assign scheduling/profile config fields to existing platform/deployment schema owner + D204 manifest profile; no parallel schema (scheduling adjudication 4 of 4)
 - 2026-12-17: D256 — enforce bounded/checkpoint + RTA native-block admission for Profile U; violations fail closed (scheduling adjudication 3 of 4)
 - 2026-12-17: D255 — adopt multi-VM composition 4a/4b for Profile U; defer 4c worker pool with unlock (scheduling adjudication 2 of 4)
 - 2026-12-17: D254 — adopt U/P execution profile model (U mainline, P explicit D135) from scheduling proposal; N0 contract freeze and plan revision owed (scheduling adjudication 1 of 4)

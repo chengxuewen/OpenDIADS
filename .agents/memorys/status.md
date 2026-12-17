@@ -17,7 +17,7 @@
 ## Phase
 
 Agent governance: **P1+P2 landed**.
-RTE Phase 1: **P0 COMPLETE (2026-12-10)** — T3-T13 done; pinned 65246d5.
+RTE Phase 1: **P0 COMPLETE (2026-12-10)**; pinned 65246d5.
 P1: **gateable batches landed** (D54): P1-0..P1-7, P1-8a, P1-9a. Two manual legs remain (P1-8b deploy, P1-9b Modbus): clang+libclang in `ffi-spike` (LIBCLANG_PATH). Ten gate legs in `scripts/gate-p1-batches.sh` (in `check.sh`), named sabotage each. DAG nodes: C89 compile+link, D35 ring, `opendiads run`.
 bindgen must be >= 0.73.2 with `--formatter=none` (0.69.5 reds edition 2024).
 RTE task scheduling: **ruled, not built** (D76-D226). `src/task.c` counts ticks, never a clock
@@ -32,7 +32,7 @@ a stop, the stop's record outlives a reload; D121: one instruction count per tas
 quantum are task-table fields; D122: a task calls several programs in order; D123: globals live in a
 variable table in the image; D124: the contract's prose follows the rulings; D125: host duties
 listed; D126: a reload keeps the force marks; D127: the bare-metal clock counts interrupts; D128:
-the perf measurement waits for task.c; D129-D226 in decisions.md (three reviews; docs-only, v2 owed, D171 alignment first). D227-D256 (2026-12-17, docs-only): doc/status, contract/D198, JSON ledger, gate/CI, C4, lockstep, doc-budget; C-core sim/steel/zeroing; threat/key/session/safe-stop/privacy/untrusted-input; donor/standards; supervisor/OTA/NFR/verification; community/supply/product docs; v2 slice DAG/plan; D252 dual control; D253 no prod waiver/preview; D254 U/P profiles; D255 multi-VM 4a/4b, 4c deferred; D256 U native-block admission; owed. Three defects open: D80 bound unbuilt, `sched.c:23` clears pause every pass, register block not zeroed at load (D127 closed clock/vector). Unbuilt/unmeasured (D128): quantum, stuck threshold, task recovery, target fitness, I/O image,
+the perf measurement waits for task.c; D129-D226 in decisions.md (three reviews; docs-only, v2 owed, D171 alignment first). D227-D257 (2026-12-17, docs-only): D252 dual control; D253 no prod waiver/preview; D254 U/P profiles; D255 multi-VM 4a/4b, 4c deferred; D256 U native-block admission; D257 schema owner/D204 profile; w/ D227-251 docs/gates/verification/security/runtime rulings; owed. Three defects open: D80 bound unbuilt, `sched.c:23` clears pause every pass, register block not zeroed at load (D127 closed clock/vector). Unbuilt/unmeasured (D128): quantum, stuck threshold, task recovery, target fitness, I/O image,
 outer watchdog, event bindings, native-block interface, stop record/power-loss survival, cross-task value.
 Plans of record: `docs/plans/agent-governance-port/PLAN.md` (N-table + section 9 R0–R12/S9),
 `docs/plans/rte-phase1/PLAN.md` (F-1..T-5 ledger + task graph).
@@ -41,7 +41,7 @@ through the Renode run; implements D64-D71.
 Product plan: `docs/plans/product-roadmap/PLAN.md` (positioning, scenarios,
 five-layer map, P0-P3).
 Bytecode contract specs: v1 `docs/contracts/opendiads-bc.md` (frozen); v2 `docs/contracts/opendiads-bc-v2.md` (normative home, content owed).
-Decisions D1-D256 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-17; batches/supersessions at each entry's head.
+Decisions D1-D257 are in `.agents/memorys/decisions.md` (D101 was never minted). Dated 2026-12-08 to 2026-12-17; batches/supersessions at each entry's head.
 
 ## Modules
 
