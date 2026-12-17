@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D234).
+under Open (D129-D235).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,19 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Gate tri-state protocol and strict CI equivalence (D235, 2026-12-17).**
+  Every gate leg reports exactly one structured `ok`/`skip`/`fail`; `check.sh` counts statuses
+  explicitly (exit 0 alone is not ok). Skips are allowed only for named optional environment
+  preconditions with reason/fix and are never counted ok; zero collected tests, empty legs,
+  missing required scripts/files/anchors, unknown legs/args and renamed anchors fail.
+  CI runs the same `scripts/check.sh` in strict mode (`CI=1`/`--strict`): required legs
+  must run and pass (required skip = fail), optional legs are an explicit whitelist;
+  CI provisions/pins/verifies the required toolchain matrix, checks generated drift before
+  any sync, runs commit-shape on PR/commit range, and stores logs/machine-readable results
+  as artifacts. C0 negative self-tests (planted skip/zero-test/missing leg) are required.
+  Local runs may show optional skips as a distinct non-green state; full-gate claims record
+  skip count/list. Gate protocol/scripts/CI/artifacts/fixtures remain owed with explicit
+  approval; no script/CI/test change today.
 - **Core-owned lifecycle zeroing and v1 load fix (D234, 2026-12-17).**
   Caller/host owns storage allocation/lifetime/capacity; the core owns deterministic
   initialization/zeroing of accepted arrays and lifecycle state after complete validation.
