@@ -2,7 +2,7 @@
 
 > Status: design doc; the file list below records the committed v1 surface and is partially
 > out of date as history. Written against the RTE Phase-1 task graph (T3–T8); §1, §5, §8 and
-> §9 reflect D75-D90 and later rulings through D251. The submodule is wired and pinned
+> §9 reflect D75-D90 and later rulings through D257. The submodule is wired and pinned
 > (S-1 resolved 2026-12-10). §9 and the D-ruling notes at the end of §9 record the v2
 > implementation surface/contract directions that remain owed (no code/header changes in
 > rulings D143-D226); `docs/contracts/opendiads-bc-v2.md` is the v2 normative home.
@@ -16,6 +16,14 @@
 > loader/path/resource-validation obligations and C/Rust parity tests; D247/D248 add
 > verification tiers and doc/context budgets. D171 minimal settled-ABI alignment remains the
 > first implementation slice; no new source files/headers/bindings landed in this pass.
+> **D254-D257 scheduling/profile sync (2026-12-17, informative; implementation owed):** the
+> v2 contract adds the D254-D257 execution-profile/scheduling/native-block section and
+> `docs/contracts/deployment-config-v1.md` is the N0/M0 scheduling/profile schema section for
+> the existing platform.yaml/deployment.yaml owner (backlog L/H); U mainline/P explicit D135,
+> multi-VM 4a/4b (4c deferred), native-block metadata/checkpoint/RTA admission, profile error
+> IDs 0xD0-0xD9, profile-neutral image/task table, no parallel scheduling YAML; plan rev5 maps
+> N0-M6 into slices P1-3/C1-13..C1-19; exact header/binding/layout files remain owed with
+> explicit approval (no source/header change here).
 
 ## 1. Files
 
@@ -578,17 +586,19 @@ ports only report releases (D149). The independent re-review's later rulings add
   no opaque handle in v2, same-process malicious writes remain D100/D191 trust domain; tests/
   const APIs/error IDs owed.
 - D199 host/L4a whole-controller warm update prepare/commit/abort, no mixed old/new versions:
-  prepare validates new image (D167/D184/D188/D192/D193/D187), layout compatibility and
-  preserve declarations while old runs; failure rejects old untouched. Commit at one tick/input
+  prepare validates new image (D167/D184/D188/D192/D193/D187) and layout/manifest-role
+  compatibility while old runs; failure rejects old untouched. Commit at one tick/input
   boundary pauses releases, quiesces/joins tasks safe step/pass boundaries (D148 deadline), bus/
-  egress quiesced, swaps image/tables/preserve state/version epoch in one short seam section;
+  egress quiesced, swaps image/tables/preserved state/version epoch in one short seam section;
   no task pass at boundary (brief pause not cycle-preserving), new starts next tick, old kept
-  for explicit rollback. Preserve signals, same-power-cycle force (D130/D168/D197), applicable
-  control fields, declared retained signal slots (versioned D176 struct/extension, new-table
-  slot/type/width/LTIME match, invalid rejected); reset all task/program internals (D111/D194),
-  no mid-pass migration; force/readback new manifest (D178/D189); pre-commit fail aborts old;
-  join timeout D148/D179 stop-safe no mixed state; post-commit fault D94 stop no auto-rollback;
-  explicit rollback D191 auth/audit; hooks/declaration/checker/version/tests owed.
+  for explicit rollback. D209 supersedes the old preserve-declaration shape: compatible layout
+  + compatible manifest roles auto-preserve the whole signal array, same-power-cycle force
+  state (D130/D168/D197), tick/boot token/control fields (no per-slot preserve declaration;
+  incompatible role/type/width/LTIME rejects to stop+full reload); reset all task/program
+  internals (D111/D194), no mid-pass migration; force/readback new manifest (D178/D189);
+  pre-commit fail aborts old; join timeout D148/D179 stop-safe no mixed state; post-commit
+  fault D94 stop no auto-rollback; explicit rollback D191 auth/audit; hooks/checker/version/
+  tests owed.
 
 - **Tick counting, never a clock** (D83): one call is one tick; a period is a whole number of
   ticks; the host paces ticks against the shim clock (D134: the platform's tick, its unit
@@ -752,7 +762,8 @@ Landing in two steps (D79): the in-memory table first, the image format class se
 
 These surfaces are ruled direction only; exact tables/opcodes/headers/bindings/validators/
 measurements/tests remain owed and are tracked by the D226 machine-readable ledger once
-authorized. D171 minimal settled-ABI alignment is the mandatory first slice.
+authorized. Phase 0 enablers and v1 blocker fixes precede the P1-1 D171 minimal settled-ABI
+alignment as the first ABI slice.
 
 ## 10. What is NOT here
 

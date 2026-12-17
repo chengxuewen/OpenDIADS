@@ -1,12 +1,14 @@
 # Plant Simulation and the Steel Target Implementation Plan
 
-> Plan status (2026-12-17 sync): Track A landed; Track B landed through the Renode run (per
-> `.agents/memorys/status.md`). Ruling sync D227-D251: D232 requires the product simulator and
+> Plan status (2026-12-17 sync): Track A landed; Track B landed as a **manual Renode run only**
+> (not a gate/CI leg). D233's steel/Renode cross-target gate scripts/corpus/CI job remain owed
+> (absent today; see D233). Ruling sync D227-D252: D232 requires the product simulator and
 > steel target to drive the same C89 core through a safe wrapper (Rust `Interp` becomes a
 > test-only oracle; refactor/differential tests owed); D233 makes the steel/Renode cross-target
 > path a first-class `check.sh` leg with a required provisioned CI/release job; D251 sequences
-> this work with the dependency DAG/walking skeleton; D229/D230/D235/D237/D247 add contract-first
-> traceability, strict gates and verification evidence. No code/script changed in this sync.
+> this work with the dependency DAG/walking skeleton (plan exists, execution not authorized);
+> D229/D230/D235/D237/D247 add contract-first traceability, strict gates and verification
+> evidence. No code/script changed in this sync.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use parallel-subagent-delivery (recommended, for multi-task dispatch) or executing-plans (inline) to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

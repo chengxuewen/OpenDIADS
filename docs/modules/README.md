@@ -1,16 +1,18 @@
 # docs/modules — Module Design Docs
 
-> Ruling sync (D227-D251): these module pages are informative design/reference material; D243
+> Ruling sync (D227-D257): these module pages are informative design/reference material; D243
 > scopes all 41 donor translations as non-normative reference with mandatory provenance banners,
 > REF-D<n> collision mapping/errata and a tracked clean-clone manifest still owed. D229 makes
 > contracts the sole normative spec; D248 sets documentation/context budgets and generated
 > indexes; D250 separates user docs from contributor/donor/archive audiences; D228 sets the
-> Apache-2.0/MIT attribution baseline. Layer READMEs carry D227-D251 sync notes; no code or
+> Apache-2.0/MIT attribution baseline. Layer READMEs carry D227-D257 sync notes; no code or
 > contract bytes changed here.
 
-> Mirrors the reference `docs/modules/` tree one-to-one. Every file under each reference domain has a
-> full English translation here (brand normalised to OpenDIADS), plus our own `README.md`
-> carrying the rulings for that layer. See each directory's `README.md` for the rulings.
+> Ported donor files mirror the reference `docs/modules/` tree one-to-one: every reference file
+> has a full English translation here (brand normalised to OpenDIADS), plus our own `README.md`
+> carrying the rulings for that layer and local design/proposal docs sitting alongside them (the
+> execution-scheduling design is adopted D254-D257 design basis).
+> See each directory's `README.md` for the rulings.
 
 ## Coverage: 41 / 41 reference files ported
 
@@ -54,13 +56,16 @@ provenance pointers, never local rulings.
 
 ## Authority
 
-Architecture: [`../architecture.md`](../architecture.md) (synchronized through D251).
+Architecture: [`../architecture.md`](../architecture.md) (synchronized through D252).
 Bytecode authority: v1 frozen [`../contracts/opendiads-bc.md`](../contracts/opendiads-bc.md);
 v2 normative home [`../contracts/opendiads-bc-v2.md`](../contracts/opendiads-bc-v2.md) (D201).
-Local rulings live in `.agents/memorys/decisions.md`; v2 implementation is owed with D171
-alignment first. Runtime-focused design docs (`runtime/observability-design.md`,
-`audit-logging-design.md`, `upgrade-strategy.md`, `ipc-security-design.md`,
-`hardware-requirements.md`, `panel-architecture-design.md`, plus our own `machine-model.md`,
-`design-rationale.md`, `source-layout.md`) carry OpenDIADS ruling-sync notes/overlays so
-donor material is never mistaken for a local ruling surface. Reference docs under
-`docs/reference/` are frozen external evidence and are excluded from this synchronization.
+Local rulings live in `.agents/memorys/decisions.md`; v2 implementation is owed after Phase 0
+enablers, with P1-1 D171 settled-ABI alignment as the first ABI slice. Runtime-focused design
+docs (`runtime/observability-design.md`, `audit-logging-design.md`, `upgrade-strategy.md`,
+`ipc-security-design.md`, `hardware-requirements.md`, `panel-architecture-design.md`, plus our
+own `machine-model.md`, `design-rationale.md`, `source-layout.md`, and the adopted scheduling
+design basis `execution-scheduling-design.md`) carry OpenDIADS ruling-sync notes/overlays/design
+rationale so donor material is never mistaken for a local ruling surface; D254-D257 scheduling/
+profile/native-block/schema contract text lives in `docs/contracts/opendiads-bc-v2.md` and
+`docs/contracts/deployment-config-v1.md`. Reference docs under `docs/reference/` are
+non-normative research/reference scope and excluded from this synchronization.

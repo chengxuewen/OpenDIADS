@@ -2,7 +2,7 @@
 
 > Status: design doc. The normative v1 machine model is contract §4; v2 normative direction is
 > in `docs/contracts/opendiads-bc-v2.md`, the accepted D-rulings and `docs/architecture.md`.
-> This document is synchronized with the v2 rulings through D251; implementation is owed.
+> This document is synchronized with the v2 rulings through D257; implementation is owed.
 
 > **D227-D251 ruling sync (2026-12-17, informative; implementation owed):** D229 makes the
 > versioned v2 contract the sole normative home for machine-model/ABI details (D171 alignment
@@ -12,6 +12,16 @@
 > D242 treats image/config/CLI inputs as untrusted with bounds/path confinement/checked
 > conversions and C/Rust loader parity; D244 keeps the core standards-neutral; D247 verifies
 > numeric/negative/differential cases and D251 sequences implementation by slice after D171.
+> **D254-D257 scheduling/profile sync (2026-12-17, informative; implementation owed):** one
+> logical execution model with explicit per-VM profile U (unified core scheduler mainline;
+> step-boundary preemption, shared per-tick snapshot, cyclic equal-priority order, one pinned
+> OS thread per VM/core for U OS ports) or P (D135 preemptive OS per-task threads/priority/
+> scheduling-point preemption/per-task snapshot); image/task table profile-neutral; profile
+> declared per VM in D204 signed manifest; fail-closed validation/error IDs 0xD0-0xD9; multi-VM
+> 4a/4b only (4c deferred); U native blocks require trusted bounded/non-blocking or
+> cooperative-checkpoint metadata validated + included in RTA, unbounded only explicit P/
+> declared non-hard-RT+outer-watchdog; no parallel scheduling YAML schema. Normative text:
+> `docs/contracts/opendiads-bc-v2.md` D254-D257 section and `docs/contracts/deployment-config-v1.md`.
 > No v2 byte layouts are invented in this document.
 
 ## 1. Registers
@@ -34,9 +44,13 @@ control block and is advanced by the single host/port tick authority (D133/D151/
 unsigned 32-bit milliseconds and LTIME is unsigned 64-bit nanoseconds in v2 (D161 amended by
 D181), arithmetic wraps, no wall clock in core. The runaway bound moved off the clock by D80:
 it is an instruction count supplied by the caller, checked at every step boundary (D132).
-Tasks preempt each other at a step boundary (D93), so the count has two jobs -- it bounds one
-pass (D80) and marks where the scheduler may switch tasks; per task, not global. Ruled, not
-implemented -- `src/sched.c` still compares a time budget.
+Profile U (D254 mainline): tasks preempt at interpreted instruction-step boundaries (bare
+metal one CPU context per core; U OS ports one pinned OS thread per VM/core; shared per-tick
+snapshot D117; cyclic equal-priority order D147). Profile P (D254 explicit, preserves D135):
+each IEC task runs in its own fixed pinned OS thread and the OS scheduler preempts at OS
+scheduling points; per-task release snapshot D152; OS priority mapping/turn D146/D172.
+The instruction count bounds one pass per task (D80), checked at every step boundary (D132).
+Ruled, not implemented -- `src/sched.c` still compares a time budget and `src/task.c` is absent.
 
 ## 2. `odi_vm_ctx` structure
 

@@ -1,11 +1,13 @@
 # docs/reference — reference corpus (English)
 
-> Peer-product reference material in two kinds, both English only so `gate-i18n` covers this
+> Peer-product reference material in three kinds, all English only so `gate-i18n` covers this
 > directory with no exemption (C1):
 > 1. **Translated prose** — the donor docs tree translated from Chinese (section "Translated
 >    corpus").
 > 2. **Source analysis** — our own architectural reading of third-party source code
 >    (section "Source analysis").
+> 3. **Evidence/research notes** — verified official online documentation plus read-only source
+>    findings with URL/date/evidence caliber (section "Evidence and research notes").
 
 ## Why this exists
 
@@ -95,7 +97,7 @@ local ruling or a conformance claim (D238/D244).
 | [`trust-platform`](trust-platform.md) | 800 |
 | [`vscode`](vscode.md) | 594 |
 
-## Source analysis (10 files)
+## Source analysis (12 files)
 
 Read directly from the source trees under `.refinfo/`, not translated. Each records what
 the code is, its architecture, what we may take, and the **licence boundary**.
@@ -104,7 +106,7 @@ the code is, its architecture, what we may take, and the **licence boundary**.
 |---|---|---|---|---|
 | [`qpc`](qpc.md) | `.refinfo/qpc` | C (C11), 6,697 LOC | **GPL + commercial** | Real-time event framework (RTEF), Active Object model |
 | [`unity`](unity.md) | `.refinfo/Unity` | C, 6,697 LOC | **MIT** | Unit testing framework |
-| [`openplc-runtime`](openplc-runtime.md) | `.refinfo/openplc-runtime` | C/C++ + Python, 42k LOC | **GPLv3 + commercial** | Soft-PLC runtime (IEC 61131-3) |
+| [`openplc-runtime`](openplc-runtime.md) | `.refinfo/openplc-runtime` | C/C++ + Python, 42k LOC | **GPL-3.0-only (cited SPDX) + commercial** | Soft-PLC runtime (IEC 61131-3) |
 | [`openplc-editor`](openplc-editor.md) | `.refinfo/openplc-editor` | TypeScript/TSX, 174k LOC | **GPL-3.0-only** | OpenPLC editor (React + Electron IDE) |
 | [`ulog`](ulog.md) | web (PX4 dev docs) | C++ writer, format spec | **BSD (PX4)** | PX4 flight-log format: self-describing, appendable, dropout-honest |
 | [`rtedbg`](rtedbg.md) | web (GitHub + articles) | C89 target lib + Win host tools | **MIT (RTEdbg)** | Host-side printf: raw records + format ID, decode on PC |
@@ -117,15 +119,21 @@ the code is, its architecture, what we may take, and the **licence boundary**.
 
 ### Licence boundary (CRITICAL)
 
-Three of the four are **GPL-family**, which is **incompatible** with this project's
-Apache-2.0:
+Among the four `.refinfo` source trees (`qpc`, `unity`, `openplc-runtime`, `openplc-editor`),
+three are **GPL-family**, which is **incompatible** with this project's Apache-2.0:
 
 - We may **read** them to learn architecture.
 - We may **not** copy any line of their code into OpenDIADS.
 - Any resemblance must be re-derived from the idea, in our own language, under Apache-2.0.
 
 Only **Unity (MIT)** is code-compatible, and even there the value is the shape, not the
-lines.
+lines. The remaining rows are web docs/specs/source notes; no third-party code is copied.
+
+## Evidence and research notes (1 file)
+
+| File | Sources | Type | Licence | Role |
+|---|---|---|---|---|
+| [`plc-runtime-scheduling`](plc-runtime-scheduling.md) | official vendor docs (CODESYS, Beckhoff TwinCAT) + `.refinfo/openplc-runtime`, `.refinfo/qpc` | web docs + C/C++ source read-only | vendor docs quoted; OpenPLC cited file SPDX `GPL-3.0-only`; QP/C GPL/commercial (read-only) | Caliber-tagged scheduling research (2026-12-17): task/thread/core/blocking/native-block behavior; derived/class-level claims, withdrawn and unverified boundaries |
 
 ## Research notes
 

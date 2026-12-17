@@ -3,7 +3,7 @@
 > Plan status: **landed through P1-9a; two manual P1 legs remain; v2 runtime ruled, not built.**
 > The original scope items are maintainer rulings recorded during the 2026-12-08 architecture
 > discussion; nothing here is invented by an agent. Reference: `.agents/memorys/decisions.md`
-> D2. Ruling sync (D227-D251): v2 is the sole mainline and early v1 is an unsupported prototype
+> D2. Ruling sync (D227-D257): v2 is the sole mainline and early v1 is an unsupported prototype
 > reference (D231); simulator and steel target use the same C89 core (D232, refactor owed);
 > implementation proceeds after D171 minimal settled-ABI alignment through the D251 dependency
 > DAG/walking skeleton with D229 contract-first slices, D230 ledger rows, D234 zeroing fix,
@@ -22,7 +22,7 @@
 | Gate today | main repo `bash scripts/check.sh` = ok=36 skip=1 fail=0 (37 legs, 2026-12-14 snapshot); D235 strict tri-state CI and D233 steel gate leg remain owed |
 | Second review | 29 real-discretion findings adjudicated D171-D199 (docs only, implementation owed; D171 minimal ABI alignment first; no code/header/binding change) |
 | Third review | 27/27 real-discretion findings adjudicated and landed as D200-D226 (docs only; no code/header/binding change; closure recorded below; implementation owes D171 alignment first) |
-| Fourth review | 25/25 real-discretion findings adjudicated and landed as D227-D251 (docs only; no code/header/binding/script change; implementation/tooling/plan artifacts owed with explicit approval; D171 alignment and D251 slice DAG first) |
+| Fourth review | 25/25 real-discretion findings adjudicated and landed as D227-D251 (docs only); follow-up adjudications D252-D257 add single-maintainer dual control, no-waiver production release/preview, execution profiles U/P, multi-VM 4a/4b (4c deferred), U native-block admission and deployment/platform schema owner; v2-runtime plan rev 5 with N0/M0 contract-text freeze; no code/header/binding/script change, implementation/gates/ledger/task cards owed with explicit approval; D171 alignment/P1-2 W1/P1-3 N0-M0 gate first |
 
 ## Ruling ledger (this round)
 

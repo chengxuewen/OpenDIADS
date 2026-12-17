@@ -1,7 +1,7 @@
 # L3 — Design Rationale
 
 > Status: design rationale. Explains why the runtime is split from the toolchain, and why
-> the T-2 invariant holds. Synchronized with v2 rulings through D251: caller/host ownership,
+> the T-2 invariant holds. Synchronized with v2 rulings through D257: caller/host ownership,
 > exact-pair ABI/context boundaries, core-enforced initialization/lifecycle and the C89
 > representation/no-heap contract are recorded in `docs/architecture.md`,
 > `docs/contracts/opendiads-bc-v2.md` and the D-ledger; implementation is owed.
@@ -15,7 +15,14 @@
 > and RTE/vendored C89 MIT; D238-D242 place threat modeling, key/session, safety-stop, privacy
 > and untrusted-input boundaries in host/port/gateway while the core stays security-agnostic;
 > D244 keeps the C89 core standards-neutral; D247 defines the verification tiers and D251 the
-> dependency-DAG walking-skeleton slice order. No code/header/binding/script changed here.
+> dependency-DAG walking-skeleton slice order. **D254-D257 (2026-12-17):** one logical
+> execution model with explicit per-VM profile U (unified core scheduler mainline) or P
+> (preemptive OS preserving D135); profile-neutral image/task table; per-VM profile in D204
+> manifest; multi-VM 4a/4b (4c deferred); U native-block strict bounded/checkpoint+RTA
+> admission; scheduling/profile fields owned by platform.yaml/deployment.yaml schema owner
+> (backlog L/H), no parallel schema; N0/M0 contract text frozen in v2 contract and
+> deployment-config-v1, P1-3 gate/header/layout/tests owed. No code/header/binding/script
+> changed here.
 
 ## 1. Why a separate C89 runtime
 

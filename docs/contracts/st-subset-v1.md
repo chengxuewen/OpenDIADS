@@ -5,7 +5,7 @@
 > VM executes; this page defines which ST source maps to which instruction sequence. Where
 > they disagree, the contract wins.
 >
-> Ruling sync (D227-D251): D229 makes versioned contracts the sole normative text; this is the normative v1 ST subset. D242 treats compiler/CLI inputs as untrusted (bounds/resource limits, checked conversions, fuzz/negative tests owed). D231 keeps v1 as an unsupported prototype reference with v2 the sole mainline; D244 places IEC 61131-3/PLCopen profiles at L1 (standards-neutral runtime core), with explicit subset/interop tests owed.
+> Ruling sync (D227-D257): D229 makes versioned contracts the sole normative text; this is the normative v1 ST subset. D242 treats compiler/CLI inputs as untrusted (bounds/resource limits, checked conversions, fuzz/negative tests owed). D231 keeps v1 as an unsupported prototype reference with v2 the sole mainline; D244 places IEC 61131-3/PLCopen profiles at L1 (standards-neutral runtime core), with explicit subset/interop tests owed.
 
 
 ## 0. Scope, and two honest disclosures

@@ -5,7 +5,7 @@
 > the bytecode specs live in [`../../contracts/opendiads-bc.md`](../../contracts/opendiads-bc.md)
 > (v1 frozen v1-only; D231 makes early v1 an unsupported prototype reference and v2 the sole
 > mainline) and [`../../contracts/opendiads-bc-v2.md`](../../contracts/opendiads-bc-v2.md) (sole
-> v2 normative home, D229). Ruling source: `.agents/memorys/decisions.md` D2 and D227-D251.
+> v2 normative home, D229). Ruling source: `.agents/memorys/decisions.md` D2 and D227-D257.
 > Product/user documentation and public status surfaces are ruled by D249/D250 and remain owed.
 
 ## 1. Status card
@@ -16,8 +16,8 @@
 | Tagline | *One program. Simulator and steel.* |
 | Peers | CODESYS, TwinCAT, Rockwell Studio 5000, Eclipse 4diac |
 | Language split | Rust toolchain (this repo) + C89 runtime (`OpenDIADS-RTE`, separate repo) |
-| Phase now | **P0/P1 execution slices landed; v2 mainline ruled, not built**; D171 minimal settled-ABI alignment is first, then the D251 dependency-DAG walking skeleton (owed) |
-| Landed today | agent-governance layer, P1 Rust crates through P1-9a, RTE P0/P1, simulator/plant/steel track through Renode, contract specs (v1 frozen; v2 normative scaffold), crate map, reference profiles, plans; RTE submodule wired/pinned (S-1 resolved 2026-12-10); D227-D251 fourth-review rulings (docs only, implementation/tooling owed) |
+| Phase now | **P0/P1 execution slices landed; v2 mainline ruled, not built**; Phase 0 enablers + v1 blocker fixes precede the P1-1 D171 settled-ABI alignment, then P1-2 profile-neutral walking skeleton and P1-3 N0/M0 contract gate (plan rev 5; execution not authorized) |
+| Landed today | agent-governance layer, P1 Rust crates through P1-9a, RTE P0/P1, simulator/plant/steel track through Renode, contract specs (v1 frozen; v2 normative scaffold), crate map, reference profiles, plans; RTE submodule wired/pinned (S-1 resolved 2026-12-10); D227-D257 rulings incl. scheduling profiles/N0-M0 contract text (docs only, implementation/tooling owed) |
 
 > Present-state note (D227/D231/D250): this section's rule is tightened beyond vision wording:
 > present-state facts (phase/landed/unbuilt/deferred, plan status, verification) must come from

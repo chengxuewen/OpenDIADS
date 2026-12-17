@@ -223,14 +223,22 @@
 > documentation/context scale governance; community/release/supply-chain baseline; user
 > documentation/public status surface; and a v2 implementation dependency DAG with a
 > walking-skeleton first slice. All remain ruled and implementation/tooling owed.
-> Revised 2026-12-17 (scheduling research and design proposal; informative, no new ruling):
+> Revised 2026-12-17 for D254-D257 (N0/M0 scheduling contract freeze):
 > official CODESYS/TwinCAT/OpenPLC source research clarified task/thread/core behavior
 > (TwinCAT is vendor RT task contexts, not one OS thread per task; CODESYS does not always
 > pin one controller's tasks to one core; CODESYS priority inheritance withdrawn as
-> undocumented); added the proposed U/P execution-profile model and six-scenario roadmap
-> in [`modules/runtime/execution-scheduling-design.md`](modules/runtime/execution-scheduling-design.md)
-> and evidence notes in [`reference/plc-runtime-scheduling.md`](reference/plc-runtime-scheduling.md).
-> D93, D103, D135, D166, D216 and D218 remain the current rulings until explicit adjudication.
+> undocumented). D254 adopts one logical execution model with explicit per-VM Profile U
+> (unified core scheduler, semantic mainline) or Profile P (preemptive OS preserving D135);
+> D255 adopts Profile U multi-VM composition 4a/4b and defers 4c worker-pool leases; D256
+> requires trusted bounded/non-blocking or cooperative-checkpoint native-block metadata +
+> RTA admission for Profile U; D257 assigns scheduling/profile fields to the existing
+> platform.yaml/deployment.yaml schema owner (backlog L/H) with per-VM profile in D204
+> signed manifest. Normative contract text is frozen in
+> [`contracts/opendiads-bc-v2.md`](contracts/opendiads-bc-v2.md) and
+> [`contracts/deployment-config-v1.md`](contracts/deployment-config-v1.md); plan rev5 maps
+> N0-N7/M0-M6 to D251 slices; P1-3 gate/C0/header/layout/tests remain owed. Design basis:
+> [`modules/runtime/execution-scheduling-design.md`](modules/runtime/execution-scheduling-design.md);
+> evidence notes: [`reference/plc-runtime-scheduling.md`](reference/plc-runtime-scheduling.md).
 
 ## Overview
 
@@ -278,7 +286,7 @@ remain owed).
 | Two levels: an interpreted user level and a native environment level (D106) | native code reaches a program only as a function block linked at build time, used like a timer, and one block may have an interpreted and a native implementation behind one interface. D223 rules the versioned C ABI/static build registry/caller-owned or image-declared instance-state direction and hard-RT admission (declared/measured bound inside D196/D203 or explicit non-fitness profile); trusted code has no default time bound (D114); D211 requires the independent hardware safety supervisor for real outputs; details/tests owed |
 | IEC 61131-3 alignment follows what the user can see (D105) | languages, the configuration hierarchy, global variables declared in a table that travels with the program (D123), cyclic and event-triggered tasks (D107), the monitor and force face. Not the execution model, scheduling or partitioning, which the standard does not prescribe. No conformance claim is made |
 | Partitioning belongs to the operating system, not to this runtime (D102) | space partitioning needs an MPU and time partitioning a clock-reading scheduler; the core has neither on purpose. The runtime owes a partitioning OS a bound on its execution time, unmeasured today |
-| The scheduler is split: the core decides who runs, a port supplies the switch (D103); on an OS port one OS thread per task and the OS preempts (D135) | `src/task.c` owns release and priority; a port supplies how execution moves between tasks. On an OS port each IEC task is an OS thread (D135). This is what a SylixOS port is: the four shim functions plus the switch |
+| Execution profiles U/P (D254): one logical model with explicit per-VM profile; Profile U unified core scheduler mainline; Profile P preserves D135 preemptive OS | `src/task.c` owns logical scheduling in U; U OS ports use one pinned OS thread per VM/core with step-boundary preemption/shared per-tick snapshot/cyclic order; P keeps one fixed pinned OS thread per IEC task with OS priority mapping/scheduling-point preemption/per-task snapshot. Image/task table profile-neutral; profile declared per VM in D204 manifest, fail-closed, no implicit switch; D255 multi-VM 4a/4b (4c deferred); D256 U native-block bounded/checkpoint+RTA admission; D257 schema owner. D254 amends/re-scopes D93/D103/D135/D146/D147/D152/D172 |
 | Versioned contracts are the sole normative spec; decisions are rationale/history; architecture is informative; header/bindings are checked projections (D229) | v1 contract frozen v1-only; v2 contract is the sole normative v2 home; contract-sync gate/consolidation owed |
 | Early v1 is an unsupported prototype reference; v2 is the sole mainline (D231) | no dual support or translator layer; backlog item R triggers the v1 cleanup prompt at the first v2 end-to-end mainline gate or before first public release |
 | Simulator and steel run the same C89 core (D232), with the steel/Renode path a first-class gate leg (D233) | Rust interpreter is a test-only reference oracle; cross-target gate leg/CI job owed; D234 makes core-owned lifecycle zeroing mandatory |
@@ -286,7 +294,7 @@ remain owed).
 | Security, safety-stop, privacy and input boundaries are layered around a security-agnostic core (D238-D242) | threat model, key/session contract, safety-stop priority over gateway/audit blocking, redacted diagnostics/secure endpoints, untrusted-input/path/resource limits; implementations/tests owed |
 | Standards/interoperability is layered and subset-declared, without conformance claims (D244) | standards-neutral C89 core; L1 IEC 61131-3/PLCopen XML/CNC and host/L5 OPC UA/fieldbus adapters; explicit subset profiles and interop tests owed |
 | Safety supervisor and OTA policy stay active through all updates; NFR budgets and layered verification gate each target/slice (D245-D247) | supervisor acceptance/self-test/fault-injection contract, per-target NFR profile evidence, strict PR/nightly verification tiers; no certification claim |
-| Documentation/community/product surface and delivery follow scale governance, release baseline and a slice DAG (D248-D251) | context/status budgets, generated/validated views, community/supply-chain files, Diataxis user docs/public status, dependency DAG with walking-skeleton first slice; all owed with explicit approval |
+| Documentation/community/product surface and delivery follow scale governance, release baseline and a slice DAG (D248-D257) | context/status budgets, generated/validated views, community/supply-chain files, Diataxis user docs/public status, dependency DAG with walking-skeleton first slice; D251 plan exists at `docs/plans/v2-runtime/PLAN.md` (rev 5, drafted/reviewed; N0/M0 contract text frozen; P1-3 gate/execution not authorized); slice task cards/ledger rows/remaining owners and implementation remain owed with explicit approval; D252-D257 production-key/release rules and scheduling profile model/multi-VM/native-block/schema apply |
 
 ## Platform matrix (D24)
 
@@ -622,8 +630,9 @@ versioning and zeroing; D222/D223/D224 fix the C89 representation contract, stan
 bounded CALL/native/61499/CNC layers, and strict numeric-fault/type-safety rules. D219
 splits debug into published online views, authoritative paused/stopped snapshots and
 API-only gateway mutation; D225 fixes diagnostic record kinds/timeline/loss APIs; D226
-adds the ruling traceability ledger/gate. All are ruled direction; implementation is owed
-with D171 alignment first.
+adds the ruling traceability ledger/gate. All are ruled direction; implementation is owed,
+with Phase 0 enablers and v1 blocker fixes preceding the P1-1 D171 settled-ABI alignment as
+the first ABI slice.
 
 ### Tailoring: what a build links
 
@@ -836,12 +845,20 @@ ruling-to-implementation/test traceability ledger and gate (D226).
 
 ```
 
-### OS-backed ports: one OS thread per task (D135)
+### Profile P: preemptive OS (D135 preserved by D254)
+
+> D254 adopts the U/P profile model. The D135 OS-backed semantics in this section are
+> **Profile P**, explicitly selected per VM; **Profile U** (unified core scheduler, semantic
+> mainline) is defined in the execution-profiles section below and in the v2 contract
+> D254-D257 section. There is no implicit switch or fallback between profiles.
 
 Ruled 2026-12-15: an OS-backed port runs each IEC task in its own OS thread and the OS scheduler
 preempts; bare metal keeps the step-boundary pointer switch of D93. Both shapes preempt; the
-preemption point differs. The choice follows the mainstream PLC runtimes (CODESYS, TwinCAT,
-OpenPLC) and amends the rows marked D135 below.
+preemption point differs. The choice follows CODESYS-Linux and OpenPLC task-thread practice;
+TwinCAT instead uses its own RT-kernel task contexts (stack + registers, basic-tick scheduling;
+official pages read 2026-12-17). Pinning all task threads of one controller to one core is
+D135 item 11's OpenDIADS single-core choice, not a CODESYS default. D135 amends the rows marked
+D135 below.
 
 | Question | OS-backed port (D135) | Bare metal (D93, unchanged) |
 |---|---|---|
@@ -854,7 +871,7 @@ OpenPLC) and amends the rows marked D135 below.
 | instruction bound | unchanged: checked every step in the task's own thread | unchanged |
 | fault and stop | stop flag; each thread stops at its next step; host joins all threads then runs the zero fill only after every join; a join deadline timeout hands off to the port outer watchdog/safe state (D94, D110, D148, D211: independent hardware supervisor backs host hook and also covers host/CPU/clock/power/native-block hang; bare-metal real outputs same requirement) | stop at the step of the cause |
 | native block | the OS may preempt it; the block is safe to preempt, or the port raises the thread's priority around the call (D114 amended); a hung block triggers the join-deadline outer-watchdog handoff, not thread kill (D148) | never interrupted by the runtime |
-| cores | host pins task threads to one core (D82 stands) | one core |
+| cores | host pins task threads to one core (D82 stands; D135 item 11) | one core |
 
 Priority mapping on an OS port is lossless for different IEC priorities (D146): every distinct
 IEC priority maps to a distinct OS priority level in strict IEC priority order, with no collapse
@@ -906,27 +923,38 @@ correct or bound the table above:
 - **Pin choice:** pinning all task threads of one controller to one core is D135 item 11's
   OpenDIADS single-core choice (D82/D166), not a CODESYS default.
 
-#### Execution profiles and deployment composition (design proposal, pending ruling)
+#### Execution profiles and deployment composition (D254-D257 adopted; N0/M0 contract freeze)
 
-A design proposal covering all six combinations is in
 [`modules/runtime/execution-scheduling-design.md`](modules/runtime/execution-scheduling-design.md)
-(informative; no ruling yet; D135/D166 stay as ruled). It separates one shared logical model
-from two explicitly declared per-VM execution profiles:
+is the adopted design basis for D254-D257 (Design rationale; normative text lives in
+[`contracts/opendiads-bc-v2.md`](contracts/opendiads-bc-v2.md) and
+[`contracts/deployment-config-v1.md`](contracts/deployment-config-v1.md)). It separates one
+shared logical model from two explicitly declared per-VM execution profiles:
 
 ```text
-Deployment: VM list + profile (U | P) + execution groups (threads/pool) + core/affinity
+Deployment: VM list + profile (U | P) + execution groups (4a dedicated/shared cooperative 4b)
+            + core/affinity; owned by platform.yaml/deployment.yaml schema owner (backlog L/H)
 Logical VM/core: coordinator (tick/snapshot/release) + scheduler (priority/rotation/bounds)
                  + task contexts (ctx/regs/task_state), shared image/signal/control block
 U profile (1-5): core-owned scheduler, step-boundary preemption, per-tick shared snapshot,
                  cyclic equal-priority order; providers: bare-metal CPU context, pinned OS
-                 thread per VM/core, dedicated/shared/worker-pool multi-VM, per-core multi-core
+                 thread per VM/core, 4a/4b multi-VM, per-core multi-core (D166 later);
+                 4c worker-pool leases deferred by D255 with explicit unlock
 P profile (6):   D135 per-task pinned OS threads, OS priority mapping, arbitrary scheduling-
                  point preemption, per-task release snapshot, OS-defined equal-priority order
 ```
 
-The proposal includes six-scenario diagrams, ownership/lease invariants, profile declaration
-rules, and staged nodes/milestones M0-M6. Turning it into rulings requires explicit
-adjudication before any contract or code change.
+D254 adopts U mainline + P explicit; D255 adopts multi-VM 4a/4b and defers 4c; D256 requires
+U native-block trusted bounded/non-blocking or cooperative-checkpoint metadata validated and
+included in D196/D203 RTA (unbounded only P or declared non-hard-RT with outer-watchdog
+dependency); D257 assigns profile/execution-group fields to the platform.yaml/deployment.yaml
+schema owner with per-VM profile in the signed D204 manifest and no parallel YAML schema.
+Profile validation is fail-closed with canonical errors 0xD0-0xD9 and no U<->P fallback.
+The design includes six-scenario diagrams, ownership/lease invariants and staged nodes/
+milestones N0-N7/M0-M6; plan rev5 maps them into D251 slices (N0/M0=P1-3 gate, N1=C1-13/14,
+N2=C1-15, N3=C1-16 deferred unlock, N4=C1-17, N5=C1-18 D166 deferred unlock, N6=C1-19,
+N7/M6=G3-1/G3-2/G3-3+R1-5/R1-6). P1-3 gate/C0 negative fixtures/header/layout/tests remain
+owed with explicit approval; no implicit implementation is authorized.
 
 ### Shared-state synchronization (D143, seam shape D173)
 
@@ -1138,9 +1166,9 @@ D226 adds one machine-readable ruling ledger keyed by D-ID plus `gate-traceabili
 status/implementation/test/evidence/docs/deferred-unlock fields, generated views and C0
 negative proof, integrated with C0/C5/check.sh/CI; formal requirements tooling stays deferred.
 
-### Governance, compliance and delivery contracts added by D227-D251 (informative; implementation owed)
+### Governance, compliance and delivery contracts added by D227-D257 (informative; implementation owed)
 
-The per-ruling notes under Open (D227-D251) are the detailed direction; this summary sets the
+The per-ruling notes under Open (D227-D257) are the detailed direction; this summary sets the
 architecture-level boundaries so the design docs and implementation slices have one map.
 
 - **Authority and licensing.** Versioned contracts (`contracts/opendiads-bc.md` v1,
@@ -1313,14 +1341,16 @@ audience-separated documentation index (D227/D250), and contracts are the sole n
 | Product positioning, scenarios, phasing | [`plans/product-roadmap/PLAN.md`](plans/product-roadmap/PLAN.md) |
 | Audience-separated docs index (D227/D250) | [`README.md`](README.md) |
 | Bytecode contract v1 (frozen v1-only; early prototype reference under D231) | [`contracts/opendiads-bc.md`](contracts/opendiads-bc.md) |
-| Bytecode contract v2 (sole normative v2 home D229; v2 ruling index D157-D226 + D227-D251 related-rulings pointers + direction bodies D202-D226; D157-D201 body consolidation owed) | [`contracts/opendiads-bc-v2.md`](contracts/opendiads-bc-v2.md) |
+| Bytecode contract v2 (sole normative v2 home D229; v2 ruling index D157-D226 + D227-D257 related-rulings pointers + D202-D226 directions + D254-D257 N0/M0 scheduling/profile/native-block section; D157-D201 body consolidation owed) | [`contracts/opendiads-bc-v2.md`](contracts/opendiads-bc-v2.md) |
+| Deployment/platform scheduling/profile schema section (D257; backlog L/H owner; no parallel schema) | [`contracts/deployment-config-v1.md`](contracts/deployment-config-v1.md) |
 | RTE Phase-1 execution plan | [`plans/rte-phase1/PLAN.md`](plans/rte-phase1/PLAN.md) |
 | Agent governance layer | [`plans/agent-governance-port/PLAN.md`](plans/agent-governance-port/PLAN.md) |
 | Plant simulation and steel-target plan | [`plans/sim-plant-steel/PLAN.md`](plans/sim-plant-steel/PLAN.md) |
+| v2-runtime implementation plan (rev5; D251-D257; N0/M0 contract-text freeze; P1-3 gate owed) | [`plans/v2-runtime/PLAN.md`](plans/v2-runtime/PLAN.md) |
 | Module design docs (full index; donor pages non-normative reference scope D243) | [`modules/README.md`](modules/README.md) |
-| Execution scheduling design (proposal, pending ruling; six scenarios, U/P profiles, M0-M6) | [`modules/runtime/execution-scheduling-design.md`](modules/runtime/execution-scheduling-design.md) |
+| Execution scheduling design (adopted design basis D254-D257; six scenarios, U/P profiles, 4a/4b, 4c deferred, N0-N7/M0-M6) | [`modules/runtime/execution-scheduling-design.md`](modules/runtime/execution-scheduling-design.md) |
 | Reference corpus + source analysis (non-normative donor/reference scope) | [`reference/README.md`](reference/README.md) |
-| PLC runtime scheduling research (verified official docs/source, 2026-12-17) | [`reference/plc-runtime-scheduling.md`](reference/plc-runtime-scheduling.md) |
+| PLC runtime scheduling research (caliber-tagged official docs/source; some claims derived/class-level, 2026-12-17) | [`reference/plc-runtime-scheduling.md`](reference/plc-runtime-scheduling.md) |
 | Plans index (plan-state reconciliation and archive migration owed per D227/D243) | [`plans/README.md`](plans/README.md) |
 | Decided rulings / rationale ledger | `.agents/memorys/decisions.md` |
 | Outward-facing authority | `.refinfo/OpenDIADS-whitepaper.md` (read-only) |
@@ -1510,7 +1540,7 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D251 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D230 machine-readable
 traceability ledger is authorized (D251 extends the backfill through D251), and no code/header/
-script/contract-body/plan change lands without explicit approval. D227-D251 notes are ordered
+script/contract-body/plan change lands without explicit approval. D227-D257 notes are ordered
 newest first above the D171-D226 notes.
 - **Deployment config schema ownership and profile declaration (D257, 2026-12-17).**
   Scheduling/profile fields (VM instances, per-VM profile U/P, core, execution_group, affinity,
@@ -1617,10 +1647,14 @@ newest first above the D171-D226 notes.
   missing/over-budget evidence visible/not fake done. Gates run under D235/D247/D246/
   D238-D245/D237; periodic reconciliation via D227/D230. The DAG/phase/slice plan,
   walking-skeleton definition, owner/reviewer roles, DoD/acceptance/evidence/rollback and
-  risk register now exist at `docs/plans/v2-runtime/PLAN.md` (drafted 2026-12-17; rev 2
-  after 5-role expert panel review as recorded in Appendix A); executable slice task cards,
-  D230 ledger rows, tools/scripts and implementation remain owed with explicit per-slice
-  approval. No code, header, binding, script or contract body changed with the plan.
+  risk register now exist at `docs/plans/v2-runtime/PLAN.md` (drafted 2026-12-17; rev 5
+  after 5-role expert panel review, D252-D257 post-panel adjudications and N0/M0 scheduling
+  contract-text freeze); executable slice task cards, P1-3 gate/C0 fixtures, D230 ledger
+  rows, tools/scripts and implementation remain owed with explicit per-slice approval.
+  D254-D257 scheduling profiles/multi-VM/native-block/schema normative sections are in
+  `contracts/opendiads-bc-v2.md` and `contracts/deployment-config-v1.md`; design basis is
+  `modules/runtime/execution-scheduling-design.md` (adopted, 4c deferred). No code, header,
+  binding, script or contract body changed with the plan.
 - **User documentation, onboarding and public status (D250, 2026-12-17).**
   Root README is concise and reader-facing (what/why/get started/help/maintainers/license)
   linking user docs, CONTRIBUTING/SECURITY/SUPPORT/LICENSE and public status; it stops
@@ -1814,10 +1848,10 @@ newest first above the D171-D226 notes.
   WebSocket/Panel, RPC, diagnostic HTTP) default disabled or loopback-only; non-loopback
   requires explicit config + authentication + TLS/mTLS (D239 keys/certs) and size/rate/
   timeout limits; startup rejects insecure exposure unless explicit marked non-production
-  override. Tests verify default exposure, planted secret/PII absence, auth/TLS rejection,
-  limits/retention/ACL and D207/D225 isolation. Policy/endpoint matrix, scrubbers/adapters,
-  listener defaults/limits/tests and ledger rows remain owed with explicit approval; no
-  code or contract change today.
+  override. Planned tests must verify default exposure, planted secret/PII absence, auth/TLS
+  rejection, limits/retention/ACL and D207/D225 isolation (none exist today). Policy/endpoint
+  matrix, scrubbers/adapters, listener defaults/limits/tests and ledger rows remain owed with
+  explicit approval; no code or contract change today.
 - **Safety-stop priority vs gateway/fail-closed audit (D240, 2026-12-17).**
   Safety-stop paths (physical E-stop/safety input, D211 independent supervisor, D148/D179
   join/watchdog timeout, strictly local stop-only control) unconditionally enter D210 stop,
@@ -1907,10 +1941,11 @@ newest first above the D171-D226 notes.
   context un-armed (prior image not left armed), then zeroes caller registers/signals before
   arming; hosts may pre-zero but correctness does not depend on it; port startup still owns
   `.bss`/startup/clock environment. v2 follows D221 lifecycle matrix and preserve/overlay
-  ordering (complete LTIME pairs, force/tick/boot token/reset cause). Tests cover dirty
-  prefill, rejected load, reload/reset/stop/force/overlay, LTIME pairs and same C core across
-  host/simulator/steel. C load fix, host-header wording, port startup fixes, contract sync and
-  ledger rows remain owed with explicit approval; no code/header/test change today.
+  ordering (complete LTIME pairs, force/tick/boot token/reset cause). Planned tests must cover
+  dirty prefill, rejected load, reload/reset/stop/force/overlay, LTIME pairs and same C core
+  across host/simulator/steel (none exist today). C load fix, host-header wording, port
+  startup fixes, contract sync and ledger rows remain owed with explicit approval; no
+  code/header/test change today.
 - **Steel/Renode cross-target gate (D233, 2026-12-17).**
   Implement the planned `scripts/gate-steel.sh`, `tests/steel/` corpus,
   `crates/opendiads-sim/tests/steel_x86.rs` and `steel` leg in `scripts/check.sh`:

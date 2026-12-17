@@ -92,5 +92,6 @@ These carry our own rulings and have no donor counterpart:
 | `bc/README.md`, `bc/design-rationale.md`, `bc/encoding.md`, `bc/golden-format.md` | L2 bytecode contract design (donor has no such layer) |
 | `deploy/README.md` | L4 deployment rulings |
 | `runtime/design-rationale.md`, `runtime/machine-model.md`, `runtime/source-layout.md` | L3 runtime design |
+| `runtime/execution-scheduling-design.md` | L3 execution scheduling design basis (adopted D254-D257; 4c deferred) |
 | every `*/README.md` | the layer rulings page for that donor domain |
 

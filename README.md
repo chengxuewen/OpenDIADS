@@ -32,14 +32,20 @@ Family projects live under `3rdparty/` as manually-wired submodules.
 
 Early product. The C89 runtime core runs one program on x86 and on a Cortex-M3 under Renode; the
 Rust toolchain has an ST-to-bytecode path with a simulator and a DAP debugger, and the plant/steel
-track has landed through the Renode run. Early v1 is an unsupported prototype reference; **v2 is
-the sole mainline** (D231). The task scheduler and the v2 runtime rules are ruled and not yet
-written; the fourth independent review queue (25/25, D227-D251) is closed as docs-only rulings
-whose implementation/tooling is owed, with D171 minimal settled-ABI alignment first and the
-D251 dependency DAG/walking-skeleton first slice. Three committed v1 code defects remain open
-(D80 bound, pause clearing, register block zeroing). Under D232 the product simulator and steel
-target will run the same C89 core via a safe wrapper and the Rust interpreter is test-only
-(refactor/tests owed).
+track has landed through a manual Renode run (D233 steel/Renode gate leg and CI job remain owed).
+Early v1 is an unsupported prototype reference; **v2 is the sole mainline** (D231). The task
+scheduler and the v2 runtime rules are ruled and not yet written; the fourth review queue
+(25/25, D227-D251) and follow-up adjudications D252-D257 are closed as docs-only rulings whose
+implementation/tooling is owed. The D251 v2-runtime plan exists (rev 5, drafted/reviewed;
+execution not authorized): Phase 0 enablers plus v1 blocker fixes come first, then P1-1 D171
+settled-ABI alignment as the first ABI slice, P1-2 walking skeleton (profile-neutral), and P1-3
+N0/M0 scheduling contract gate. D254-D257 adopt execution profiles U/P (U mainline, P preserves
+D135), multi-VM 4a/4b (4c deferred), strict U native-block admission, and platform/deployment
+scheduling schema ownership; N0/M0 contract text is frozen in `docs/contracts/opendiads-bc-v2.md`
+and `docs/contracts/deployment-config-v1.md`, while P1-3 gates/C0/headers/tests remain owed.
+Three committed v1 code defects remain open (D80 bound, pause clearing, register block zeroing).
+Under D232 the product simulator and steel target will run the same C89 core via a safe wrapper
+and the Rust interpreter is test-only (refactor/tests owed).
 
 ## Getting started
 

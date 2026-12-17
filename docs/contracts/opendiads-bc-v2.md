@@ -1,6 +1,6 @@
 # The OpenDIADS bytecode contract v2
 
-> Status: **normative home established (D201); D229 fixes this contract as the sole v2 normative spec; direction bodies D202-D226 recorded; D157-D201 direction bodies consolidation owed; D227-D251 related governance/runtime rulings recorded by pointer below.**
+> Status: **normative home established (D201); D229 fixes this contract as the sole v2 normative spec; direction bodies D202-D226 recorded; D157-D201 direction bodies consolidation owed; D227-D257 related governance/runtime rulings recorded by pointer below.**
 > This file is the sole authoritative home for the complete version-2 byte-level and
 > runtime contract (D157-D251; the bytecode/runtime ruling index is D157-D226 plus the
 > related-ruling pointer section below). It is intentionally a scaffold now: no v2 values
@@ -34,7 +34,7 @@
 > - diagnostic observability kinds, timeline/clock mapping and loss APIs (D225);
 > - ruling-to-implementation/test traceability ledger and gate (D226, extended to D1-D251 by D251);
 > - post-D226 governance/security/safety/NFR/verification/docs/delivery boundaries recorded
->   by pointer (D227-D251; see related-rulings section below).
+>   by pointer (D227-D257; see related-rulings section below).
 >
 > ## Ruling index (bytecode/runtime rulings D157-D226)
 >
@@ -119,9 +119,9 @@
 > | D225 | diagnostic kinds, timeline/host-clock mapping and loss APIs | section below |
 > | D226 | ruling-to-implementation/test traceability ledger and gate | section below |
 >
-> ### Related post-index rulings (D227-D251; normative by reference, no byte layout here)
+> ### Related post-index rulings (D227-D257; normative by reference, no byte layout here)
 >
-> D227-D251 govern authority, licensing, implementation order, security/safety/privacy,
+> D227-D257 govern authority, licensing, implementation order, security/safety/privacy,
 > interoperability, NFR/verification, docs/community and slice delivery around the v2
 > contract. They do not add byte-level values in this pass; unsettled fields stay unguessed
 > (D171) and any implementation slice still lands its normative section first (D229/D251).
@@ -153,6 +153,13 @@
 > | D249 | community/release/supply-chain baseline | governance files, SemVer/CHANGELOG, signed tags, SBOM/provenance/CI hardening |
 > | D250 | user docs + public status surface | Diataxis docs, tested examples, generated public status; no planned-as-shipped |
 > | D251 | v2 slice DAG + walking-skeleton first slice | enablers precede/gate slices; owner/DoD/acceptance/rollback/ledger linkage |
+>
+> | D252 | single-maintainer boundary + production key/release dual control | Phase 0-2 review model; named human backup/key deputy + dual-control before D2-5 production keys and R1-6 publication |
+> | D253 | production release hard no-waiver gate + non-production preview channel | R1-5/R1-6 require all T4/G3-1/G3-2/G3-3 evidence green, no production waiver; labeled R1-7 preview cannot satisfy production gates/use production keys |
+> | D254 | execution profile model U/P | U unified core scheduler mainline; P explicit preemptive-OS D135 shape; profile-neutral image/task table; profile declared per VM |
+> | D255 | Profile U multi-VM composition 4a/4b; 4c deferred | dedicated thread per VM/core + shared cooperative thread; worker-pool leases deferred with explicit unlock |
+> | D256 | Profile U native-block admission | trusted bounded/non-blocking or cooperative-checkpoint metadata validated + RTA; violations fail closed; unbounded only P/non-hard-RT |
+> | D257 | scheduling/profile schema owner + D204 manifest profile | platform.yaml/deployment.yaml owner (backlog L/H); no parallel scheduling YAML schema; D204 manifest carries per-VM profile |
 >
 
 >
@@ -318,10 +325,10 @@
 >   recorded/audited; no mixed state); successful swap -> new image next tick, old image/
 >   tables pinned read-only, new-image fault D94 stop no auto rollback; explicit rollback
 >   (D205 trial window or authorized re-signed higher-security version) is another validated/
->   fenced/audited whole-controller switch, NOT snapshot rewind: signals/force/tick/control
->   fields/declared retained slots keep current values, task/program internals/counters/
->   event latches reset per D111/D194/D199 (prior side effects remain); obeys D204/D205/
->   D206/D148/D179; no auto rollback.
+>   fenced/audited whole-controller switch, NOT snapshot rewind: whole signal array/force/
+>   tick/control fields are auto-preserved per D209 (no per-slot preserve declaration);
+>   task/program internals/counters/event latches reset per D111/D194 (prior side effects
+>   remain); obeys D204/D205/D206/D148/D179; no auto rollback.
 > - Add explicit image/version epoch field to D190 control block/D200 runtime layout (exact
 >   type/offset/API in D171/v2 layout table), updated in the same short seam critical section
 >   as successful swap/rollback; host/port/tools/readers compare it (with D204 manifest hash,
@@ -342,7 +349,7 @@
 >   needed; whole signal array values, all same-power-cycle force marks/values (validated
 >   against matching role/type/width and complete LTIME lo/hi pairs), controller tick,
 >   boot_token/reset_cause and applicable control-block fields are preserved (D180/D182/
->   D197/D199/D208); task/program internals (pc/registers/flags/err/halted/breakpoints/
+>   D197/D208/D209); task/program internals (pc/registers/flags/err/halted/breakpoints/
 >   pause/counters/event latches) reset per D111/D194. Rollback uses the same automatic
 >   preservation of current signals/force/tick/control fields (D205/D208), not snapshot rewind.
 > - Never silently drop/remap/coerce force state and never force readback/read-only/status
@@ -1100,7 +1107,7 @@
 >   details to the ledger/plan; `gate-ruling-evidence`, `gate-doc-recon`, `gate-memory-
 >   digest` remain complementary.
 > - Gate/workflow: add `scripts/gate-traceability.sh` (plus checker helper) wired into
->   `scripts/check.sh` and CI; first backfill classifies D1-D251 honestly (`ruled-not-
+>   `scripts/check.sh` and CI; first backfill classifies D1-D257 honestly (`ruled-not-
 >   built` for v2 docs-only rules, `deferred` with unlock condition where applicable,
 >   existing v1 implemented behavior/tests/code pointers where real, never pretending v2
 >   obligations are done); sabotage/negative fixtures observed red per C0 (missing row,
@@ -1112,7 +1119,140 @@
 >   check does not replace test execution or certification-grade coverage); no external
 >   requirements SaaS/ReqIF tooling now; ledger is the export source if a real
 >   certification/audit need appears later.
-> - Owed with explicit code/script approval: ledger schema/location, D1-D251 backfill,
+> - Owed with explicit code/script approval: ledger schema/location, D1-D257 backfill,
 >   checker/gate script, CI/check.sh wiring, generated matrix/summary view, C5 extension/
 >   documentation, negative-proof fixtures/tests, plan/status/README generated region/link
 >   reconciliation, process note for implementation commits.
+
+>
+> ## Execution profiles, scheduling and native-block admission (D254-D257, N0/M0 contract freeze; normative; header/bindings/layout/gates/tests owed)
+>
+> Normative freeze: D254-D257, 2026-12-17. This section states the profile/scheduling rules
+> and required matrices for the v2 contract. Exact C types/struct offsets/field encodings,
+> header identifiers/values, generated bindings, D202 canonical 32-bit registry upper-bit
+> encoding, native-block metadata/checkpoint ABI byte layout, D242 numbered limit values,
+> D204 manifest schema/verifier fields, validators and tests remain owed to an explicit
+> D171-aligned header/contract/code slice; no code, header, binding, script or CI change is
+> made by this N0/M0 documentation freeze.
+>
+> ### Execution profile model (D254)
+>
+> - One logical model: per VM/controller one logical VM/core scheduling domain (one logical
+>   scheduler per core, tick-boundary coordinator, task table/task contexts/task state,
+>   snapshots, control block) plus a replaceable execution provider. Image, instruction and
+>   task-table formats stay profile-neutral.
+> - Every VM declares exactly one profile at deployment/load: `U` or `P` (D254). No default
+>   profile, no implicit switch, no silent fallback between profiles. The signed D204
+>   deployment manifest carries the per-VM profile declaration and validated config/image
+>   binding (D257); profile/config/manifest mismatches reject fail-closed.
+> - Profile `U` is the semantic mainline: scheduler decisions, tick/release/event collection,
+>   snapshot publication, instruction bound/quantum and fault/stop decisions live in the
+>   logical VM/core layer; preemption occurs at interpreted instruction-step boundaries;
+>   one read-only input snapshot per tick is shared by tasks (D117); equal-priority ready
+>   tasks rotate in cyclic task-table order (D147); instruction bound is checked at every
+>   step boundary (D132); execution providers carry execution and report time/preempt/release
+>   requests through the port seam (D143/D173/D215). U OS ports run one pinned OS thread per
+>   VM/core (not per IEC task); bare metal runs one CPU context per core; future multi-core
+>   (D166) has one scheduler/executor per core with task bound to core-id, no runtime
+>   migration, subject to explicit D166 activation and a real multi-core port.
+> - Profile `P` explicitly preserves D135: one fixed pinned OS thread per IEC task with own
+>   ctx/register block; OS priority mapping (D146/D172); OS preemption at arbitrary OS
+>   scheduling points; per-task input snapshot at release (D152); port-declared
+>   equal-priority turn or load rejection (D172); per-task timers/dispatchers; thread
+>   join/stop timeout handoff (D148/D179); D135 item 10 native-block OS preemption/priority
+>   policy. P is selected only by explicit profile declaration.
+> - Multi-VM host composition for U: 4a one dedicated pinned OS thread per VM/core and 4b
+>   several VMs cooperatively time-sliced on one shared OS thread are in scope (D255). Rules:
+>   one execution owner per VM/core at a time; acquire/release at step/tick boundary with
+>   barriers; handoff/queueing jitter included in D196/D203 RTA; no VM/port mutable state in
+>   thread-local storage (all state in instance objects); blocking/native calls never migrate
+>   mid-call; shared signals across VMs require explicit D140 handshake/D154 seqlock/D213
+>   snapshot or declared handoff protocol; VM moves between groups/threads only at
+>   stop/reload quiescent boundary (no hot migration); shared-thread lease-loss/stall and
+>   sibling-VM fault/stop isolation matrices are defined in the N0 profile matrix below under
+>   D94/D148/D179/D210/D240 fail-closed defaults. 4c worker-pool leases with per-VM/core
+>   leases are explicitly deferred (D255): no implementation, ordering or claim before an
+>   explicit new ruling defines lease state machine, ownership fencing, no-TLS rule,
+>   jitter/RTA budget, fault/stall isolation matrix and test plan for a concrete high-density
+>   host/simulator workload.
+>
+> ### Profile validation and error identifiers (D254/D257 N0 freeze)
+>
+> Canonical errors use D202 identity with the following unique low-byte compatibility
+> identifiers in the D158 reserved load/config zone `0xD0-0xEF`; `0xDA-0xEF` remain reserved
+> for later explicit assignments. No existing v1/v2 value moves; the D202 registry carries
+> these low-byte projections with upper-bit class/severity encoding fixed in the registry
+> table before implementation.
+>
+> | Low byte | Identifier | Rule |
+> |---|---|---|
+> | 0xD0 | `ODI_BC_ERR_PROFILE_MISSING` | required per-VM profile absent |
+> | 0xD1 | `ODI_BC_ERR_PROFILE_UNSUPPORTED` | profile/feature unsupported by port/platform capability |
+> | 0xD2 | `ODI_BC_ERR_PROFILE_MISMATCH` | config vs signed manifest vs port capability/build registry/profile placement mismatch |
+> | 0xD3 | `ODI_BC_ERR_PROFILE_CONFIG_INVALID` | malformed/unknown schema field, invalid core/affinity/group/mode/path/range/limit or unknown/worker_pool mode |
+> | 0xD4 | `ODI_BC_ERR_PROFILE_WARM_UPDATE` | profile change/incompatible execution ownership during warm update/rollback |
+> | 0xD5 | `ODI_BC_ERR_NATIVE_BLOCK_DECL_MISSING` | U native block lacks required trusted admission metadata declaration |
+> | 0xD6 | `ODI_BC_ERR_NATIVE_BLOCK_METADATA_INVALID` | malformed/unknown/mismatched native-block/checkpoint metadata |
+> | 0xD7 | `ODI_BC_ERR_NATIVE_BLOCK_BOUND_VIOLATION` | U native block exceeds declared bound/step/checkpoint budget |
+> | 0xD8 | `ODI_BC_ERR_NATIVE_BLOCK_CHECKPOINT_MISSED` | U checkpointed native block misses a checkpoint within bound |
+> | 0xD9 | `ODI_BC_ERR_NATIVE_BLOCK_NOT_ADMITTED` | unbounded/unrecognized native block attempted under U hard-RT without explicit allowed mode |
+>
+> Validation order is fail-closed: parse/validate platform allowlist/schema/limits/path
+> confinement (D242) -> parse/validate deployment allowlist/schema/limits/references ->
+> verify signed D204 manifest signature/hash/version/epoch/profile/config binding ->
+> validate profile vs port capabilities/image/build registry/runtime caps -> pass validated
+> declarations/native admission table to loader/runtime. Any failure rejects with the
+> canonical error, no partial load/arming, no profile fallback and no silent hard-RT claim.
+> Platform.yaml/deployment.yaml scheduling/profile fields, schema ownership and invariants
+> are normative in [`deployment-config-v1.md`](deployment-config-v1.md); no parallel
+> scheduling YAML schema exists (D257).
+>
+> ### Native-block admission (D256)
+>
+> - Profile U hard-RT execution accepts a native block only when trusted build/port metadata
+>   declares it bounded/non-blocking or provides explicit cooperative checkpoints; the
+>   loader/port validates the declaration/version/identity against the image/build registry
+>   and port capability. The declared execution bound/checkpoint cost is included in
+>   D196/D203 response-time analysis (20% margin). Missing/invalid declaration, exceeded
+>   bound or missed checkpoint follows controller stop/safety-supervisor fail-closed and
+>   records cause with errors 0xD5-0xD9. Unbounded or non-checkpointed native blocks never
+>   enter U hard-RT admission.
+> - Profile P keeps D135 item 10 OS preemption/priority protection for native blocks;
+>   blocking/OS-preempted native behavior remains subject to D94/D148/D179/D210/D245.
+> - Unbounded/non-checkpointed native blocks run only under explicit Profile P or an
+>   explicitly declared non-hard-RT mode with the outer-watchdog dependency named; non-hard-
+>   RT status must be truthful in profile/manifest/ledger and cannot claim hard-RT
+>   eligibility. No silent U->P fallback or watchdog-only hard-RT mode.
+> - Required trusted declaration content (normative fields; exact struct/TLV/ABI byte layout
+>   fixed in D171-aligned header/contract slice): declaration version/exact pair; native
+>   block identity/ABI version/build identity; admission kind (`bounded`, `non_blocking`,
+>   `cooperative_checkpoint`); declared bound (steps/instructions and/or declared time domain
+>   matching D196/D203 measurement profile); checkpoint interval/maximum gap when
+>   checkpointed; trusted provenance/build-port binding; no variable-length/pointer data in
+>   runtime admission records. Missing/unknown/duplicate/invalid declarations reject
+>   fail-closed; runtime violation stops safely.
+>
+> ### Profile-by-profile lifecycle, debug, safety and native-block matrix (N0)
+>
+> | Concern | Profile U | Profile P | Shared/multi-VM/deferred notes |
+> |---|---|---|---|
+> | Pause/breakpoint/single-step | task pauses/steps at interpreted instruction-step boundary (D111/D142/D219); logical scheduler owns task state | per-task OS thread pause/step coordinated at port-defined safe points; OS may preempt between instructions | 4b shared cooperative thread can pause/step only at lease/step boundary with ownership barrier; no cross-VM state in TLS |
+> | Fault/stop/cause arbitration | controller stop D94/D119/D210; single-winner cause; step-boundary end | controller stop plus thread join/D148/D179 timeout; no final write/fill on join timeout | 4a sibling VMs isolate per controller boundary; 4b lease-loss/stall/sibling isolation fail-closed matrix in N0; D240 safety-stop always drives safe outputs bypassing auth/audit |
+> | Stop/join/readback | slice/step deadline, bus quiesce, D220 final readback status after joined stop; D212 hooks consumed | per-task thread join deadline/timeout handoff D148/D179; D220; D212 hooks consumed | 4b lease revocation at boundary; stop cancels pending work per D240; D2-1 owns D212 source |
+> | Task state STUCK/STARVED | logical scheduler progress/publication authority; D218/D216 boundary order | per-task release/progress authority with coordinator/observer ordering; D218 | 4b lease/slice progress counted under N0 matrix; paused/unscheduled/native-block not false-stuck |
+> | Debug views/snapshots | running views at tick/handoff boundary; authoritative snapshots only PAUSED/STOPPED via public API; no raw ctx mutation | same debug API; per-task threads snapshot at coordinated safe points; no direct raw write | D219/D198/D207 gateway/audit; 4b ownership fencing prevents cross-VM mutation |
+> | Late tick/events/equal-priority order | one logical tick authority per VM/core; shared snapshot per tick; cyclic table order D147; event coalescing D194/D150 | per-task release snapshot D152; port turn or load rejection D172; D109 host late tick | 4b one authoritative tick per VM/core, barrier handoff/jitter accounted; N5 multi-core deferred D166 activation |
+> | Native block handling | D256: trusted bounded/non-blocking/checkpoint declaration + loader validation + RTA + fail-closed 0xD5-0xD9; unbounded not admitted hard-RT | D135 item 10 OS preemption/priority policy; blocking native subject to stop/timeout/D245 watchdog path | Unbounded requires explicit P or declared non-hard-RT mode with outer-watchdog dependency named; no fallback |
+> | Warm update/rollback | same profile preserved; profile/execution ownership change requires stop+full reload/ruled transition D206/D208/D209/D257 | same profile preserved; thread/priority join/restart rules per D148/D179/D208/D209 | 4a/4b group ownership preserved or stop/reload; 4c deferred until unlock; 0xD4 rejects incompatible warm update |
+> | Tick/coordinator/ownership | logical coordinator per VM/core; tick advance/snapshot/pending/release/counters ordering (D216) | coordinator observes per-task releases/counters under safe-point ordering | 4b one owner at a time; explicit shared-signal D140/D154/D213 handoff |
+> | Configuration/manifest validation | profile U required in D204 manifest + deployment config; core 0 until D166; U provider capability | profile P required; priority_levels>=1/turn_support truthful; load-reject when port cannot provide turn/priority | platform.yaml/deployment.yaml owner backlog L/H; D242 allowlist/limits/parity; errors 0xD0-0xD4 |
+>
+> ### N0/M0 status and owed work
+>
+> This section and [`deployment-config-v1.md`](deployment-config-v1.md) constitute the
+> N0/M0 contract-text freeze for D254-D257 (2026-12-17). Owed with explicit approval before
+> any implementation claim: D171-aligned exact header/binding/layout/struct/TLV/checkpoint
+> ABI and D202 32-bit registry upper-bit encoding; D242 numbered limit values; D204 manifest
+> schema/verifier fields; validators/projections/gates; docs/contract consistency gate and
+> C0 negative fixtures; profile-by-profile test matrices/fixtures and D230 rows. No code,
+> header, binding, script or CI change is made by this documentation freeze.

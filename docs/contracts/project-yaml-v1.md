@@ -6,8 +6,15 @@
 > validator rejects. Where D31 and this page disagree, D31 wins; where D31 is silent, this
 > page is the answer.
 >
-> Ruling sync (D227-D251): D229 makes versioned contracts the sole normative text; this is the normative `project.yaml` value contract. D242 treats project/config files as untrusted input (allowlist schema, checked numeric/path conversion, path confinement before I/O, centralized resource limits, C/Rust parity, fuzz/negative tests owed). D250 user-facing schema docs/examples remain owed.
+> Ruling sync (D227-D257): D229 makes versioned contracts the sole normative text; this is the normative `project.yaml` value contract. D242 treats project/config files as untrusted input (allowlist schema, checked numeric/path conversion, path confinement before I/O, centralized resource limits, C/Rust parity, fuzz/negative tests owed). D250 user-facing schema docs/examples remain owed.
 
+
+
+> Deployment/platform scheduling configuration is not part of `project.yaml`: its minimal
+> scheduling/profile field contract lives in
+> [`deployment-config-v1.md`](deployment-config-v1.md) under the existing planned
+> platform.yaml/deployment.yaml schema owner (D257), with the per-VM profile carried in the
+> signed D204 deployment manifest; no parallel scheduling YAML schema is introduced.
 
 ## 1. The file
 
