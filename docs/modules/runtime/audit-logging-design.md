@@ -27,6 +27,16 @@
 
 ---
 
+> **D227-D251 ruling sync (2026-12-17, informative; implementation owed):** D240 rules that
+> local/safety-supervisor/timeout safety-stop paths always enter the D210 stop and drive safe
+> outputs, bypassing gateway auth and fail-closed audit availability; an audit failure is
+> recorded/alarmed, never forged, and must not block the stop, while restart, mutation and
+> remote stop remain authenticated/audited fail-closed. D241 excludes secrets/restricted data
+> from audit records and requires access control/retention/rotation/deletion/resource limits;
+> D239 supplies key/session/identity semantics; D238's threat model scopes the audit trust
+> boundary; D247 requires negative/failure tests; D251 links audit slices to D230 rows and
+> enablers. The D191/D206/D207 two-channel rule stands.
+
 ## Design Principles
 
 1. **Tamper-evident**: once an audit log is written, it cannot be modified or deleted afterwards — meets IEC 62443-3-3 SR 2.8; for privileged audit this is D207 tamper-evident + fail-closed + never dropped, not donor retention cleanup

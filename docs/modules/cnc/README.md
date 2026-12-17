@@ -1,5 +1,10 @@
 # CNC — P3 (deferred)
 
+> Ruling sync (D227-D251): D243 scopes these five pages as non-normative donor reference;
+> D231 keeps v1 as prototype reference and v2 sole mainline; D244 places G-code/CNC standards
+> profiles at L1/L5 with explicit subset/interop tests and no conformance claim; D246/D247/D251
+> apply NFR/verification/slice rules; concrete CNC P3 specs remain deferred/owed.
+
 > Status: reference ported, deferred to P3 (F-3). The CNC motion-control subsystem.
 
 ## Ported reference docs (5)

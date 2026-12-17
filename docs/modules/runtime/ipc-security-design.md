@@ -25,6 +25,18 @@
 
 ---
 
+> **D227-D251 ruling sync (2026-12-17, informative; implementation owed):** D238 requires a
+> maintained versioned threat model (assets, trust boundaries, data flows, STRIDE + ICS/OT
+> threats, controls/gaps/residual risk, review triggers); D239 defines one versioned key/
+> session/authn contract (key hierarchy/lifecycle, high-entropy nonces/sequence freshness,
+> binding/expiry, replay protection, rotation/revocation/zeroization, production hardware key
+> storage vs explicit simulation, fail-closed behavior); D240 makes safety-stop paths bypass
+> gateway auth/fail-closed audit while restart/mutation/remote stop stay fail-closed; D241
+> requires secure-by-default listeners (off/loopback; non-loopback needs config+auth+TLS/mTLS+
+> limits) and redacted data; D242 requires untrusted-input/path/resource limits and negative/
+> fuzz tests; D244 places OPC UA/fieldbus profiles at host/L5; D247 requires layered security
+> verification tests; D251 sequences implementation after enablers. Core stays security-agnostic.
+
 ## Design principles
 
 The OpenDIADS Runtime is a multi-process architecture: the Agent (control plane), the Runtime (RT data plane), the HMI panel, and the debug bridge each run in a different process or even on a different host. The core principles of IPC security:

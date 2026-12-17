@@ -23,6 +23,16 @@
 
 ---
 
+> **D227-D251 ruling sync (2026-12-17, informative; implementation owed):** D241 requires
+> diagnostic/telemetry/audit data classification/minimization/redaction with no secrets, tokens,
+> keys or PII in rings/logs/exports/traces, explicit access/retention/rotation/deletion and
+> resource limits, and optional listeners default-off or loopback-only (non-loopback requires
+> explicit config + auth + TLS/mTLS per D239 + limits); D238's threat model covers these trust
+> boundaries; D240 keeps safety-stop paths independent of audit/telemetry availability; D247
+> requires negative/privacy/retention tests at the layered verification tiers; D251 places
+> observability slices behind the walking skeleton and its D230 ledger rows. D225 kind/timeline/
+> loss APIs and the D207 audit/diagnostic split remain unchanged.
+
 ## Design Principles
 
 Observability for an industrial control system differs from an internet backend. An RT control loop cannot trigger heap allocation during metric collection, and cannot block the cycle on log writes.

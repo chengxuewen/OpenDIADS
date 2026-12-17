@@ -1,5 +1,12 @@
 # L2 — Bytecode Contract
 
+> Ruling sync (D227-D251): D229 confirms this file's contract links as the sole normative chain
+> (v1 frozen v1-only, early v1 unsupported prototype reference under D231; v2 sole mainline);
+> D230/D251 link implementation slices and traceability rows to contract sections; D228 license
+> attribution and D242 untrusted-input boundaries apply to bytecode/compiler inputs; D244 keeps
+> the runtime core standards-neutral while L1 compilers carry language subsets. v2 body
+> consolidation and implementation remain owed.
+
 > Status: v1 spec written and frozen (D201); v2 normative direction in the v2 contract; v2
 > implementation not started. The hub of the five-layer split.
 

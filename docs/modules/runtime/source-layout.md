@@ -2,10 +2,20 @@
 
 > Status: design doc; the file list below records the committed v1 surface and is partially
 > out of date as history. Written against the RTE Phase-1 task graph (T3–T8); §1, §5, §8 and
-> §9 reflect D75-D90 and later rulings through D226. The submodule is wired and pinned
+> §9 reflect D75-D90 and later rulings through D251. The submodule is wired and pinned
 > (S-1 resolved 2026-12-10). §9 and the D-ruling notes at the end of §9 record the v2
 > implementation surface/contract directions that remain owed (no code/header changes in
 > rulings D143-D226); `docs/contracts/opendiads-bc-v2.md` is the v2 normative home.
+
+> **D227-D251 ruling sync (2026-12-17, informative; implementation owed):** D229 requires
+> contract-first slices with header/bindings/vendored copies checked as projections; D230/D251
+> require traceability rows and slice-ID/ruling references; D232 removes the product role of
+> the Rust interpreter and targets one C89 core for simulator/steel; D234 fixes core-owned
+> lifecycle zeroing (v1 load fail-closed and v2 D221 matrix; `sched.c`/zeroing defects remain
+> open); D237 adds the lockstep manifest/coordinated slice workflow; D242 adds untrusted
+> loader/path/resource-validation obligations and C/Rust parity tests; D247/D248 add
+> verification tiers and doc/context budgets. D171 minimal settled-ABI alignment remains the
+> first implementation slice; no new source files/headers/bindings landed in this pass.
 
 ## 1. Files
 

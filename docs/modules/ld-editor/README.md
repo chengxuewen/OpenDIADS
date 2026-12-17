@@ -1,5 +1,9 @@
 # LD Editor — frozen (reference D119)
 
+> Ruling sync (D227-D251): D243 scopes this ported page as non-normative donor reference;
+> D48 rules the Studio/Theia route for P2+ while P1 stays CLI-first (D119 references); D231
+> keeps v1 prototype reference and v2 sole mainline; no implementation change here.
+
 > Status: reference ported, frozen with the Studio route (D119). Reference only.
 
 ## Documents

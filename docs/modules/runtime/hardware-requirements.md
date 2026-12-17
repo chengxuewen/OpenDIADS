@@ -29,6 +29,18 @@
 
 ---
 
+> **D227-D251 ruling sync (2026-12-17, informative; implementation owed):** D232 makes
+> simulator and steel share the same C89 core, and D233 makes the steel/Renode cross-target
+> path a first-class `check.sh` leg with a required provisioned CI job; D245 fixes the
+> independent safety-supervisor acceptance contract (heartbeat/timeout/response budget,
+> safe-output truth table, startup/periodic self-tests, fault-injection) and requires it
+> active through updates/OTA; D246 defines centralized NFR budgets/per-target profiles with
+> evidence and admission gates (stack headroom/guards, CPU ceiling, boot/update latency,
+> storage wear/endurance, availability/recovery; simulator/host values reference only, formal
+> WCET/certification separate); D244 keeps standards/interoperability at explicit profiles;
+> D247 defines layered verification tiers. Hardware targets/certification preparation may run
+> parallel/deferred under D251 but must not block the walking skeleton.
+
 ## Design Principles
 
 The hardware requirements of an industrial control system are not a one-size-fits-all "can this software run?". Runtime's SCHED_FIFO threads need isolated cores and an RT kernel, Panel's Tauri rendering needs a GPU, and Edge's 7x24 acquisition needs industrial-grade disks.

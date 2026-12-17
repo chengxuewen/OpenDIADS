@@ -1,5 +1,10 @@
 # Agent — L5 Host Extension
 
+> Ruling sync (D227-D251): D243 scopes the ported agent page as non-normative donor reference;
+> D191/D207/D239/D240/D241/D242 apply to agent privileged actions, key/session auth, safe-stop
+> priority, privacy/secure endpoints and untrusted input; D244 keeps protocol adapters
+> host/L5; D246/D247/D251 set NFR/verification/slice obligations. Implementation owed.
+
 > Status: reference ported. The control-plane supervisor over the runtime.
 
 ## Documents

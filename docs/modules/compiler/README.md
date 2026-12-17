@@ -1,5 +1,12 @@
 # Compiler — L1 Toolchain
 
+> Ruling sync (D227-D251): D229 contract-sole authority; D231 v2 mainline/v1 prototype
+> reference; D242 treats ST/G-code/project inputs as untrusted (allowlist schemas, bounds,
+> checked conversions, path confinement, fuzz/negative tests); D244 places IEC 61131-3/
+> PLCopen XML/CNC profiles at L1 with explicit subset/interop tests and no conformance claims;
+> D228 license attribution, D246 NFR evidence, D247 verification tiers and D251 slice DAG apply
+> to compiler slices. All implementation changes remain owed with explicit approval.
+
 > Status: reference ported. Source -> L2 bytecode; the producer of diagnostics.
 >
 > v2 ruling sync (D157-D226): output remains L2 bytecode only (L1 never executes); v2

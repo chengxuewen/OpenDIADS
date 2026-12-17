@@ -50,6 +50,15 @@
 
 ---
 
+> **D227-D251 ruling sync (2026-12-17, informative; implementation owed):** D239 keys/session/
+> authn/replay contract and D240 safety-stop priority define panel privileged vs safety paths;
+> D241 requires privacy/redaction/retention and secure-by-default endpoints (non-loopback needs
+> explicit auth+TLS/mTLS+limits), excluding secrets/PII from exports/logs; D242 treats panel/
+> DAP/CLI inputs as untrusted with bounds and path confinement; D238's threat model scopes the
+> panel/gateway trust boundary; D244 places standard host adapters at host/L5; D247 requires
+> negative/security tests; D251 sequences panel/debug slices after the walking skeleton and
+> links D230 ledger rows. D191/D207/D219/D221/D224/D225 rules remain in force.
+
 ## 1. Five-layer architecture
 
 ```

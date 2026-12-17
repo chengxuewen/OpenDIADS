@@ -1,5 +1,14 @@
 # HAL — L3 Hardware Abstraction Layer
 
+> Ruling sync (D227-D251): these 19 translated pages are non-normative donor reference scope
+> (D243); D229/OpenDIADS contracts rule; D244 places fieldbus/industrial protocol profiles at
+> host/L5 adapters over the D193 bus manifest/slot table rather than in the core; D238-D242
+> require threat model, key/session/gateway boundaries, safe-stop priority, redaction/secure
+> endpoints and untrusted-input/path/resource limits for HAL/device configuration; D245
+> functional-safety claims stay not certified and require the independent supervisor contract;
+> D246/D247 add NFR profiles and verification tiers; D232/D251 keep one C89 core and slice
+> order. Implementation/tests/profiles owed.
+
 > Status: reference ported. The hardware abstraction layer between the compiled program and the
 > machine.
 

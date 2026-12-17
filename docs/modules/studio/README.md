@@ -1,5 +1,9 @@
 # Studio — ruled (D48), P2+ implementation
 
+> Ruling sync (D227-D251): D243 scopes the four ported pages as non-normative donor
+> reference; D48/D119 rule the IDE route/P2+ status; D244 keeps language/standards profiles at
+> L1 and host adapters at L5; D248/D250 docs and audience split apply; implementation owed.
+
 > Status: reference ported; the IDE route is RULED (D48: Theia shell + staged disclosure
 > + dual rendering -- P1 stays zero-IDE per the D119 CLI-first spirit; the freeze lifts
 > for P2+ implementation batches).

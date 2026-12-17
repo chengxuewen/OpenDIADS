@@ -1,5 +1,9 @@
 # Hub — L5 Fleet Platform (P3)
 
+> Ruling sync (D227-D251): D243 scopes this ported page as non-normative donor reference;
+> distributed/fleet capability remains deferred under F-3; D244 host/L5 standards adapters and
+> D251 slice ordering leave hub outside the walking skeleton; implementation owed.
+
 > Status: reference ported, deferred to P3 (F-3). The fleet management middle platform.
 
 ## Documents

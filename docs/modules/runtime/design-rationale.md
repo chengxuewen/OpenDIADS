@@ -1,10 +1,21 @@
 # L3 — Design Rationale
 
 > Status: design rationale. Explains why the runtime is split from the toolchain, and why
-> the T-2 invariant holds. Synchronized with v2 rulings through D226: caller/host ownership,
+> the T-2 invariant holds. Synchronized with v2 rulings through D251: caller/host ownership,
 > exact-pair ABI/context boundaries, core-enforced initialization/lifecycle and the C89
 > representation/no-heap contract are recorded in `docs/architecture.md`,
 > `docs/contracts/opendiads-bc-v2.md` and the D-ledger; implementation is owed.
+
+> **D227-D251 ruling sync (2026-12-17, informative; implementation owed):** D229 fixes
+> versioned contracts as sole normative text, decisions as rationale/history, architecture as
+> informative and header/bindings as checked projections; D231 makes v2 the sole mainline and
+> early v1 an unsupported prototype reference; D232 makes simulator and steel execute the same
+> C89 core (Rust Interp test-only); D234 keeps storage host-owned and makes core-owned lifecycle
+> zeroing mandatory after validation (v1 fail-closed fix owed); D228 keeps main-repo Apache-2.0
+> and RTE/vendored C89 MIT; D238-D242 place threat modeling, key/session, safety-stop, privacy
+> and untrusted-input boundaries in host/port/gateway while the core stays security-agnostic;
+> D244 keeps the C89 core standards-neutral; D247 defines the verification tiers and D251 the
+> dependency-DAG walking-skeleton slice order. No code/header/binding/script changed here.
 
 ## 1. Why a separate C89 runtime
 

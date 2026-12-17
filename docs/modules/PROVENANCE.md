@@ -8,7 +8,18 @@
 > **Id collision note**: the ported prose cites the donor's own decision ids in the
 > D1-D22 range, which collides with this repo's local ledger. A bare `D{n}` in ported
 > prose is donor provenance; local rulings live only in `.agents/memorys/decisions.md`
-> (see `docs/reference/README.md` disclosure).
+> (see `docs/reference/README.md` disclosure). D243 requires prefixed `REF-D<n>` donor ids
+> with a full collision mapping/erratum (including historical bare D119/D114 donor references)
+> and a tracked clean-clone manifest independent of `.refinfo`; that migration is owed.
+
+Ruling sync (D227-D251, 2026-12-17): under D243 every ported donor/reference page is
+non-normative scoped reference material. Mandatory provenance banners, prefixed donor IDs
+(`REF-D<n>`) with a complete collision mapping/erratum, a tracked clean-clone provenance
+manifest independent of `.refinfo`, and historical-plan archive status remain owed with
+explicit doc/gate approval. D228 license/attribution updates, D248 documentation/context
+budget/archive policy, and D250 audience separation also remain owed. This ledger's
+`gate-provenance.sh` and line-drift note stay complementary; no donor translation is changed
+by this record.
 
 ## Why this exists
 

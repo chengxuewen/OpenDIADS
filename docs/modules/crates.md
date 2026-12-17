@@ -1,5 +1,13 @@
 # Crate Map — the Rust workspace inventory (L1→L5)
 
+> Ruling sync (D227-D251): D229 makes contracts normative and architecture/crate docs
+> informative; D231 keeps v1 as an unsupported prototype reference and v2 as sole mainline;
+> D232 makes the C89 core the product simulator/steel engine and demotes Rust Interp to test
+> oracle; D234/D221 set core lifecycle/zeroing boundaries; D238-D242 add gateway/security/
+> safety/privacy/input obligations at host/L5; D244 keeps host protocol adapters at L5; D248/
+> D250 doc/user surfaces; D251 slice DAG with D171 alignment first. D249 packaging metadata/
+> crate metadata/CMake install-export and supply-chain work remains owed.
+
 > Status: design doc. The crate map exists before code; current landed subsets and gate
 > state are recorded in `.agents/memorys/status.md` and the phase plans (P1 crates through
 > P1-9a have landed). Every crate name here is frozen at creation time (a crate that has

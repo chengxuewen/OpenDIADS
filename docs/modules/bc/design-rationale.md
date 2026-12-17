@@ -1,5 +1,11 @@
 # L2 — Design Rationale
 
+> Ruling sync (D227-D251): D229 makes the versioned contracts the sole normative text and this
+> rationale informative; D231 makes v2 the sole mainline and v1 an unsupported prototype
+> reference; D232 uses one C89 core for simulator and steel; D242 treats bytecode/compiler inputs
+> as untrusted with strict validation/limits; D244 keeps language standards at L1; D247 requires
+> the layered verification baseline; D251 schedules contract-first slices via the dependency DAG.
+
 > Status: design rationale. Explains why the bytecode contract exists; it does not restate
 > the normative bytes. v1 bytes live in [`../../contracts/opendiads-bc.md`](../../contracts/opendiads-bc.md)
 > (frozen, D201); v2 normative direction lives in

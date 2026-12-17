@@ -1,5 +1,13 @@
 # L5 — Host Extensions
 
+> Ruling sync (D227-D251): D239 adds the unified key/session/authn/replay contract; D240
+> makes local/supervisor/timeout safety stops bypass gateway auth and fail-closed audit while
+> restart/mutation/remote stop stay fail-closed; D241 adds privacy/redaction/retention and
+> secure-by-default endpoints; D242 treats host/CLI/DAP inputs and paths as untrusted with
+> centralized limits; D244 places OPC UA/fieldbus standard adapters at host/L5; D207 audit/
+> diagnostic split stays; D247 verifies negative/security cases; D251 sequences host slices
+> behind the walking skeleton. Implementation/tests owed.
+
 > Status: not started. The integration surface outside the runtime; each extension is a
 > separate crate.
 >

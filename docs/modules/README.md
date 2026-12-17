@@ -1,5 +1,13 @@
 # docs/modules — Module Design Docs
 
+> Ruling sync (D227-D251): these module pages are informative design/reference material; D243
+> scopes all 41 donor translations as non-normative reference with mandatory provenance banners,
+> REF-D<n> collision mapping/errata and a tracked clean-clone manifest still owed. D229 makes
+> contracts the sole normative spec; D248 sets documentation/context budgets and generated
+> indexes; D250 separates user docs from contributor/donor/archive audiences; D228 sets the
+> Apache-2.0/MIT attribution baseline. Layer READMEs carry D227-D251 sync notes; no code or
+> contract bytes changed here.
+
 > Mirrors the reference `docs/modules/` tree one-to-one. Every file under each reference domain has a
 > full English translation here (brand normalised to OpenDIADS), plus our own `README.md`
 > carrying the rulings for that layer. See each directory's `README.md` for the rulings.

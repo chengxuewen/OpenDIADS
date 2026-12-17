@@ -1,5 +1,14 @@
 # L4 — Deploy
 
+> Ruling sync (D227-D251): D231 makes v2 the sole mainline and v1 an unsupported prototype
+> reference; D234 adds core-owned lifecycle zeroing and host storage ownership; D237 coordinates
+> main/RTE slices via the lockstep manifest; D242 treats deployment manifests/config/images as
+> untrusted signed inputs with checked bounds/path confinement; D245 keeps the safety supervisor
+> active through all updates/OTA; D246 adds per-target NFR profiles (storage wear/endurance,
+> boot/update latency, availability) with evidence/admission gates; D247 adds verification
+> tiers; D251 orders deploy slices after the walking skeleton. D204/D205/D208/D209/D211/D212
+> rules remain; files/tooling/tests owed.
+
 > Status: not started. Package L3 into an environment; the platform matrix (D24) is the
 > tier vocabulary: core + per-platform shim + host persona, spanning bare-metal, FreeRTOS,
 > Linux, Windows, macOS.

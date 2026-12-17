@@ -2,7 +2,17 @@
 
 > Status: design doc. The normative v1 machine model is contract §4; v2 normative direction is
 > in `docs/contracts/opendiads-bc-v2.md`, the accepted D-rulings and `docs/architecture.md`.
-> This document is synchronized with the v2 rulings through D226; implementation is owed.
+> This document is synchronized with the v2 rulings through D251; implementation is owed.
+
+> **D227-D251 ruling sync (2026-12-17, informative; implementation owed):** D229 makes the
+> versioned v2 contract the sole normative home for machine-model/ABI details (D171 alignment
+> first); D231 makes v2 the sole mainline and v1 an unsupported prototype reference; D232 uses
+> the same C89 core for simulator and steel; D234 makes core-owned lifecycle zeroing after full
+> validation mandatory and fail-closed/unarmed on invalid input, with v2 following D221's matrix;
+> D242 treats image/config/CLI inputs as untrusted with bounds/path confinement/checked
+> conversions and C/Rust loader parity; D244 keeps the core standards-neutral; D247 verifies
+> numeric/negative/differential cases and D251 sequences implementation by slice after D171.
+> No v2 byte layouts are invented in this document.
 
 ## 1. Registers
 

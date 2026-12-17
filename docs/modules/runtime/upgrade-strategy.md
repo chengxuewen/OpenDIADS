@@ -30,6 +30,16 @@
 
 ---
 
+> **D227-D251 ruling sync (2026-12-17, informative; implementation owed):** D245 requires the
+> independent safety supervisor to stay active and enforce safe outputs through all updates/OTA,
+> never disabled or weakened; startup/periodic self-tests, safe-output truth table and
+> fault-injection tests are acceptance items, and real outputs re-enable only after trial health
+> confirmation and authorized recovery. D240 safety-stop priority applies across update
+> operations; D242 treats update images/manifests/config as untrusted inputs with signed/bounded
+> validation and C/Rust parity; D229/D237 require contract-first coupled slices and lockstep
+> manifest/pin checks; D251 schedules update slices after the walking skeleton. D199/D204-D209/
+> D212 warm-update/security/rollback rules remain in force.
+
 ## Design Principles
 
 Upgrading an industrial control system differs from ordinary software. A Runtime that is controlling the temperature of a reaction vessel cannot be restarted after SIGTERM. Upgrades must take in-place hot operation as the preferred path, with brownout mode as the fallback.
