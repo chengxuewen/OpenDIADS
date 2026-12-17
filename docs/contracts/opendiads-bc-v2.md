@@ -1,6 +1,6 @@
 # The OpenDIADS bytecode contract v2
 
-> Status: **normative home established (D201); direction bodies D202-D226 recorded; D157-D201 direction bodies consolidation owed.**
+> Status: **normative home established (D201); D229 fixes this contract as the sole v2 normative spec; direction bodies D202-D226 recorded; D157-D201 direction bodies consolidation owed.**
 > This file is the sole authoritative home for the complete version-2 byte-level and
 > runtime contract (D157-D226). It is intentionally a scaffold now: no v2 values are invented
 > here, and unsettled fields are never guessed (D171).
@@ -9,10 +9,11 @@
 > [`opendiads-bc.md`](opendiads-bc.md); version 2 uses this file. A v3 opens another
 > versioned file; v2 rules are not appended to the v1 contract.
 >
-> Authority chain: this v2 contract -> `OpenDIADS-RTE/include/opendiads_bc.h` v2
-> declarations (after the D171 alignment slice) -> generated bindings. Never two
-> hand-written copies (T-1). Until v2 content and header are synced under D171, no v2
-> implementation slice lands.
+> Authority chain (D229): this v2 contract -> `OpenDIADS-RTE/include/opendiads_bc.h` v2
+> declarations (after the D171 alignment slice) -> generated bindings; the header and
+> bindings are projections checked against the contract, decisions record rationale/
+> history, and architecture is informative. Never two hand-written copies (T-1). Until
+> v2 content and header are synced under D171, no v2 implementation slice lands.
 >
 > Scope to consolidate here (owed, from adjudicated D-entries; section bodies and exact
 > byte layouts are to be written without inventing unsettled values):
@@ -37,8 +38,10 @@
 > This index identifies every v2 ruling; the direction bodies for D202-D226 are written
 > below, while D157-D201 section bodies remain to be consolidated from the accepted
 > decisions/architecture notes without inventing unsettled values (D171 alignment first).
-> Section-body references are given where present; `decisions.md D<n>` plus the matching
-> architecture direction note remain normative until these bodies are consolidated.
+> Section-body references are given where present. Pending consolidation (D229), the
+> corresponding accepted `decisions.md D<n>` entries are incorporated by reference as
+> normative direction; architecture notes are informative only, and every implementation
+> slice lands its corresponding normative contract section first.
 >
 > | Ruling | Subject | Contract location |
 > |---|---|---|

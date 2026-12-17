@@ -1,9 +1,11 @@
 # The OpenDIADS bytecode contract (Phase 1)
 
-> Status: **Phase 1 spec, IMPLEMENTED.** The header landed in P0-1 (`2ee52c3`) and the
-> runtime, assembler, and goldens in P0-2..P0-5. Per T-3 this document is now the
-> DESCRIPTION and `OpenDIADS-RTE/include/opendiads_bc.h` is the AUTHORITY -- where they
-> disagree, the header wins and this file gets corrected in the same change.
+> Status: **Phase 1 spec, normative for v1 (D229).** The header landed in P0-1 (`2ee52c3`)
+> and the runtime, assembler, and goldens in P0-2..P0-5. Per D229 this document is the v1
+> normative contract; `OpenDIADS-RTE/include/opendiads_bc.h` and generated bindings are
+> projections checked against it, and contract/header mismatches are open defects rather
+> than a second source of truth. The earlier T-3 'header wins' wording is superseded by D229;
+> provisional v2 pointers and the per-feature 'IMPLEMENTED' cleanup remain owed.
 >
 > Authority chain: this spec -> `OpenDIADS-RTE/include/opendiads_bc.h` -> generated Rust
 > constants. Never two hand-written copies (T-1).

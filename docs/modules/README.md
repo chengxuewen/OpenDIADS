@@ -46,7 +46,7 @@ provenance pointers, never local rulings.
 
 ## Authority
 
-Architecture: [`../architecture.md`](../architecture.md) (synchronized through D228).
+Architecture: [`../architecture.md`](../architecture.md) (synchronized through D229).
 Bytecode authority: v1 frozen [`../contracts/opendiads-bc.md`](../contracts/opendiads-bc.md);
 v2 normative home [`../contracts/opendiads-bc-v2.md`](../contracts/opendiads-bc-v2.md) (D201).
 Local rulings live in `.agents/memorys/decisions.md`; v2 implementation is owed with D171

@@ -414,7 +414,7 @@ Diagrams of the ruled system. What each box is allowed to do is fixed by the rul
 the rulings are in `.agents/memorys/decisions.md`, and this section only draws them. A box marked
 NOT BUILT, NOT WRITTEN or OWED is a ruling waiting for code. The diagrams keep the
 v1/bare-metal execution shape; later rulings amend it inline and in the per-ruling notes
-under Open (D129-D228).
+under Open (D129-D229).
 
 ### The stack: who owns what
 
@@ -1371,6 +1371,18 @@ Ruled but unbuilt, with the gap named:
 The per-ruling direction notes for D171-D226 below complete this architecture ledger; exact
 normative tables/headers/bindings/tests remain owed, are tracked once the D226 machine-readable
 traceability ledger is authorized, and no code/header change lands without explicit approval.
+- **Contract-sole authority chain and D198/D200 amendment (D229, 2026-12-17).**
+  Versioned bytecode contracts (`opendiads-bc.md` v1, `opendiads-bc-v2.md` v2, future
+  version files) are the sole normative specification per version; decisions record
+  rationale/history, architecture is informative, and header/bindings/constants are
+  checked or generated projections. Pending consolidation, accepted D157-D201 decisions
+  are incorporated by reference as normative direction and no implementation slice relies
+  on an unconsolidated ruling. D200 is the later amendment to D198 item 5: v1 legacy
+  48/64-byte layout freezes only v1; v2 uses the D171/D200 exact-pair ctx/runtime layout.
+  v1 cleanup, v2 body consolidation, contract-sync gate (with C0 negatives), D171
+  alignment and D198/D200 ledger links remain owed with explicit approval; no code,
+  header, binding or script changed today. D229 is tracked by the D226 ledger once
+  authorized.
 - **Dual licensing and release compliance (D228, 2026-12-17).**
   Main repository stays Apache-2.0; OpenDIADS-RTE and its vendored C89 copy stay MIT; no
   relicense. Vendored/crate/release artifacts carry MIT license text and attribution;
